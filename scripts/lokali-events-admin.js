@@ -732,7 +732,10 @@
       '<table style="width:100%;border-collapse:collapse;font-size:15px;"><tr><th></th><th style="text-align:left;">Name</th><th style="text-align:right;">Tickets</th></tr>' + rows + '</table></body></html>';
     var w = window.open('', '_blank');
     if (w) { w.document.write(html); w.document.close(); setTimeout(function () { try { w.print(); } catch (e) {} }, 600); }
-    var csv = 'Name,Tickets,Email\n' + guests.map(function (g) { return [lastFirst(g.guest_name), g.quantity, g.shopper_email || ''].map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+    // SEC-147: a guest-typed cell that starts like a formula (= + - @, tab, CR) gets a leading
+    // apostrophe, so Excel / Sheets show it as text instead of running it.
+    var cell = function (v) { var t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    var csv = 'Name,Tickets,Email\n' + guests.map(function (g) { return [lastFirst(g.guest_name), g.quantity, g.shopper_email || ''].map(cell).join(','); }).join('\n');
     download('data:text/csv;charset=utf-8,' + encodeURIComponent(csv), 'guest-list.csv');
   }
 
