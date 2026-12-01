@@ -5,8 +5,9 @@
  * WHAT IT IS (F: "for now we just list the grants and people decide to apply
  * as needed"): one plain list, the same for every plan. Name, who can apply,
  * amount, deadline, Apply (opens the funder's own page in a new tab). No
- * matching, no questions, no reminders. Soonest deadline first; the first
- * three show, "Show all N" opens the rest.
+ * matching, no questions, no reminders. Soonest deadline first, at most five
+ * (grants_open() limit, F 2026-12-01: fee grants included, marked "Fee to apply");
+ * the first three show, "Show all N" opens the rest.
  *
  * DATA: grants_open() (patch_grants_list.sql) — signed-in only, returns live
  * grants whose deadline is today or later, so closed grants drop off on their
@@ -58,6 +59,7 @@
     '#lok-grants .lg-who{font-size:13px;color:#4A4761;line-height:1.45;margin:2px 0 0;}' +
     '#lok-grants .lg-side{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;}' +
     '#lok-grants .lg-amt{font-size:16px;font-weight:800;color:#6002EE;white-space:nowrap;font-variant-numeric:tabular-nums;}' +
+    '#lok-grants .lg-fee{background:#FFF4E8;color:#8A4B00;}' +
     '#lok-grants .lg-due{font-size:11.5px;font-weight:700;border-radius:20px;padding:3px 9px;white-space:nowrap;background:#F1ECFE;color:#6002EE;}' + // quick fixes 2026-11-23: one lavender chip for every grant, no peach 'soon' state
     '#lok-grants .lg-go{display:inline-block;font-size:13px;font-weight:700;color:#6002EE;background:#fff;border:1px solid #6002EE;border-radius:10px;padding:6px 12px;text-decoration:none;white-space:nowrap;}' +
     '#lok-grants .lg-go:hover{background:#F0E6FF;}' +
@@ -87,7 +89,9 @@
     if (g.closes_label) text = g.closes_label;
     else if (!parseDay(g.closes_on)) text = 'Open all year';
     else text = 'Open until ' + shortDate(g.closes_on);
-    return '<span class="lg-due">' + esc(text) + '</span>';
+    // F 2026-12-01: fee grants are listed too (max 5, soonest first); say so on the row.
+    var fee = g.no_fee === false ? '<span class="lg-due lg-fee">Fee to apply</span>' : '';
+    return '<span class="lg-due">' + esc(text) + '</span>' + fee;
   }
 
   function render(list) {
@@ -126,7 +130,7 @@
         (newest ? '<span class="lg-upd">Updated ' + esc(shortDate(newest)) + '</span>' : '') + '</div>' +
       '<ul class="lg-list">' + rows + '</ul>' +
       (list.length > SHOW_FIRST ? '<button type="button" class="lg-more" aria-expanded="false">Show all ' + list.length + ' grants</button>' : '') +
-      '<p class="lg-note">We check every grant on its own website each month and only list ones that are free to apply for. Lokali isn\'t part of these programs.</p></div>';
+      '<p class="lg-note">We check every grant on its own website each month and say so when one charges a small fee to apply. Lokali isn\'t part of these programs.</p></div>';
 
     anchor.parentNode.appendChild(card);
 
