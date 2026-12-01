@@ -4,8 +4,8 @@
  *
  * WHAT IT IS (F: "for now we just list the grants and people decide to apply
  * as needed"): one plain list, the same for every plan. Name, who can apply,
- * amount, deadline, Apply (opens the funder's own page in a new tab). No
- * matching, no questions, no reminders. Soonest deadline first; the first
+ * amount, deadline, what it costs to apply, Apply (opens the funder's own page
+ * in a new tab). No matching, no questions, no reminders. Soonest deadline first; the first
  * three show, "Show all N" opens the rest.
  *
  * DATA: grants_open() (patch_grants_list.sql) — signed-in only, returns live
@@ -14,6 +14,13 @@
  * Apply taps call log_grant_tap(id), fire-and-forget: one row per grant per
  * storefront per day, with the plan at tap time. That count decides whether a
  * paid version is ever built.
+ *
+ * FEES (F 2026-12-01: "I don't mind paying as long as it's not cost
+ * prohibitve"): a grant may charge up to $25 to apply (fee_cents, capped in
+ * the table by patch_grants_fee.sql) and every row says so: "Free to apply" or
+ * "$15 to apply". Until 2026-12-01 the card promised free-only, which three of
+ * the first five grants were not. A read without fee_cents (an older
+ * grants_open) shows no fee line at all rather than a guess.
  *
  * PLACEMENT: appended at the END of the home column (after the quick actions
  * and the standing cards), because F found the home page busy (2026-09-20);
@@ -59,6 +66,7 @@
     '#lok-grants .lg-side{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;}' +
     '#lok-grants .lg-amt{font-size:16px;font-weight:800;color:#6002EE;white-space:nowrap;font-variant-numeric:tabular-nums;}' +
     '#lok-grants .lg-due{font-size:11.5px;font-weight:700;border-radius:20px;padding:3px 9px;white-space:nowrap;background:#F1ECFE;color:#6002EE;}' + // quick fixes 2026-11-23: one lavender chip for every grant, no peach 'soon' state
+    '#lok-grants .lg-fee{font-size:12.5px;font-weight:700;color:#4A4761;line-height:1.45;margin:4px 0 0;}' +
     '#lok-grants .lg-go{display:inline-block;font-size:13px;font-weight:700;color:#6002EE;background:#fff;border:1px solid #6002EE;border-radius:10px;padding:6px 12px;text-decoration:none;white-space:nowrap;}' +
     '#lok-grants .lg-go:hover{background:#F0E6FF;}' +
     '#lok-grants .lg-go:focus-visible,#lok-grants .lg-more:focus-visible{outline:3px solid #6002EE;outline-offset:2px;}' +
@@ -90,6 +98,17 @@
     return '<span class="lg-due">' + esc(text) + '</span>';
   }
 
+  // What it costs to apply. Plain text under the "who" line, not a second chip
+  // (one lavender chip per grant, 2026-11-23) and not a fourth item beside the
+  // amount, which squeezed the text column on the half-width dashboard card.
+  // No value from the server = say nothing.
+  function feeText(g) {
+    var c = Number(g.fee_cents);
+    if (g.fee_cents == null || isNaN(c) || c < 0) return '';
+    if (c === 0) return 'Free to apply';
+    return '$' + (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2)) + ' to apply';
+  }
+
   function render(list) {
     list = list.filter(function (g) { return g && safeUrl(g.url); });
     if (!list.length || document.getElementById('lok-grants')) return;
@@ -105,10 +124,11 @@
     var rows = list.map(function (g, i) {
       var url = safeUrl(g.url);
       return '<li class="lg-row"' + (i >= SHOW_FIRST ? ' hidden' : '') + '>' +
-        '<div><p class="lg-name">' + esc(g.name) + '</p><p class="lg-who">' + esc(g.who) + '</p></div>' +
+        '<div><p class="lg-name">' + esc(g.name) + '</p><p class="lg-who">' + esc(g.who) + '</p>' +
+          (feeText(g) ? '<p class="lg-fee">' + esc(feeText(g)) + '</p>' : '') + '</div>' +
         '<div class="lg-side"><span class="lg-amt">' + esc(g.amount) + '</span>' + dueChip(g) +
           '<a class="lg-go" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" data-grant="' + esc(g.id) + '"' +
-          ' aria-label="Apply for the ' + esc(g.name) + ' (opens the grant\'s website in a new tab)">Apply</a></div>' +
+          ' aria-label="Apply for the ' + esc(g.name) + (feeText(g) ? ', ' + esc(feeText(g).toLowerCase()) : '') + ' (opens the grant\'s website in a new tab)">Apply</a></div>' +
       '</li>';
     }).join('');
 
@@ -122,11 +142,11 @@
       '<span><b>' + list.length + (list.length === 1 ? ' grant' : ' grants') + '</b> you can apply for</span><span class="lg-see">See the list \u203a</span></button>';
     card.innerHTML = line + '<div id="lok-grants-body" hidden>' +
       '<div class="lg-hd"><div><h2 class="lg-t" id="lok-grants-t">Grants you can apply for</h2>' +
-        '<p class="lg-s">Free money for small businesses. Nothing to pay back.</p></div>' +
+        '<p class="lg-s">Money for small businesses that you don\'t pay back.</p></div>' +
         (newest ? '<span class="lg-upd">Updated ' + esc(shortDate(newest)) + '</span>' : '') + '</div>' +
       '<ul class="lg-list">' + rows + '</ul>' +
       (list.length > SHOW_FIRST ? '<button type="button" class="lg-more" aria-expanded="false">Show all ' + list.length + ' grants</button>' : '') +
-      '<p class="lg-note">We check every grant on its own website each month and only list ones that are free to apply for. Lokali isn\'t part of these programs.</p></div>';
+      '<p class="lg-note">We check every grant on its own website each month. Some charge a small fee to apply; it\'s shown on each one, and we don\'t list any above $25. Lokali isn\'t part of these programs.</p></div>';
 
     anchor.parentNode.appendChild(card);
 
