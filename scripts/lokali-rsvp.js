@@ -41,13 +41,13 @@
       calendar: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=Lokali%20Vendor%20Circle%20gathering%20at%20Mia%27s%20Table&dates=20261105T230000Z/20261106T010000Z&location=Mia%27s%20Table%2C%2018450%20I-45%20S%2C%20Shenandoah%2C%20TX%2077384&details=Lokali%27s%20first%20Vendor%20Circle%20gathering.%20Vendors%20only.'
     },
     // Content Day interest (not an RSVP: nothing is booked yet). No photo, no calendar link, and
-    // no studio or crew named on purpose: F decides those after the answers are in.
+    // Studio and photographer named 2026-12-01 on F's word (Altar Aqua Studio, Anabel Pla).
     'content-day-2027': {
       kind: 'interest',
       eyebrow: 'Would you come to',
       title: 'Lokali Content Day',
       day: 'February', date: '2027', time: 'Date to come',
-      venue: 'A studio in the area', address: 'A short photo session with a photographer who shoots for businesses: professional photos of you and your work for your storefront and Instagram. Done together, it costs each of us a fraction of booking it alone.',
+      venue: 'Altar Aqua Studio, with photographer Anabel Pla', address: 'A short photo session with a photographer who shoots for businesses: professional photos of you and your work for your storefront and Instagram. Done together, it costs each of us a fraction of booking it alone.',
       caps: 'Vendors only · Nothing is booked yet',
       deadline: 'Tell me if you would come and I will price the day'
     }
