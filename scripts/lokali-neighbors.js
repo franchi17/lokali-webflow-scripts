@@ -1,26 +1,26 @@
 /**
- * Lokali — Homepage "Meet your neighbors" strip, v3 cards (2026-10 redesign).
+ * Lokali — Homepage "Meet your neighbors" strip, v4 face cards (2026-12).
  *
  * Injects a section right after the hero (above lokali-home.js's "Shop by
- * category") with up to 4 live publish-ready vendors as Market-style cards
- * (F's approved mockup, 2026-10-14): the vendor's WORK photo on top (the
- * Market card's cover chain via the adapter, owner photo as the stand-in),
- * then owner face + first name, business name, the storefront's tagline, a
- * Founding vendor pill and "Visit storefront". v2's bio hook and category
- * pill are gone (F: tagline instead of the bio; the category is one tap
- * away). Founding vendors sort first; within the week the set is a
- * deterministic shuffle seeded by the Monday-of-week date in
- * America/Chicago (no server state).
+ * category") with up to 4 live publish-ready vendors. v4 (F 2026-12-02): the
+ * card leads with the OWNER'S FACE in a large circle on a soft lavender band
+ * (v3's work photo on top read as a twin of the category cards right below),
+ * then first name, business name, the storefront's tagline (desktop only), a
+ * Founding vendor pill and "Visit storefront". FACES ONLY (F 2026-12-02):
+ * a storefront without owner_photo is not shown in this strip (it still shows
+ * everywhere else). Founding vendors sort first; within the week the set is a
+ * deterministic shuffle seeded by the Monday-of-week date in America/Chicago
+ * (no server state).
  *
- * Data = direct anon reads through window.LokaliSupabaseReady (the
- * spotlight-home pattern): one vendors select carrying the Meet-the-Vendor
- * owner fields (owner_name/owner_photo/owner_bio — NOT in the adapter's
- * VENDOR_LIST_COLS, which is why this does not go through vendors.list).
- * RLS gates the rows; is_publish_ready is filtered server-side. Failure or
- * empty = NOTHING injected, homepage unchanged.
+ * Data = one direct anon read through window.LokaliSupabaseReady (the
+ * spotlight-home pattern) carrying the Meet-the-Vendor owner fields
+ * (owner_name/owner_photo — NOT in the adapter's VENDOR_LIST_COLS, which is
+ * why this does not go through vendors.list). RLS gates the rows;
+ * is_publish_ready is filtered server-side. Failure or empty = NOTHING
+ * injected, homepage unchanged.
  *
- * Fallback per F decision: a vendor missing owner_name renders business-led
- * (business name in the headline slot, tagline as the hook); missing photo =
+ * A vendor with a face photo but no owner_name renders business-led (business
+ * name in the headline slot). A face that fails to load falls back to an
  * initials circle. Vendor-authored text lands via textContent only.
  *
  * Deploy: Webflow REGISTERED script `lokalineighbors` (page-level on Home) —
@@ -42,26 +42,11 @@
     ? window.LOKALI_NEIGHBORS_EXCLUDE.map(String)
     : ['pancha-ventures', 'rowdy-digital'];
 
-  // F 2026-09-01: Umoh (Echoed Reflections) LEADS the strip for a week, and
-  // Paperloom sits the same week out so it is a literal swap — the other
-  // three slots keep rotating normally. SELF-EXPIRING: from `until` (a
-  // Chicago-date string, exclusive) the normal weekly shuffle resumes with
-  // no re-ship; the block is dead code that the next neighbors edit can drop.
-  var FEATURE = { slug: 'echoed-reflections-videography', excludeSlug: 'paperloom', until: '2026-09-09' };
   function focusPos(x, y) { // focal point (patch_focus_all_photos.sql, F 2026-11-21); '' = keep centering
     if (x == null || y == null || x === '' || y === '') return '';
     x = Math.max(0, Math.min(100, Math.round(Number(x)))); y = Math.max(0, Math.min(100, Math.round(Number(y))));
     return (isFinite(x) && isFinite(y)) ? x + '% ' + y + '%' : '';
   }
-  function featureActive() {
-    try {
-      // en-CA = YYYY-MM-DD, so plain string compare works; same zone as weekKey().
-      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date()) < FEATURE.until;
-    } catch (e) { return false; }
-  }
-
-  var INITIAL_COLORS = ['#6002EE', '#B85C2B', '#1D6A45', '#2C5470'];
-
   function injectStyle() {
     if (document.getElementById(STYLE_ID)) return;
     var css =
@@ -78,30 +63,28 @@
         'box-shadow:0 1px 2px rgba(40,32,90,.08),0 4px 14px rgba(40,32,90,.06);overflow:hidden;text-decoration:none;' +
         'transition:transform .2s ease,box-shadow .2s ease;}' +
       '.lok-nb-card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(40,32,90,.08),0 12px 28px rgba(96,2,238,.12);}' +
-      '.lok-nb-cov{aspect-ratio:4/3;overflow:hidden;background:#E9E0FB;position:relative;}' +
-      '.lok-nb-cov::after{content:"";position:absolute;inset:0;box-shadow:inset 0 -1px 0 rgba(40,32,90,.08);pointer-events:none;}' +
-      '.lok-nb-cov img{width:100%;height:100%;object-fit:cover;display:block;}' +
-      '.lok-nb-body{padding:14px 16px 16px;display:flex;flex-direction:column;flex:1;}' +
-      '.lok-nb-who{display:flex;align-items:center;gap:10px;}' +
-      '.lok-nb-face{width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;background:#F3EBFF;display:block;}' +
-      '.lok-nb-initials{width:40px;height:40px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;' +
-        'font-size:15px;font-weight:700;color:#fff;}' +
+      // v4: lavender band + the face circle overlapping it (no work photo).
+      '.lok-nb-band{height:76px;background:#F3EBFF;flex-shrink:0;}' +
+      '.lok-nb-body{padding:0 16px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;flex:1;}' +
+      '.lok-nb-face,.lok-nb-initials{width:132px;height:132px;border-radius:50%;flex-shrink:0;margin-top:-58px;box-sizing:border-box;' +
+        'border:4px solid #fff;box-shadow:0 2px 8px rgba(40,32,90,.14);}' +
+      '.lok-nb-face{object-fit:cover;background:#F3EBFF;display:block;}' +
+      '.lok-nb-initials{display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:#6002EE;background:#E9E0FB;}' +
+      '.lok-nb-who{margin-top:12px;min-width:0;max-width:100%;overflow-wrap:anywhere;}' +
       '.lok-nb-name{font-size:18px;font-weight:800;letter-spacing:-.015em;line-height:1.15;color:#1A1829;}' +
-      '.lok-nb-biz{margin-top:1px;font-size:13px;font-weight:600;color:#4A4761;line-height:1.3;}' +
+      '.lok-nb-biz{margin-top:3px;font-size:13px;font-weight:600;color:#4A4761;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}' +
       '.lok-nb-tag{margin:10px 0 0;font-size:14px;line-height:1.5;color:#4A4761;overflow:hidden;display:-webkit-box;' +
-        '-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere;word-break:break-word;}' +
-      // No margin-left:auto on the link: a card without the Founding pill keeps
-      // "Visit storefront" on the left like the others (F 2026-10-14).
-      '.lok-nb-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:14px;flex-wrap:wrap;}' +
+        '-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;word-break:break-word;}' +
+      '.lok-nb-foot{display:flex;align-items:center;justify-content:center;gap:10px 14px;margin-top:auto;padding-top:14px;flex-wrap:wrap;}' +
       '.lok-nb-founding{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;' +
         'color:#8A6A12;background:#fff;border:1px solid #E3CD8A;border-radius:999px;padding:4px 9px;}' +
-      '.lok-nb-cta{font-size:14px;font-weight:700;color:#6002EE;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px;}' +
+      '.lok-nb-cta{display:inline-flex;align-items:center;min-height:28px;font-size:14px;font-weight:700;color:#6002EE;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px;}' +
       '@media(max-width:1149px){.lok-nb-grid{gap:16px;}.lok-nb-name{font-size:16.5px;}}' +
       '@media(max-width:991px){.lok-nb{padding:48px 0;}.lok-nb-inner{padding:0 24px;}.lok-nb-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.lok-nb-title{font-size:30px;}}' +
-      '@media(max-width:767px){.lok-nb-inner{padding:0 16px;}.lok-nb-grid{gap:12px;}.lok-nb-card{border-radius:16px;}.lok-nb-cov{aspect-ratio:1/1;}' +
-        '.lok-nb-body{padding:10px 12px 12px;}.lok-nb-who{gap:8px;}.lok-nb-face,.lok-nb-initials{width:30px;height:30px;font-size:12px;}' +
+      '@media(max-width:767px){.lok-nb-inner{padding:0 16px;}.lok-nb-grid{gap:12px;}.lok-nb-card{border-radius:16px;}.lok-nb-band{height:62px;}' +
+        '.lok-nb-body{padding:0 10px 12px;}.lok-nb-who{margin-top:10px;}.lok-nb-face,.lok-nb-initials{width:112px;height:112px;margin-top:-48px;font-size:34px;}' +
         '.lok-nb-name{font-size:16px;}.lok-nb-biz{font-size:12px;}.lok-nb-tag{display:none;}' + // the tagline would clip at this width
-        '.lok-nb-foot{padding-top:10px;gap:8px;}.lok-nb-founding{font-size:9px;padding:3px 7px;}.lok-nb-cta{font-size:13px;}' +
+        '.lok-nb-foot{padding-top:8px;gap:4px 8px;}.lok-nb-founding{font-size:9px;padding:3px 7px;}.lok-nb-cta{font-size:13px;}' +
         '.lok-nb-long{display:none;}}' + // "Founding" + "Visit" so the foot stays one row on phones
       '@media(prefers-reduced-motion:reduce){.lok-nb-card{transition:none;}}';
     var s = document.createElement('style');
@@ -179,7 +162,7 @@
 
   var CROWN_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="#C9A22A" aria-hidden="true"><path d="M2 8l5 4 5-8 5 8 5-4-2 12H4L2 8z"/></svg>';
 
-  function card(v, idx, cover) {
+  function card(v) {
     var a = document.createElement('a');
     a.className = 'lok-nb-card';
     a.href = vendorHref(v);
@@ -187,50 +170,35 @@
     // Person-first when owner_name exists; business-led fallback otherwise.
     var ownerName = String(v.owner_name || '').trim();
     var headline = ownerName || String(v.business_name || 'Local business');
-    var faceUrl = String(v.owner_photo || '').trim() || String(v.profile_photo || '').trim();
-    var facePos = String(v.owner_photo || '').trim() ? focusPos(v.owner_focus_x, v.owner_focus_y) : focusPos(v.profile_focus_x, v.profile_focus_y);
+    var faceUrl = String(v.owner_photo || '').trim(); // faces only: the caller filters on it
+    var facePos = focusPos(v.owner_focus_x, v.owner_focus_y);
 
-    // Work photo on top: the Market card's cover (adapter vendors.covers, with
-    // its focal point); a vendor with no cover shows their face/profile photo.
-    var cov = document.createElement('div');
-    cov.className = 'lok-nb-cov';
-    var coverUrl = (cover && cover.url) || faceUrl;
-    if (coverUrl) {
-      var cimg = document.createElement('img');
-      imgSet(cimg, coverUrl, 640);
-      cimg.alt = 'Work by ' + (String(v.business_name || '').trim() || headline);
-      cimg.loading = 'lazy';
-      if (cover && cover.url && cover.fx != null && cover.fy != null) cimg.style.objectPosition = cover.fx + '% ' + cover.fy + '%';
-      else if (!(cover && cover.url) && facePos) cimg.style.objectPosition = facePos;
-      cimg.addEventListener('error', function () { if (cimg.parentNode) cimg.parentNode.removeChild(cimg); });
-      cov.appendChild(cimg);
-    }
-    a.appendChild(cov);
+    var band = document.createElement('div');
+    band.className = 'lok-nb-band';
+    a.appendChild(band);
 
     var body = document.createElement('div');
     body.className = 'lok-nb-body';
 
-    var who = document.createElement('div');
-    who.className = 'lok-nb-who';
     var ini = document.createElement('div');
     ini.className = 'lok-nb-initials';
-    ini.style.backgroundColor = INITIAL_COLORS[idx % INITIAL_COLORS.length];
     ini.textContent = initials(headline);
     if (faceUrl) {
       var img = document.createElement('img');
       img.className = 'lok-nb-face';
-      imgSet(img, faceUrl, 96);
+      imgSet(img, faceUrl, 320);
       if (facePos) img.style.objectPosition = facePos;
       img.alt = headline + (ownerName && v.business_name && v.business_name !== ownerName ? ' of ' + v.business_name : '');
       img.loading = 'lazy';
       // A blocked/failed photo (corporate web filters refuse api.golokali.com
       // while Webflow's CDN loads fine) falls back to the initials circle.
       img.addEventListener('error', function () { if (img.parentNode) img.parentNode.replaceChild(ini, img); });
-      who.appendChild(img);
+      body.appendChild(img);
     } else {
-      who.appendChild(ini);
+      body.appendChild(ini);
     }
     var names = document.createElement('div');
+    names.className = 'lok-nb-who';
     var name = document.createElement('div');
     name.className = 'lok-nb-name';
     name.textContent = headline;
@@ -241,8 +209,7 @@
       biz.textContent = v.business_name;
       names.appendChild(biz);
     }
-    who.appendChild(names);
-    body.appendChild(who);
+    body.appendChild(names);
 
     // The storefront's own tagline (F 2026-10-14: tagline, not the bio). URLs
     // stripped (an unbroken link token overflows sideways), capped at a word
@@ -288,7 +255,7 @@
     return a;
   }
 
-  function buildSection(picks, covers) {
+  function buildSection(picks) {
     var sec = document.createElement('section');
     sec.className = 'lok-nb';
     sec.id = 'lok-neighbors';
@@ -316,7 +283,7 @@
 
     var grid = document.createElement('div');
     grid.className = 'lok-nb-grid';
-    for (var i = 0; i < picks.length; i++) grid.appendChild(card(picks[i], i, covers && covers[String(picks[i].id)]));
+    for (var i = 0; i < picks.length; i++) grid.appendChild(card(picks[i]));
     inner.appendChild(grid);
 
     sec.appendChild(inner);
@@ -340,49 +307,20 @@
     if (!window.LokaliSupabaseReady || !window.LokaliSupabaseReady.then) return;
     window.LokaliSupabaseReady.then(function (c) {
       return c.from('vendors')
-        .select('id,slug,business_name,business_tagline,business_description,profile_photo,' +
-                'owner_name,owner_photo,owner_bio,categories_id,is_founding_member,is_active,' +
-                'profile_focus_x,profile_focus_y,owner_focus_x,owner_focus_y')
+        .select('id,slug,business_name,business_tagline,owner_name,owner_photo,' +
+                'is_founding_member,is_active,owner_focus_x,owner_focus_y')
         .eq('is_publish_ready', true)
         .limit(100);
     }).then(function (res) {
       if (!res || res.error || !Array.isArray(res.data)) return;
       var vendors = res.data.filter(function (v) {
         return v && v.is_active !== false &&
-          EXCLUDE_SLUGS.indexOf(String(v.slug || '')) === -1 &&
-          !(featureActive() && String(v.slug || '') === FEATURE.excludeSlug);
+          String(v.owner_photo || '').trim() !== '' && // faces only (F 2026-12-02)
+          EXCLUDE_SLUGS.indexOf(String(v.slug || '')) === -1;
       });
       if (!vendors.length) return; // empty = homepage unchanged
-      var picked = weeklyPick(vendors);
-      if (featureActive()) {
-        // Put the featured vendor in slot 1 (ahead of the founding-first
-        // ordering — the pin is the point), pulling them into the set if the
-        // shuffle happened to leave them out.
-        var fi = -1;
-        for (var pi = 0; pi < picked.length; pi++) {
-          if (String(picked[pi].slug || '') === FEATURE.slug) { fi = pi; break; }
-        }
-        if (fi > 0) {
-          picked.unshift(picked.splice(fi, 1)[0]);
-        } else if (fi === -1) {
-          for (var vi = 0; vi < vendors.length; vi++) {
-            if (String(vendors[vi].slug || '') === FEATURE.slug) {
-              if (picked.length >= MAX_CARDS) picked.pop();
-              picked.unshift(vendors[vi]);
-              break;
-            }
-          }
-        }
-      }
-      var ids = picked.map(function (v) { return v.id; });
-      var A = window.LokaliAPI && window.LokaliAPI.vendors;
-      var coversP = (A && typeof A.covers === 'function')
-        ? A.covers(ids).then(function (out) { return (out && out.data && out.data.covers) || {}; }, function () { return {}; })
-        : Promise.resolve({});
-      return coversP.then(function (covers) {
-        injectStyle();
-        insertSection(buildSection(picked, covers));
-      });
+      injectStyle();
+      insertSection(buildSection(weeklyPick(vendors)));
     }).catch(function (e) {
       try { console.warn('[lokali-neighbors] skipped:', e && e.message); } catch (x) {}
     });
