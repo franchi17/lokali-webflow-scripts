@@ -324,6 +324,25 @@
     return true;
   }
 
+  // Hand-set "what they do" words (F 2026-12-02, "use these"), keyed by slug,
+  // for storefronts whose first subcategory reads oddly. These win over the
+  // taxonomy and do NOT follow later changes to the storefront: edit here.
+  var DOES_WORDS = {
+    'paperloom': 'Party d\u00e9cor & paper goods',
+    'cherry-dot-store': 'Custom apparel & gifts',
+    'altar-aqua-studio': 'Original art',
+    'enchanted-creations-forever-gifts': 'Kids\u2019 party setups & gifts',
+    'mias-table': 'Southern comfort food',
+    'moco-soda-co': 'Mobile soda bar',
+    'the-og-pour-mobile-bar': 'Mobile bartending',
+    'the-woodlands-content-studio': 'Podcast & video studio',
+    'yeehatx': 'Custom hat bar',
+    'laso-business-consulting': 'Business consulting',
+    'sceptyr': 'Wealth planning',
+    'grounding-fitness': 'Personal training & massage',
+    'aniko-lifestyle-wellness': 'Wellness education'
+  };
+
   // "What they do" per picked vendor: { vendorId: label }. Two small anon
   // reads (subcategory + category, both public taxonomy). Any failure = {} and
   // the cards render without the line; this never blocks the strip.
@@ -352,6 +371,8 @@
           if (!best || inCat < best.inCat || (inCat === best.inCat && so < best.so)) best = { inCat: inCat, so: so, label: String(r.label) };
         });
         var label = best ? best.label : '';
+        var own = DOES_WORDS[String(v.slug || '')];
+        if (own) label = own;
         if (!label && cats.length) {
           res[1].forEach(function (r) { if (!label && r && String(r.id) === cats[0]) label = String(r.category_name || ''); });
         }
@@ -359,7 +380,11 @@
         if (label) out[String(v.id)] = label;
       });
       return out;
-    }).catch(function () { return {}; });
+    }).catch(function () {
+      var out = {}; // taxonomy unreachable: the hand-set words still show
+      picks.forEach(function (v) { var w = DOES_WORDS[String(v.slug || '')]; if (w) out[String(v.id)] = w; });
+      return out;
+    });
   }
 
   // ---- boot ---------------------------------------------------------------
