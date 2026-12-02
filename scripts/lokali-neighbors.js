@@ -77,7 +77,7 @@
         '-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;word-break:break-word;}' +
       '.lok-nb-foot{display:flex;align-items:center;justify-content:center;gap:10px 14px;margin-top:auto;padding-top:14px;flex-wrap:wrap;}' +
       '.lok-nb-founding{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;' +
-        'color:#8A6A12;background:#fff;border:1px solid #E3CD8A;border-radius:999px;padding:4px 9px;}' +
+        'color:#4B02BB;background:#F3EBFF;border:1px solid #D9C8FB;border-radius:999px;padding:4px 9px;}' +
       '.lok-nb-cta{display:inline-flex;align-items:center;min-height:28px;font-size:14px;font-weight:700;color:#6002EE;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px;}' +
       '@media(max-width:1149px){.lok-nb-grid{gap:16px;}.lok-nb-name{font-size:16.5px;}}' +
       '@media(max-width:991px){.lok-nb{padding:48px 0;}.lok-nb-inner{padding:0 24px;}.lok-nb-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.lok-nb-title{font-size:30px;}}' +
@@ -160,7 +160,7 @@
     if (I && typeof I.set === 'function') I.set(img, url, w); else img.src = url;
   }
 
-  var CROWN_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="#C9A22A" aria-hidden="true"><path d="M2 8l5 4 5-8 5 8 5-4-2 12H4L2 8z"/></svg>';
+  var CROWN_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="#6002EE" aria-hidden="true"><path d="M2 8l5 4 5-8 5 8 5-4-2 12H4L2 8z"/></svg>';
 
   function card(v) {
     var a = document.createElement('a');
