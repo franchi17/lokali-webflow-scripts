@@ -156,6 +156,15 @@
     return (a + b).toUpperCase() || 'L';
   }
 
+  // First name only (F 2026-12-02). Two owners keep both first names:
+  // "Dana Tagliabue & Oscar Munoz" -> "Dana & Oscar", "Carola & Robert" stays.
+  function firstNames(name) {
+    return String(name || '').split(/\s*(?:&|\band\b)\s*/i).map(function (part) {
+      var w = part.trim().split(/\s+/)[0] || '';
+      return w ? w.charAt(0).toUpperCase() + w.slice(1) : '';
+    }).filter(Boolean).join(' & ');
+  }
+
   function vendorHref(v) {
     var slug = String(v.slug || '').trim();
     return slug ? ('/' + encodeURIComponent(slug)) : ('/vendor?id=' + encodeURIComponent(v.id));
@@ -176,7 +185,7 @@
     a.href = vendorHref(v);
 
     // Person-first when owner_name exists; business-led fallback otherwise.
-    var ownerName = String(v.owner_name || '').trim();
+    var ownerName = firstNames(v.owner_name);
     var headline = ownerName || String(v.business_name || 'Local business');
     var faceUrl = String(v.owner_photo || '').trim(); // faces only: the caller filters on it
     var facePos = focusPos(v.owner_focus_x, v.owner_focus_y);
