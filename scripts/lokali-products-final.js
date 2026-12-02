@@ -1035,6 +1035,7 @@ const LokaliProductsPage = (() => {
   };
 
   const showListView = () => {
+    if (editingId == null) draftClear();   // leaving ADD mode: Cancel, Back, or after a successful Save
     el.listView()?.style && (el.listView().style.display = 'block');
     el.formView()?.style && (el.formView().style.display = 'none');
     editingId = null;
@@ -1487,7 +1488,7 @@ const LokaliProductsPage = (() => {
                 const r2 = await window.LokaliAPI.products.addPhoto(editingId, purl, _galleryPhotos.length);
                 if (!r2 || !r2.error) { filled.push('photo'); await renderGallery(editingId); await syncCoverFromGallery(); }
               } else {
-                _pendingGalleryPhotos.push({ url: purl }); filled.push('photo'); renderGallery(null);
+                _pendingGalleryPhotos.push({ url: purl }); filled.push('photo'); renderGallery(null); draftSaveSoon();
               }
             }
           }
@@ -1830,6 +1831,7 @@ const LokaliProductsPage = (() => {
         _galleryBusy = false;
         if (gi) gi.value = '';
         renderGallery(null);
+        draftSaveNow();   // the photo is uploaded: keep it even if the tab dies now
       }
       return;
     }
@@ -2977,6 +2979,7 @@ const LokaliProductsPage = (() => {
       ev.preventDefault();
       ev.returnValue = '';
     });
+    draftBind();   // keep an unsaved new listing through a reload (2026-12-02)
     paintSaveBtn(el.saveBtn()); // #142 FA icon + ALL-CAPS label from first paint
     el.deleteBtn()?.addEventListener('click', () => handleDeactivate(editingId));
 
@@ -4175,6 +4178,146 @@ const LokaliProductsPage = (() => {
     } catch (e) { setSubcatHint('Hit a snag. Try again in a moment.', 'error'); }
   };
 
+  // ---------------------------------------------------------------------------
+  // Keep a half-finished NEW listing through a page reload (Art Balloon,
+  // 2026-11-29, iPhone Chrome: opening the photo picker reloaded the tab; two
+  // uploaded photos and everything typed were gone, twice). iOS never fires
+  // `beforeunload`, so the Zoom Drain warning (2026-11-06) can't help there.
+  // We keep the typed fields, the picked tag/lead time and the URLs of photos
+  // ALREADY uploaded in localStorage, keyed by storefront id (a linked second
+  // storefront never gets the other's draft), and offer them back on the next
+  // visit. Add mode only; edit mode saves to the server already. Cleared on
+  // a successful Save, on Cancel/Back and on "Start over".
+  // ---------------------------------------------------------------------------
+  const DRAFT_TTL_MS = 7 * 24 * 3600 * 1000;
+  let _draftVid = null;
+  let _draftTimer = null;
+  let _draftHold = false;      // true while we fill the form from a draft
+  const draftKey = () => (_draftVid != null ? 'lok_listing_draft_v1:' + 'product' + ':' + _draftVid : null);
+  const draftFormOpenForAdd = () => {
+    const fv = el.formView();
+    return !!fv && getComputedStyle(fv).display !== 'none' && editingId == null;
+  };
+  const draftFields = () => {
+    const fv = el.formView();
+    if (!fv) return [];
+    return Array.from(fv.querySelectorAll('input, textarea, select')).filter((f) => {
+      const t = (f.type || '').toLowerCase();
+      if (t === 'file' || t === 'hidden' || t === 'button' || t === 'submit' || t === 'password') return false;
+      return !!(f.id || f.name);
+    });
+  };
+  const draftSaveNow = () => {
+    clearTimeout(_draftTimer); _draftTimer = null;
+    const key = draftKey();
+    if (!key || _draftHold || !draftFormOpenForAdd()) return;
+    const fields = {};
+    draftFields().forEach((f) => {
+      const k = f.id ? '#' + f.id : 'n:' + f.name + (f.type === 'radio' ? ':' + f.value : '');
+      fields[k] = (f.type === 'checkbox' || f.type === 'radio') ? !!f.checked : f.value;
+    });
+    const photos = _pendingGalleryPhotos.map((p) => ({ url: p.url })).filter((p) => p.url);
+    const name = (el.fieldName()?.value || '').trim();
+    const desc = (el.fieldDescription()?.value || '').trim();
+    try {
+      if (!name && !desc && !photos.length) { localStorage.removeItem(key); return; }
+      localStorage.setItem(key, JSON.stringify({
+        at: Date.now(), fields, photos,
+        subcat: _selectedSubcat || null, lead: _leadTime || null,
+      }));
+    } catch (e) {}
+  };
+  const draftSaveSoon = () => {
+    if (_draftHold || !draftFormOpenForAdd()) return;
+    clearTimeout(_draftTimer);
+    _draftTimer = setTimeout(draftSaveNow, 300);
+  };
+  const draftClear = () => {
+    clearTimeout(_draftTimer); _draftTimer = null;
+    const key = draftKey();
+    try { if (key) localStorage.removeItem(key); } catch (e) {}
+    document.getElementById('lok-draft-note')?.remove();
+  };
+  const draftRead = () => {
+    const key = draftKey();
+    if (!key) return null;
+    try {
+      const d = JSON.parse(localStorage.getItem(key) || 'null');
+      if (!d || typeof d !== 'object' || !d.at || Date.now() - d.at > DRAFT_TTL_MS) {
+        localStorage.removeItem(key); return null;
+      }
+      return d;
+    } catch (e) { return null; }
+  };
+  const draftNote = () => {
+    document.getElementById('lok-draft-note')?.remove();
+    const fv = el.formView();
+    if (!fv) return;
+    const box = document.createElement('div');
+    box.id = 'lok-draft-note';
+    box.setAttribute('role', 'status');
+    box.style.cssText = 'font-family:"Plus Jakarta Sans",system-ui,sans-serif;display:block;box-sizing:border-box;width:100%;max-width:100%;flex:0 0 100%;background:#F1ECFE;border:1px solid #D4BFF9;border-radius:12px;padding:12px 14px;margin:10px 0 14px;font-size:14px;line-height:1.45;color:#2E2A47;';
+    const msg = document.createElement('div');
+    msg.textContent = 'We kept the ' + 'item' + ' you were adding, photos included. Pick up where you left off.';
+    msg.style.cssText = 'white-space:normal;overflow-wrap:anywhere;margin-bottom:8px;';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Start over';
+    btn.style.cssText = 'font:inherit;font-weight:600;color:#6002ee;background:#fff;border:1px solid #D4BFF9;border-radius:10px;padding:6px 12px;cursor:pointer;';
+    btn.addEventListener('click', () => { draftClear(); resetForm(); });
+    box.appendChild(msg); box.appendChild(btn);
+    // Right under the form title ("Add a service"), so it is the first thing read.
+    const title = el.formTitle();
+    if (title && title.parentNode && fv.contains(title)) title.parentNode.insertBefore(box, title.nextSibling);
+    else fv.insertBefore(box, fv.firstChild);
+  };
+  const draftRestore = async () => {
+    try {
+      const me = await window.LokaliAPI?.vendors?.me?.();
+      _draftVid = me?.data?.vendor?.id ?? null;
+    } catch (e) { _draftVid = null; }
+    if (_draftVid == null) return;
+    const d = draftRead();
+    if (!d) return;
+    const fv = el.formView();
+    if (fv && getComputedStyle(fv).display !== 'none') return;   // a form is already open
+    openForm(null);                                   // alerts + returns at the plan limit
+    if (!draftFormOpenForAdd()) return;
+    _draftHold = true;
+    try {
+      draftFields().forEach((f) => {
+        const k = f.id ? '#' + f.id : 'n:' + f.name + (f.type === 'radio' ? ':' + f.value : '');
+        if (!(k in (d.fields || {}))) return;
+        const v = d.fields[k];
+        if (f.type === 'checkbox' || f.type === 'radio') f.checked = !!v;
+        else f.value = v == null ? '' : String(v);
+        f.dispatchEvent(new Event('input', { bubbles: true }));
+        f.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      if (d.subcat) { _selectedSubcat = d.subcat; _subcatDefaulted = false; }
+      if (d.lead) _leadTime = d.lead;
+      try { renderSubcatPills(); } catch (e) {}
+      try { syncLeadInput(null); } catch (e) {}
+      const cap = (_maxProductPhotos || 1);
+      const photos = (Array.isArray(d.photos) ? d.photos : [])
+        .filter((p) => p && typeof p.url === 'string' && /^https:\/\//.test(p.url)
+          && p.url.indexOf('/vendor-media/' + _draftVid + '/') !== -1)
+        .slice(0, cap);
+      _pendingGalleryPhotos = photos.map((p) => ({ url: p.url }));
+      renderGallery(null);
+    } finally {
+      _draftHold = false;
+    }
+    draftNote();
+  };
+  const draftBind = () => {
+    const fv = el.formView();
+    if (fv) ['input', 'change', 'click'].forEach((t) => fv.addEventListener(t, draftSaveSoon, true));
+    // A phone can drop the tab while the photo picker is up: write at once.
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') draftSaveNow(); });
+    window.addEventListener('pagehide', draftSaveNow);
+  };
+
   const init = async () => {
     try {
       if (!window.LokaliDashboard || typeof window.LokaliDashboard.requireAuth !== 'function') {
@@ -4191,6 +4334,7 @@ const LokaliProductsPage = (() => {
       bindEvents();
       loadSubcatTaxonomy(); // #96-LISTING — fire-and-forget; selector mounts when it lands
       await loadData();
+      await draftRestore();   // offer back a new listing lost to a reload
     } catch (err) {
       console.error('[ProductsPage] init error:', err);
       products = [];
