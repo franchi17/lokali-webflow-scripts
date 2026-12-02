@@ -5,7 +5,9 @@
  * category") with up to 4 live publish-ready vendors. v4 (F 2026-12-02): the
  * card leads with the OWNER'S FACE in a large circle on a soft lavender band
  * (v3's work photo on top read as a twin of the category cards right below),
- * then first name, business name, the storefront's tagline (desktop only), a
+ * then first name, business name, a "what they do" line (F 2026-12-02,
+ * option B: the vendor's first service = lowest-sort_order subcategory, else
+ * the category name), the storefront's tagline (desktop only), a
  * Founding vendor pill and "Visit storefront". FACES ONLY (F 2026-12-02):
  * a storefront without owner_photo is not shown in this strip (it still shows
  * everywhere else). Founding vendors sort first; within the week the set is a
@@ -40,7 +42,12 @@
   // says so). Overridable per-page via window.LOKALI_NEIGHBORS_EXCLUDE = ['slug', ...].
   var EXCLUDE_SLUGS = (Array.isArray(window.LOKALI_NEIGHBORS_EXCLUDE) && window.LOKALI_NEIGHBORS_EXCLUDE.length)
     ? window.LOKALI_NEIGHBORS_EXCLUDE.map(String)
-    : ['pancha-ventures', 'rowdy-digital'];
+    : ['pancha-ventures', 'rowdy-digital',
+       // F 2026-12-02 ("hold out all seven"): owner photos that are not a clear
+       // single face in the circle (hands only, groups, far-away figures). Take
+       // a slug out again once that vendor has a headshot.
+       'seams-of-secrets', 'embrace-change-art-reiki-creative-wellness', 'a7-business-plaza',
+       'ttr-crossfit', 'baby-pima-usa', 'stacy-sepulvado', 'dulce-vida-event-company'];
 
   function focusPos(x, y) { // focal point (patch_focus_all_photos.sql, F 2026-11-21); '' = keep centering
     if (x == null || y == null || x === '' || y === '') return '';
@@ -73,6 +80,7 @@
       '.lok-nb-who{margin-top:12px;min-width:0;max-width:100%;overflow-wrap:anywhere;}' +
       '.lok-nb-name{font-size:18px;font-weight:800;letter-spacing:-.015em;line-height:1.15;color:#1A1829;}' +
       '.lok-nb-biz{margin-top:3px;font-size:13px;font-weight:600;color:#4A4761;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}' +
+      '.lok-nb-does{margin-top:6px;font-size:13px;font-weight:700;line-height:1.35;color:#4B02BB;}' +
       '.lok-nb-tag{margin:10px 0 0;font-size:14px;line-height:1.5;color:#4A4761;overflow:hidden;display:-webkit-box;' +
         '-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;word-break:break-word;}' +
       '.lok-nb-foot{display:flex;align-items:center;justify-content:center;gap:10px 14px;margin-top:auto;padding-top:14px;flex-wrap:wrap;}' +
@@ -83,7 +91,7 @@
       '@media(max-width:991px){.lok-nb{padding:48px 0;}.lok-nb-inner{padding:0 24px;}.lok-nb-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.lok-nb-title{font-size:30px;}}' +
       '@media(max-width:767px){.lok-nb-inner{padding:0 16px;}.lok-nb-grid{gap:12px;}.lok-nb-card{border-radius:16px;}.lok-nb-band{height:62px;}' +
         '.lok-nb-body{padding:0 10px 12px;}.lok-nb-who{margin-top:10px;}.lok-nb-face,.lok-nb-initials{width:112px;height:112px;margin-top:-48px;font-size:34px;}' +
-        '.lok-nb-name{font-size:16px;}.lok-nb-biz{font-size:12px;}.lok-nb-tag{display:none;}' + // the tagline would clip at this width
+        '.lok-nb-name{font-size:16px;}.lok-nb-biz{font-size:12px;}.lok-nb-does{font-size:12.5px;}.lok-nb-tag{display:none;}' + // the tagline would clip at this width
         '.lok-nb-foot{padding-top:8px;gap:4px 8px;}.lok-nb-founding{font-size:9px;padding:3px 7px;}.lok-nb-cta{font-size:13px;}' +
         '.lok-nb-long{display:none;}}' + // "Founding" + "Visit" so the foot stays one row on phones
       '@media(prefers-reduced-motion:reduce){.lok-nb-card{transition:none;}}';
@@ -162,7 +170,7 @@
 
   var CROWN_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="#6002EE" aria-hidden="true"><path d="M2 8l5 4 5-8 5 8 5-4-2 12H4L2 8z"/></svg>';
 
-  function card(v) {
+  function card(v, does) {
     var a = document.createElement('a');
     a.className = 'lok-nb-card';
     a.href = vendorHref(v);
@@ -208,6 +216,12 @@
       biz.className = 'lok-nb-biz';
       biz.textContent = v.business_name;
       names.appendChild(biz);
+    }
+    if (does) {
+      var doesEl = document.createElement('div');
+      doesEl.className = 'lok-nb-does';
+      doesEl.textContent = does;
+      names.appendChild(doesEl);
     }
     body.appendChild(names);
 
@@ -255,7 +269,7 @@
     return a;
   }
 
-  function buildSection(picks) {
+  function buildSection(picks, does) {
     var sec = document.createElement('section');
     sec.className = 'lok-nb';
     sec.id = 'lok-neighbors';
@@ -283,7 +297,7 @@
 
     var grid = document.createElement('div');
     grid.className = 'lok-nb-grid';
-    for (var i = 0; i < picks.length; i++) grid.appendChild(card(picks[i]));
+    for (var i = 0; i < picks.length; i++) grid.appendChild(card(picks[i], does && does[String(picks[i].id)]));
     inner.appendChild(grid);
 
     sec.appendChild(inner);
@@ -301,14 +315,54 @@
     return true;
   }
 
+  // "What they do" per picked vendor: { vendorId: label }. Two small anon
+  // reads (subcategory + category, both public taxonomy). Any failure = {} and
+  // the cards render without the line; this never blocks the strip.
+  function arr(x) { return Array.isArray(x) ? x : []; }
+  function loadDoes(c, picks) {
+    var slugs = [], catIds = [];
+    picks.forEach(function (v) {
+      arr(v.subcategories).forEach(function (s) { s = String(s || ''); if (s && slugs.indexOf(s) === -1) slugs.push(s); });
+      arr(v.categories_id).forEach(function (id) { if (id != null && catIds.indexOf(id) === -1) catIds.push(id); });
+    });
+    function safe(q) { return Promise.resolve(q).then(function (r) { return (r && !r.error && Array.isArray(r.data)) ? r.data : []; }, function () { return []; }); }
+    var subsP = slugs.length
+      ? safe(c.from('subcategory').select('category_id,slug,label,sort_order').eq('is_active', true).in('slug', slugs))
+      : Promise.resolve([]);
+    var catsP = catIds.length
+      ? safe(c.from('category').select('id,category_name').in('id', catIds))
+      : Promise.resolve([]);
+    return Promise.all([subsP, catsP]).then(function (res) {
+      var out = {};
+      picks.forEach(function (v) {
+        var mine = arr(v.subcategories).map(String), cats = arr(v.categories_id).map(String), best = null;
+        res[0].forEach(function (r) {
+          if (!r || !r.label || mine.indexOf(String(r.slug)) === -1) return;
+          var inCat = cats.indexOf(String(r.category_id)) !== -1 ? 0 : 1; // same slug can exist under two categories
+          var so = Number(r.sort_order); if (!isFinite(so)) so = 9999;
+          if (!best || inCat < best.inCat || (inCat === best.inCat && so < best.so)) best = { inCat: inCat, so: so, label: String(r.label) };
+        });
+        var label = best ? best.label : '';
+        if (!label && cats.length) {
+          res[1].forEach(function (r) { if (!label && r && String(r.id) === cats[0]) label = String(r.category_name || ''); });
+        }
+        label = label.replace(/\s+/g, ' ').trim();
+        if (label) out[String(v.id)] = label;
+      });
+      return out;
+    }).catch(function () { return {}; });
+  }
+
   // ---- boot ---------------------------------------------------------------
   function start() {
     if (!document.querySelector('.wi-section') && !document.querySelector('.section-3')) return; // homepage only
     if (!window.LokaliSupabaseReady || !window.LokaliSupabaseReady.then) return;
+    var client;
     window.LokaliSupabaseReady.then(function (c) {
+      client = c;
       return c.from('vendors')
         .select('id,slug,business_name,business_tagline,owner_name,owner_photo,' +
-                'is_founding_member,is_active,owner_focus_x,owner_focus_y')
+                'is_founding_member,is_active,owner_focus_x,owner_focus_y,categories_id,subcategories')
         .eq('is_publish_ready', true)
         .limit(100);
     }).then(function (res) {
@@ -319,8 +373,11 @@
           EXCLUDE_SLUGS.indexOf(String(v.slug || '')) === -1;
       });
       if (!vendors.length) return; // empty = homepage unchanged
-      injectStyle();
-      insertSection(buildSection(weeklyPick(vendors)));
+      var picked = weeklyPick(vendors);
+      return loadDoes(client, picked).then(function (does) {
+        injectStyle();
+        insertSection(buildSection(picked, does));
+      });
     }).catch(function (e) {
       try { console.warn('[lokali-neighbors] skipped:', e && e.message); } catch (x) {}
     });
