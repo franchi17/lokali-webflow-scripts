@@ -47,7 +47,9 @@
        // single face in the circle (hands only, groups, far-away figures). Take
        // a slug out again once that vendor has a headshot.
        'seams-of-secrets', 'embrace-change-art-reiki-creative-wellness', 'a7-business-plaza',
-       'ttr-crossfit', 'baby-pima-usa', 'stacy-sepulvado', 'dulce-vida-event-company'];
+       'ttr-crossfit', 'baby-pima-usa', 'stacy-sepulvado', 'dulce-vida-event-company',
+       // F 2026-12-02: keep Umoh (Echoed) off the homepage until F says otherwise.
+       'echoed-reflections-videography'];
 
   function focusPos(x, y) { // focal point (patch_focus_all_photos.sql, F 2026-11-21); '' = keep centering
     if (x == null || y == null || x === '' || y === '') return '';
