@@ -406,6 +406,7 @@ var LokaliProfilePage = (function () {
       el.style.minHeight = el.style.minHeight || '120px';
       el.style.display = el.style.display || 'block';
     }
+    if (String(src).indexOf('blob:') !== 0 && document.getElementById('lok-logo-row') && typeof _renderLogoRow === 'function') _renderLogoRow();
   }
 
   function init() {
@@ -658,6 +659,7 @@ var LokaliProfilePage = (function () {
     var prev = document.activeElement;
     var overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:9990;background:rgba(51,37,78,.5);display:flex;align-items:center;justify-content:center;padding:20px;';
+    overlay.setAttribute('data-lk-ai-skip', '');
     var card = document.createElement('div');
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 'lok-pp-title');
     card.style.cssText = 'background:#fff;border-radius:14px;max-width:820px;width:100%;max-height:88vh;display:flex;flex-direction:column;padding:20px;box-sizing:border-box;font-family:"Plus Jakarta Sans",system-ui,sans-serif;box-shadow:0 12px 40px rgba(51,37,78,.28);';
@@ -746,11 +748,12 @@ var LokaliProfilePage = (function () {
       'Pick the photo shoppers see on your card in The Market. Automatic uses your first portfolio or listing photo.');
     var strip = document.createElement('div');
     strip.id = 'lok-card-photo-strip';
+    strip.setAttribute('data-lk-ai-skip', ''); // a picker: the label lives on the photo's own row
     strip.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;';
     mk.col.appendChild(strip);
     var hint = document.createElement('div');
     hint.style.cssText = 'font-size:12px;color:#6B6880;margin-top:10px;line-height:1.5;';
-    hint.textContent = 'The card shows a wide crop of the photo. To change what part shows, reposition the photo where you uploaded it and the card follows.';
+    hint.textContent = 'The card shows a wide crop of the photo. To change what part shows, or to mark a photo \u201cMade with AI\u201d, do it where you uploaded the photo. The card follows.';
     mk.col.appendChild(hint);
     var pf = document.getElementById('lok-portfolio-card');
     var pay = document.getElementById('lok-pay-card');
@@ -1040,9 +1043,9 @@ var LokaliProfilePage = (function () {
   // percent columns straight away (like photo uploads, no SAVE needed).
   // kind: 'logo' -> profile_focus_x/y, 'owner' -> owner_focus_x/y.
   function _focusKeys(kind) { return kind === 'owner' ? ['owner_focus_x', 'owner_focus_y'] : ['profile_focus_x', 'profile_focus_y']; }
-  function _focusPreviewEl(kind) { return kind === 'owner' ? document.getElementById('lok-owner-photo-preview') : _getProfilePhotoPreviewEl(); }
+  function _focusPreviewEl(kind) { return kind === 'owner' ? document.getElementById('lok-owner-photo-preview') : (document.getElementById('lok-logo-thumb') || _getProfilePhotoPreviewEl()); }
   function _focusUrl(kind) {
-    if (kind === 'owner') return _profilePhotoDisplayUrl(_uploadedOwnerPhotoUrl || (_vendor && _vendor.owner_photo) || '');
+    if (kind === 'owner') return _profilePhotoDisplayUrl((_uploadedOwnerPhotoUrl != null ? _uploadedOwnerPhotoUrl : (_vendor && _vendor.owner_photo)) || '');
     return _profilePhotoDisplayUrl(_uploadedProfilePhotoUrl || (_vendor && (_vendor.profile_photo || _vendor.profilePhoto)) || '');
   }
   function _paintFocus(kind) {
@@ -1069,41 +1072,344 @@ var LokaliProfilePage = (function () {
     if (!_vendor || (_vendor[k[0]] == null && _vendor[k[1]] == null)) { _paintFocus(kind); return; }
     _saveFocus(kind, null, null);
   }
+  // F 2026-12-02: the "Center photo" bubble is gone; both pictures now sit in a
+  // photo row and you drag inside the picture to center it.
   function _ensureCenterBtn(kind) {
-    var FP = window.LokaliFocusPicker, el = _focusPreviewEl(kind);
-    var id = 'lok-center-' + kind;
-    var btn = document.getElementById(id);
-    if (!FP || !el || !el.parentNode) return;
-    if (!btn) {
-      btn = FP.button('Center photo');
-      btn.id = id;
-      btn.style.marginTop = kind === 'owner' ? '0' : '8px';
-      btn.addEventListener('click', function (e) {
-        e.preventDefault();
-        var url = _focusUrl(kind); if (!url) return;
-        var k = _focusKeys(kind);
-        FP.open({
-          url: url, x: _vendor && _vendor[k[0]], y: _vendor && _vendor[k[1]],
-          shapes: kind === 'owner' ? ['circle', 'card'] : ['circle', 'square'],
-          title: kind === 'owner' ? 'Center your photo' : 'Center your logo',
-          onSave: function (x, y) {
-            return _saveFocus(kind, x, y).then(function (ok) {
-              if (ok) _showToast('success', 'Saved. Your storefront uses it right away.');
-              return ok;
-            });
+    if (kind === 'owner') _renderOwnerRow(); else _renderLogoRow();
+  }
+
+  // ---- Photo rows on the profile page (F 2026-12-02: "make the ai label tick box
+  // and remove and replace the same for all images"; drawing
+  // docs/design/storefront-photos-2026-12). Same row as the listing forms: the
+  // picture on the left, every choice a labeled 44px button, nothing on top of
+  // the picture. lokali-ai-info.js fills each [data-lk-ai-row]'s
+  // [data-lk-ai-slot] with the "Made with AI" tick box; pickers and crop
+  // previews carry [data-lk-ai-skip] and get nothing.
+  var _PR_CSS =
+    '.lok-pr-head{font-size:12.5px;line-height:1.45;color:#6E6A85;margin:0 0 10px;white-space:normal}' +
+    '.lok-pr-list{display:flex;flex-direction:column;gap:10px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;margin:8px 0 12px}' +
+    '.lok-pr{border:1px solid #E7E1F3;border-radius:14px;padding:10px;display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;background:#fff;max-width:560px;box-sizing:border-box}' +
+    '.lok-pr.lok-pr-mvon{grid-template-columns:84px minmax(0,1fr) 44px}' +
+    '.lok-pr-th{width:84px;height:84px;border-radius:10px;overflow:hidden;background:#F7F6FC;position:relative}' +
+    '.lok-pr-th.lok-pr-round{border-radius:50%}' +
+    '.lok-pr-th img{width:100%;height:100%;object-fit:cover;display:block}' +
+    '.lok-pr-th.lok-pr-drag img{touch-action:none;cursor:grab}' +
+    '.lok-pr-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;text-shadow:0 1px 6px rgba(0,0,0,.5)}' +
+    '.lok-pr-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-height:24px}' +
+    '.lok-pr-nm{font-size:13.5px;font-weight:700;color:#45415A}' +
+    '.lok-pr-pill{font-size:11px;font-weight:700;color:#6002EE;background:#F3EBFF;border-radius:999px;padding:3px 8px;white-space:nowrap}' +
+    '.lok-pr-hint{font-size:12px;line-height:1.4;color:#6E6A85;margin-top:4px}' +
+    '.lok-pr-link{border:0;background:none;color:#6002EE;font:700 13px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;padding:12px 6px;margin:-12px -6px;cursor:pointer;min-height:44px}' +
+    '.lok-pr-link:focus-visible,.lok-pr button:focus-visible{outline:3px solid #E5D4FD;outline-offset:2px}' +
+    '.lok-pr-shape{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}' +
+    '.lok-pr-shape span{font-size:12px;color:#6E6A85;margin-right:2px}' +
+    '.lok-pr-shape button{min-height:36px;border-radius:999px;border:1px solid #E7E1F3;background:#fff;color:#45415A;font:700 12.5px "Plus Jakarta Sans",system-ui,sans-serif;padding:0 12px;cursor:pointer}' +
+    '.lok-pr-shape button[aria-pressed="true"]{background:#6002EE;border-color:#6002EE;color:#fff}' +
+    '.lok-pr-mv{display:flex;flex-direction:column;gap:6px}' +
+    '.lok-pr-mv button{width:44px;height:40px;border-radius:10px;border:1px solid #E7E1F3;background:#fff;color:#45415A;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}' +
+    '.lok-pr-mv button:disabled{color:#CFC9DC;cursor:default}' +
+    '.lok-pr-bt{grid-column:1/-1;display:flex;gap:8px}' +
+    '.lok-pr-bt button{flex:1;height:44px;border-radius:10px;border:1px solid #E5D4FD;background:#F3EBFF;color:#6002EE;font:700 13px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 8px}' +
+    '.lok-pr-bt button.lok-pr-rm{background:#fff;border-color:#E7E1F3;color:#45415A}' +
+    '.lok-pr-bt button:disabled{opacity:.6;cursor:progress}' +
+    '.lok-pr-bt svg{width:15px;height:15px;flex:none}' +
+    '.lok-pr-ai{grid-column:1/-1;border-top:1px solid #E7E1F3}' +
+    '.lok-pr-ai:empty{display:none}' +
+    '.lok-pr-add{width:100%;max-width:560px;height:56px;border-radius:14px;border:1px solid #E5D4FD;background:#F3EBFF;color:#6002EE;font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}' +
+    '.lok-pr-add b{font-size:22px;font-weight:500;line-height:1}' +
+    '.lok-pr-note{max-width:560px;background:#E6EFFB;color:#1D4E9E;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45;white-space:normal;box-sizing:border-box}';
+  var _PR_ICON = {
+    rep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M20 10A8 8 0 0 0 6 6L4 10"/><path d="M4 14a8 8 0 0 0 14 4l2-4"/></svg>',
+    rm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>',
+    up: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
+    dn: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+  };
+  function _prCss() {
+    if (document.getElementById('lok-pr-css')) return;
+    var st = document.createElement('style'); st.id = 'lok-pr-css'; st.textContent = _PR_CSS;
+    document.head.appendChild(st);
+  }
+  // A one-off file picker (Replace). Created inside the tap so iPhone opens it.
+  function _prPickFile(cb) {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0];
+      if (inp.parentNode) inp.parentNode.removeChild(inp);
+      if (!f) return;
+      if (f.type.indexOf('image/') !== 0) { _showToast('error', 'That file is not a photo. Please choose a JPG, PNG, WebP, or HEIC image.'); return; }
+      cb(f);
+    });
+    document.body.appendChild(inp);
+    inp.click();
+  }
+  function _prButton(label, icon, cls, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (cls) b.className = cls;
+    b.innerHTML = icon || '';
+    b.appendChild(document.createTextNode(label));
+    b.addEventListener('click', function (e) { e.preventDefault(); onClick(b); });
+    return b;
+  }
+  function _prAddButton(label, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'lok-pr-add';
+    b.innerHTML = '<b aria-hidden="true">+</b>';
+    b.appendChild(document.createTextNode(label));
+    b.addEventListener('click', function (e) { e.preventDefault(); onClick(b); });
+    return b;
+  }
+  // o: { url, alt, round, imgId, name, pill, hint, extra (element), buttons
+  //      [[label, icon, cls, fn]], ai (bool), move {first, last, up, down},
+  //      video (bool) }
+  function _prRow(o) {
+    var row = document.createElement('div');
+    row.className = 'lok-pr' + (o.move ? ' lok-pr-mvon' : '');
+    if (o.ai) row.setAttribute('data-lk-ai-row', '');
+    var th = document.createElement('div');
+    th.className = 'lok-pr-th' + (o.round ? ' lok-pr-round' : '') + (o.drag ? ' lok-pr-drag' : '');
+    if (o.url) {
+      var im = document.createElement('img');
+      im.src = o.url; im.alt = o.alt || '';
+      if (o.imgId) im.id = o.imgId;
+      if (o.pos) im.style.objectPosition = o.pos;
+      th.appendChild(im);
+      row._img = im;
+    }
+    if (o.video) {
+      th.style.background = '#E5D4FD';
+      var pl = document.createElement('div'); pl.className = 'lok-pr-play'; pl.textContent = '▶';
+      th.appendChild(pl);
+    }
+    row.appendChild(th);
+    var mid = document.createElement('div');
+    var top = document.createElement('div'); top.className = 'lok-pr-top';
+    var nm = document.createElement('span'); nm.className = 'lok-pr-nm'; nm.textContent = o.name || '';
+    top.appendChild(nm);
+    if (o.pill) { var p = document.createElement('span'); p.className = 'lok-pr-pill'; p.textContent = o.pill; top.appendChild(p); }
+    if (o.topLink) top.appendChild(o.topLink);
+    mid.appendChild(top);
+    if (o.hint) { var h = document.createElement('div'); h.className = 'lok-pr-hint'; h.textContent = o.hint; mid.appendChild(h); }
+    if (o.extra) mid.appendChild(o.extra);
+    if (o.hint2) { var h2 = document.createElement('div'); h2.className = 'lok-pr-hint'; h2.textContent = o.hint2; mid.appendChild(h2); }
+    row.appendChild(mid);
+    if (o.move) {
+      var mv = document.createElement('div'); mv.className = 'lok-pr-mv';
+      var u = document.createElement('button'); u.type = 'button'; u.innerHTML = _PR_ICON.up; u.setAttribute('aria-label', 'Move up'); u.disabled = !!o.move.first;
+      var d = document.createElement('button'); d.type = 'button'; d.innerHTML = _PR_ICON.dn; d.setAttribute('aria-label', 'Move down'); d.disabled = !!o.move.last;
+      u.addEventListener('click', function (e) { e.preventDefault(); o.move.up(); });
+      d.addEventListener('click', function (e) { e.preventDefault(); o.move.down(); });
+      mv.appendChild(u); mv.appendChild(d);
+      row.appendChild(mv);
+    }
+    var bt = document.createElement('div'); bt.className = 'lok-pr-bt';
+    (o.buttons || []).forEach(function (b) { bt.appendChild(_prButton(b[0], b[1], b[2], b[3])); });
+    row.appendChild(bt);
+    if (o.ai) { var ai = document.createElement('div'); ai.className = 'lok-pr-ai'; ai.setAttribute('data-lk-ai-slot', ''); row.appendChild(ai); }
+    return row;
+  }
+  // Drag inside the picture to choose its center (replaces the "Center photo"
+  // bubble, F 2026-12-02 "looks awful"). Paints live, saves once on release.
+  function _prWireFocus(img, get, save) {
+    if (!img) return;
+    img.title = 'Drag to choose which part of the picture stays in view';
+    var dragging = false, moved = false, x = null, y = null;
+    function setFrom(e) {
+      var r = img.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      x = Math.max(0, Math.min(100, Math.round(((e.clientX - r.left) / r.width) * 100)));
+      y = Math.max(0, Math.min(100, Math.round(((e.clientY - r.top) / r.height) * 100)));
+      moved = true;
+      img.style.objectPosition = x + '% ' + y + '%';
+    }
+    img.addEventListener('pointerdown', function (e) {
+      dragging = true; moved = false;
+      try { img.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    img.addEventListener('pointermove', function (e) { if (dragging) setFrom(e); });
+    img.addEventListener('pointerup', function (e) {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved) { setFrom(e); }
+      Promise.resolve(save(x, y)).then(function (ok) {
+        if (ok === false) {
+          var g = get();
+          img.style.objectPosition = (g && g[0] != null && g[1] != null) ? (g[0] + '% ' + g[1] + '%') : 'center';
+          _showToast('error', 'Couldn’t save that. Try again.');
+        } else {
+          _showToast('success', 'Saved. Your storefront uses it right away.');
+        }
+      });
+    });
+    img.addEventListener('pointercancel', function () { dragging = false; });
+  }
+  // Direct table write for the two things the shared helper does not know yet
+  // (logo_shape, a portfolio photo's new image). RLS + column grants are the
+  // control: own row only, granted columns only.
+  function _prUpdate(table, id, fields) {
+    var ready = window.LokaliSupabaseReady;
+    if (!ready || !ready.then) return Promise.resolve({ error: { message: 'not ready' } });
+    return ready.then(function (c) { return c.from(table).update(fields).eq('id', id); })
+      .then(function (r) { return r || {}; }, function (e) { return { error: e || { message: 'failed' } }; });
+  }
+
+  // ---- Logo: Round or Square (patch_logo_shape.sql). null = guess from the
+  // picture: a round logo saved as a square file has flat corners in one color
+  // and a circle of something else. Same test as lokali-storefront-look.js.
+  var _logoGuess = {};
+  function _detectRoundLogo(url, cb) {
+    if (!url) return cb(null);
+    if (_logoGuess[url]) return cb(_logoGuess[url]);
+    var im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = function () {
+      var shape = null;
+      try {
+        var N = 96, cv = document.createElement('canvas'); cv.width = N; cv.height = N;
+        var cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, N, N);
+        var d = cx.getImageData(0, 0, N, N).data;
+        var px = function (x, y) { var i = (Math.round(y) * N + Math.round(x)) * 4; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; };
+        var diff = function (a, b) { return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]); };
+        var c0 = px(1, 1);
+        // 1) four corners in one flat color; 2) just outside the circle on the
+        // diagonals is still that color; 3) a real round edge: on most of 24
+        // angles, the band just inside the circle differs from the corners
+        // (a word logo on white fails this; checked on 40 live logos 12-02).
+        var same = [px(N - 2, 1), px(1, N - 2), px(N - 2, N - 2)].every(function (c) { return diff(c, c0) < 40; });
+        var m = (N - 1) / 2, outs = 0, edge = 0, A = 24;
+        [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (s) {
+          if (diff(px(m + s[0] * m * 0.85, m + s[1] * m * 0.85), c0) < 40) outs++;
+        });
+        for (var a = 0; a < A; a++) {
+          var t = a / A * 2 * Math.PI;
+          for (var r = 0.82; r <= 0.97; r += 0.03) {
+            if (diff(px(m + Math.cos(t) * m * r, m + Math.sin(t) * m * r), c0) >= 60) { edge++; break; }
           }
+        }
+        var round = same && outs >= 3 && edge >= A * 0.8;
+        shape = round ? 'round' : 'square';
+      } catch (e) { shape = null; }
+      if (shape) _logoGuess[url] = shape;
+      cb(shape);
+    };
+    im.onerror = function () { cb(null); };
+    im.src = url;
+  }
+  function _logoShapeFor(url) {
+    var s = _vendor && _vendor.logo_shape;
+    if (s === 'round' || s === 'square') return s;
+    return _logoGuess[url] || 'square';
+  }
+  function _renderLogoRow() {
+    var input = document.getElementById('vendor-profile-photo-upload');
+    var prevBox = document.getElementById('profile-photo-preview');
+    if (!input || !prevBox) return;
+    _prCss();
+    var host = document.getElementById('lok-logo-row');
+    if (!host) {
+      var block = prevBox.parentNode; // preview + Webflow upload button
+      host = document.createElement('div');
+      host.id = 'lok-logo-row'; host.className = 'lok-pr-list';
+      block.parentNode.insertBefore(host, block);
+      block.style.display = 'none';
+      block.setAttribute('data-lk-ai-skip', '');
+    }
+    host.innerHTML = '';
+    var url = _focusUrl('logo');
+    if (!url) { host.appendChild(_prAddButton('Add your logo', function () { input.click(); })); return; }
+    var auto = !(_vendor && (_vendor.logo_shape === 'round' || _vendor.logo_shape === 'square'));
+    if (auto && !_logoGuess[url]) _detectRoundLogo(url, function (s) { if (s === 'round') _renderLogoRow(); });
+    var shape = _logoShapeFor(url);
+    var sh = document.createElement('div'); sh.className = 'lok-pr-shape';
+    [['round', 'Round'], ['square', 'Square']].forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = o[1];
+      b.setAttribute('aria-pressed', shape === o[0] ? 'true' : 'false');
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (_vendor && _vendor.logo_shape === o[0]) return;
+        var was = _vendor.logo_shape;
+        _vendor.logo_shape = o[0]; _renderLogoRow();
+        _prUpdate('vendors', _vendor.id, { logo_shape: o[0] }).then(function (r) {
+          if (r && r.error) { _vendor.logo_shape = was; _renderLogoRow(); _showToast('error', 'Could not save the logo shape. Please try again.'); return; }
+          _showToast('success', 'Saved. Your logo shows as ' + o[1].toLowerCase() + ' everywhere.');
         });
       });
-      if (kind === 'owner') {
-        // the owner row is [preview][Upload] — the button joins that row
-        var pick = document.getElementById('lok-owner-photo-file');
-        el.parentNode.insertBefore(btn, pick || null);
-      } else {
-        el.parentNode.insertBefore(btn, el.nextSibling);
-      }
-    }
-    btn.style.display = _focusUrl(kind) ? '' : 'none';
-    _paintFocus(kind);
+      sh.appendChild(b);
+    });
+    var k = _focusKeys('logo');
+    var row = _prRow({
+      url: url, alt: 'Your logo', round: shape === 'round', imgId: 'lok-logo-thumb', drag: true, ai: true,
+      pos: (_vendor && _vendor[k[0]] != null && _vendor[k[1]] != null) ? (_vendor[k[0]] + '% ' + _vendor[k[1]] + '%') : 'center',
+      name: 'Your logo',
+      hint: auto ? 'We guessed ' + (shape === 'round' ? 'Round' : 'Square') + ' from your picture. Tap the other if it looks wrong.' : 'Shown beside your name everywhere.',
+      extra: sh,
+      hint2: 'Drag the logo to center it.',
+      buttons: [
+        ['Replace logo', _PR_ICON.rep, '', function () { input.click(); }],
+        ['Remove', _PR_ICON.rm, 'lok-pr-rm', function (btn) {
+          if (!window.confirm('Remove your logo? Shoppers will see your initials instead until you add a new one.')) return;
+          btn.disabled = true;
+          window.LokaliSupabaseAPI.vendors.updateProfile(_vendor.id, { profile_photo: '' }).then(function (res) {
+            if (res && res.error) { btn.disabled = false; _showToast('error', 'Could not remove your logo. Please try again.'); return; }
+            _vendor.profile_photo = ''; if ('profilePhoto' in _vendor) _vendor.profilePhoto = '';
+            _uploadedProfilePhotoUrl = null;
+            _setPhotoUrlValue('');
+            _renderLogoRow();
+            _showToast('success', 'Logo removed.');
+          });
+        }]
+      ]
+    });
+    host.appendChild(row);
+    _prWireFocus(row._img, function () { return [_vendor[k[0]], _vendor[k[1]]]; },
+      function (x, y) { return _saveFocus('logo', x, y); });
+  }
+
+  // ---- Your photo (Meet the Vendor). Saves through the profile save, like the
+  // name and story beside it.
+  var _ownerPreviewUrl = null; // the picture shown while an upload is running
+  function _ownerUrl() {
+    if (_ownerPreviewUrl) return _ownerPreviewUrl;
+    var u = _uploadedOwnerPhotoUrl != null ? _uploadedOwnerPhotoUrl : (_vendor && _vendor.owner_photo) || '';
+    return _profilePhotoDisplayUrl(u || '');
+  }
+  function _ownerChanged(host) {
+    _dirty = true;
+    _rfDirtySection = 'Meet the Vendor';
+    _refreshSaveBar();
+    _editSeq++; _autoField = host; _autoSoon(200);
+  }
+  function _renderOwnerRow() {
+    var host = document.getElementById('lok-owner-row');
+    var file = document.getElementById('lok-owner-photo-file');
+    if (!host || !file) return;
+    _prCss();
+    host.innerHTML = '';
+    var url = _ownerUrl();
+    if (!url) { host.appendChild(_prAddButton('Add your photo', function () { file.click(); })); return; }
+    var k = _focusKeys('owner');
+    var row = _prRow({
+      url: url, alt: 'Your photo', round: true, imgId: 'lok-owner-photo-preview', drag: !_ownerPreviewUrl, ai: !_ownerPreviewUrl,
+      pos: (_vendor && _vendor[k[0]] != null && _vendor[k[1]] != null) ? (_vendor[k[0]] + '% ' + _vendor[k[1]] + '%') : 'center',
+      name: 'Your photo',
+      hint: _ownerPreviewUrl ? 'Uploading…' : 'Drag the picture to center your face.',
+      buttons: [
+        ['Replace photo', _PR_ICON.rep, '', function () { file.click(); }],
+        ['Remove', _PR_ICON.rm, 'lok-pr-rm', function () {
+          if (!window.confirm('Remove your photo from "Meet the vendor"?')) return;
+          _uploadedOwnerPhotoUrl = '';
+          _renderOwnerRow();
+          _ownerChanged(host);
+        }]
+      ]
+    });
+    host.appendChild(row);
+    if (!_ownerPreviewUrl) _prWireFocus(row._img, function () { return [_vendor[k[0]], _vendor[k[1]]]; },
+      function (x, y) { return _saveFocus('owner', x, y); });
   }
 
   function _polishLogoSection() {
@@ -1155,19 +1461,15 @@ var LokaliProfilePage = (function () {
     phHead.appendChild(document.createTextNode('Your photo'));
     phHead.appendChild(_photoInfoIcon());
     card.col.appendChild(phHead);
+    // F 2026-12-02: a photo row (picture, Replace photo, Remove, Made with AI).
     var ph = document.createElement('div');
-    ph.style.cssText = 'display:flex;align-items:center;gap:14px;margin:8px 0 12px;';
-    var prev = document.createElement('img');
-    prev.id = 'lok-owner-photo-preview';
-    prev.alt = '';
-    prev.style.cssText = 'width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid #EEEDF6;display:none;';
-    var pick = _brandBtn('Upload your photo');
+    ph.id = 'lok-owner-row';
+    ph.className = 'lok-pr-list';
     var file = document.createElement('input');
     file.type = 'file'; file.accept = 'image/*'; file.id = 'lok-owner-photo-file';
     file.style.display = 'none';
-    pick.addEventListener('click', function (e) { e.preventDefault(); file.click(); });
-    ph.appendChild(prev); ph.appendChild(pick); ph.appendChild(file);
     card.col.appendChild(ph);
+    card.col.appendChild(file);
     _mkLabeledInput(card.col, 'input-owner-name', 'Your first name', 'For example, Francesca');
     _mkLabeledInput(card.col, 'input-owner-bio', 'About you: a short personal intro', 'For example, Hi, I’m Francesca! I started this because…', true);
     _mkLabeledInput(card.col, 'input-owner-languages', 'Languages you speak', 'For example, English, Spanish');
@@ -1175,32 +1477,32 @@ var LokaliProfilePage = (function () {
 
     file.addEventListener('change', function () {
       var f = file.files && file.files[0];
-      if (!f || f.type.indexOf('image/') !== 0 || !_vendor || _vendor.id == null) { file.value = ''; return; }
+      file.value = '';
+      if (!f || !_vendor || _vendor.id == null) return;
+      if (f.type.indexOf('image/') !== 0) { _showToast('error', 'That file is not a photo. Please choose a JPG, PNG, WebP, or HEIC image.'); return; }
       var S = window.LokaliSupabaseAPI;
       if (!S || !S.storage || !S.storage.uploadImage) return;
       var objectUrl = URL.createObjectURL(f);
-      prev.src = objectUrl; prev.style.display = '';
+      _ownerPreviewUrl = objectUrl; _renderOwnerRow();
       S.storage.uploadImage(_vendor.id, 'owner', f).then(function (res) {
         URL.revokeObjectURL(objectUrl);
+        _ownerPreviewUrl = null;
         if (res.error || !res.data || !res.data.url) {
           console.error('[ProfilePage] owner photo upload error:', res.error);
-          prev.style.display = _vendor.owner_photo ? '' : 'none';
-          if (_vendor.owner_photo) prev.src = _vendor.owner_photo;
+          _renderOwnerRow();
+          _showToast('error', (res.error && res.error.message) || 'That photo did not upload. Please try again.');
           return;
         }
         _uploadedOwnerPhotoUrl = res.data.url;
-        prev.src = res.data.url; prev.style.display = '';
-        _resetFocus('owner'); _ensureCenterBtn('owner');
+        _resetFocus('owner'); _renderOwnerRow();
         // Unlike the logo/portfolio, the owner photo only reaches the vendor
-        // row via save() — flag it dirty (the guard skips file inputs) and
-        // tell the vendor, or the photo is silently lost on leave.
-        _dirty = true;
-        // The save bar's own listeners skip file inputs, so repaint it here or
-        // SAVE stays dimmed with pointer-events:none — an unsaveable change
-        // (bug found by F 2026-08-31: uploaded owner photo, SAVE inert).
-        _rfDirtySection = 'Meet the Vendor';
-        _refreshSaveBar();
-        _editSeq++; _autoField = prev; _autoSoon(200); // save-and-undo step 2: saves by itself
+        // row via save(): flag it dirty (the guard skips file inputs), repaint
+        // the save bar (F 2026-08-31: SAVE stayed inert) and let it save itself.
+        _ownerChanged(ph);
+      }, function () {
+        URL.revokeObjectURL(objectUrl);
+        _ownerPreviewUrl = null; _renderOwnerRow();
+        _showToast('error', 'That photo did not upload. Please try again.');
       });
     });
   }
@@ -1760,103 +2062,91 @@ var LokaliProfilePage = (function () {
       _pfPhotos = rows.filter(function (r) { return r && r.is_active !== false; });
       _pfActive = 0;
       strip.innerHTML = '';
+      // F 2026-12-02: one row per item, same as the listing forms (picture,
+      // Replace photo, Remove, Made with AI). Drag the picture to set the crop.
+      _prCss();
+      strip.className = 'lok-pr-list';
+      strip.style.cssText = 'margin:10px 0;';
+      var n = _pfPhotos.length, mv = n >= 3;
       _pfPhotos.forEach(function (p, i) {
-        var cell = document.createElement('div');
-        cell.style.cssText = 'position:relative;width:104px;';
-        if (p.video_url && !p.image_url) {
-          // #117-MIN: video tile. YouTube ids get a real thumbnail (public,
-          // predictable URL); Vimeo gets a branded dark tile — its thumbnails
-          // need an API call this card does not make.
+        var isVid = !!(p.video_url && !p.image_url);
+        var move = mv ? { first: i === 0, last: i === n - 1, up: function () { _pfSwap(i, i - 1); }, down: function () { _pfSwap(i, i + 1); } } : null;
+        var lead = null;
+        if (i > 0) {
+          lead = document.createElement('button');
+          lead.type = 'button'; lead.className = 'lok-pr-link'; lead.textContent = 'Make lead';
+          lead.addEventListener('click', function (e) { e.preventDefault(); _pfMoveTo(i, 0); });
+        }
+        if (isVid) {
           var pv = _pfParseVideo(p.video_url);
-          var vtile = document.createElement('div');
-          vtile.style.cssText = 'position:relative;width:104px;height:78px;border-radius:8px;border:1px solid #EEEDF6;background:#2B1A4A;overflow:hidden;';
-          if (pv && pv.host === 'youtube') {
-            var vimg = document.createElement('img');
-            vimg.src = 'https://i.ytimg.com/vi/' + pv.id + '/hqdefault.jpg';
-            vimg.alt = '';
-            vimg.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;opacity:.85;';
-            vtile.appendChild(vimg);
-          }
-          var badge = document.createElement('div');
-          badge.textContent = '\u25B6';
-          badge.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;text-shadow:0 1px 6px rgba(0,0,0,.6);';
-          vtile.appendChild(badge);
-          cell.appendChild(vtile);
-          if (i === 0) {
-            var lead0 = document.createElement('div');
-            lead0.textContent = 'Lead';
-            lead0.style.cssText = 'position:absolute;top:4px;left:4px;background:#6002EE;color:#fff;font:600 9px/1 "Plus Jakarta Sans",sans-serif;border-radius:5px;padding:3px 6px;';
-            cell.appendChild(lead0);
-          }
-          var bar0 = document.createElement('div');
-          bar0.style.cssText = 'display:flex;justify-content:space-between;margin-top:4px;';
-          function mkB(txt, title, fn, disabled) {
-            var b = document.createElement('button');
-            b.type = 'button'; b.textContent = txt; b.title = title;
-            b.style.cssText = 'border:1px solid #EEEDF6;background:#fff;border-radius:6px;font:600 11px/1 "Plus Jakarta Sans",sans-serif;color:#1A1829;padding:4px 7px;cursor:pointer;' + (disabled ? 'opacity:.3;pointer-events:none;' : '');
-            b.addEventListener('click', fn);
-            return b;
-          }
-          bar0.appendChild(mkB('\u2039', 'Move left', function () { _pfSwap(i, i - 1); }, i === 0));
-          bar0.appendChild(mkB('\u2715', 'Remove video', function () {
-            window.LokaliSupabaseAPI.photos.remove('vendor', p.id).then(function () {
-              _renderPortfolio();
-              _showToast('success', 'Video removed.');
-            });
-          }, false));
-          bar0.appendChild(mkB('\u203A', 'Move right', function () { _pfSwap(i, i + 1); }, i === _pfPhotos.length - 1));
-          cell.appendChild(bar0);
-          strip.appendChild(cell);
-          return;   // photo path below does not apply
+          strip.appendChild(_prRow({
+            url: pv && pv.host === 'youtube' ? 'https://i.ytimg.com/vi/' + pv.id + '/hqdefault.jpg' : null,
+            video: true, alt: 'Video ' + (i + 1), move: move,
+            name: i === 0 ? 'Lead video' : 'Video ' + (i + 1), pill: i === 0 ? 'Shoppers see this first' : null, topLink: lead,
+            hint: 'Plays silently on your storefront.',
+            buttons: [['Remove', _PR_ICON.rm, 'lok-pr-rm', function (btn) {
+              if (!window.confirm('Remove this video from your storefront?')) return;
+              btn.disabled = true;
+              window.LokaliSupabaseAPI.photos.remove('vendor', p.id).then(function () { _renderPortfolio(); _showToast('success', 'Video removed.'); });
+            }]]
+          }));
+          return;
         }
-        var img = document.createElement('img');
-        img.src = p.image_url; img.alt = '';
-        img.style.cssText = 'width:104px;height:78px;object-fit:cover;border-radius:8px;border:1px solid #EEEDF6;display:block;touch-action:none;cursor:grab;';
-        // #149b: drag the thumb to set the focal point — the part of the photo
-        // that stays in view inside the storefront's cropped portfolio frames.
-        // Persisted on RELEASE (one write per drag, not per pixel); reorder is
-        // unaffected, it lives on the ‹ › buttons below.
-        if (p.image_focus_x != null && p.image_focus_y != null) {
-          img.style.objectPosition = p.image_focus_x + '% ' + p.image_focus_y + '%';
-        }
-        img.title = 'Drag to choose which part of the photo stays in view';
-        // The drag lives on the thumb AND on the big WYSIWYG preview below; a
-        // press on either makes this photo the active one, both repaint from
-        // the row, and the write happens once on release (_pfWireDrag).
-        _pfWireDrag(img, i);
-        cell.appendChild(img);
-        if (i === 0) {
-          var lead = document.createElement('div');
-          lead.textContent = 'Lead';
-          lead.style.cssText = 'position:absolute;top:4px;left:4px;background:#6002EE;color:#fff;font:600 9px/1 "Plus Jakarta Sans",sans-serif;border-radius:5px;padding:3px 6px;';
-          cell.appendChild(lead);
-        }
-        var bar = document.createElement('div');
-        bar.style.cssText = 'display:flex;justify-content:space-between;margin-top:4px;';
-        function mkBtn(txt, title, fn, disabled) {
-          var b = document.createElement('button');
-          b.type = 'button'; b.textContent = txt; b.title = title;
-          b.style.cssText = 'border:1px solid #EEEDF6;background:#fff;border-radius:6px;font:600 11px/1 "Plus Jakarta Sans",sans-serif;color:#1A1829;padding:4px 7px;cursor:pointer;' + (disabled ? 'opacity:.3;pointer-events:none;' : '');
-          b.addEventListener('click', fn);
-          return b;
-        }
-        bar.appendChild(mkBtn('‹', 'Move left', function () { _pfSwap(i, i - 1); }, i === 0));
-        bar.appendChild(mkBtn('✕', 'Remove photo', function () {
-          window.LokaliSupabaseAPI.photos.remove('vendor', p.id).then(function () {
-            _renderPortfolio();
-            _showToast('success', 'Photo removed and saved automatically.');
-          });
-        }, false));
-        bar.appendChild(mkBtn('›', 'Move right', function () { _pfSwap(i, i + 1); }, i === _pfPhotos.length - 1));
-        cell.appendChild(bar);
-        strip.appendChild(cell);
+        var row = _prRow({
+          url: p.image_url, alt: i === 0 ? 'Lead photo' : 'Photo ' + (i + 1), drag: true, ai: true, move: move,
+          pos: (p.image_focus_x != null && p.image_focus_y != null) ? (p.image_focus_x + '% ' + p.image_focus_y + '%') : 'center',
+          name: i === 0 ? 'Lead photo' : 'Photo ' + (i + 1), pill: i === 0 ? 'Shoppers see this first' : null, topLink: lead,
+          hint: 'Drag the picture to choose what shows.',
+          buttons: [
+            ['Replace photo', _PR_ICON.rep, '', function (btn) {
+              _prPickFile(function (f) {
+                var S = window.LokaliSupabaseAPI;
+                if (!S || !S.storage) return;
+                btn.disabled = true; btn.lastChild.textContent = 'Uploading\u2026';
+                S.storage.uploadImage(_vendor.id, 'portfolio', f).then(function (res) {
+                  if (!res || res.error || !res.data || !res.data.url) throw new Error('upload');
+                  return _prUpdate('vendor_photos', p.id, { image_url: res.data.url, image_focus_x: null, image_focus_y: null });
+                }).then(function (r) {
+                  if (r && r.error) throw new Error('update');
+                  _renderPortfolio();
+                  _showToast('success', 'Photo replaced and saved automatically.');
+                }).catch(function () {
+                  _renderPortfolio();
+                  _showToast('error', 'That photo did not upload. Please try again.');
+                });
+              });
+            }],
+            ['Remove', _PR_ICON.rm, 'lok-pr-rm', function (btn) {
+              if (!window.confirm('Remove this photo from your storefront?')) return;
+              btn.disabled = true;
+              window.LokaliSupabaseAPI.photos.remove('vendor', p.id).then(function () {
+                _renderPortfolio();
+                _showToast('success', 'Photo removed and saved automatically.');
+              });
+            }]
+          ]
+        });
+        strip.appendChild(row);
+        // #149b: dragging the thumb sets the crop (writes once on release) and
+        // opens the big preview below for that photo.
+        _pfWireDrag(row._img, i);
       });
+      var oldNote = document.getElementById('lok-pf-full');
+      if (oldNote) oldNote.remove();
+      if (n >= _PF_MAX && n > 0) {
+        var note = document.createElement('div');
+        note.id = 'lok-pf-full'; note.className = 'lok-pr-note';
+        note.textContent = 'All ' + _PF_MAX + (_PF_MAX === 1 ? ' spot is' : ' spots are') + ' in use. Tap \u201cReplace photo\u201d to swap one.' +
+          (_PF_MAX === 1 ? ' Need more? Pro has 5.' : (_PF_MAX === 5 ? ' Need more? Featured has 15.' : ''));
+        strip.appendChild(note);
+      }
       // #149b: the shared WYSIWYG preview (see _pfPaintPreview)
       var oldPrev = document.getElementById('lok-pf-preview-wrap');
       if (oldPrev) oldPrev.remove();
       if (_pfPhotos.length) {
         var pw = document.createElement('div');
         pw.id = 'lok-pf-preview-wrap';
+        pw.setAttribute('data-lk-ai-skip', '');
         pw.style.cssText = 'margin-top:14px;white-space:normal;';
         // Refresh: closed until a thumb is pressed (see _pfPreviewOpen).
         var plabRow = document.createElement('div');
@@ -1901,7 +2191,19 @@ var LokaliProfilePage = (function () {
       if (add) add.style.display = _pfPhotos.length >= _PF_MAX ? 'none' : '';
       var pickB = document.getElementById('lok-pf-pick');
       if (pickB) pickB.style.display = _pfPhotos.length >= _PF_MAX ? 'none' : '';
+      var vidB = document.getElementById('lok-pf-addvideo');
+      if (vidB) vidB.style.display = _pfPhotos.length >= _PF_MAX ? 'none' : '';
+      if (_pfPhotos.length >= _PF_MAX) { var vr = document.getElementById('lok-pf-vidrow'); if (vr) vr.style.display = 'none'; }
     });
+  }
+  // "Make lead": move item i to position `to`, renumbering every row.
+  function _pfMoveTo(i, to) {
+    if (i === to || i < 0 || i >= _pfPhotos.length) return;
+    var order = _pfPhotos.slice();
+    var it = order.splice(i, 1)[0];
+    order.splice(to, 0, it);
+    var S = window.LokaliSupabaseAPI;
+    Promise.all(order.map(function (r, k) { return S.photos.setSort('vendor', r.id, k + 1); })).then(_renderPortfolio);
   }
   function _pfSwap(i, j) {
     if (j < 0 || j >= _pfPhotos.length) return;
@@ -2603,11 +2905,6 @@ var LokaliProfilePage = (function () {
     _setTextValueAnyId(['input-owner-bio'], _v('owner_bio'));
     _setTextValueAnyId(['input-owner-languages'], _v('owner_languages'));
     _uploadedOwnerPhotoUrl = null;
-    var ownerPrev = document.getElementById('lok-owner-photo-preview');
-    if (ownerPrev) {
-      if (_vendor.owner_photo) { ownerPrev.src = _vendor.owner_photo; ownerPrev.style.display = ''; }
-      else { ownerPrev.style.display = 'none'; }
-    }
     _ensureCenterBtn('owner');
     _ensureCenterBtn('logo');
     window.LokaliDashboard.setCheckboxValue('checkbox-phone-calls', _vendor.phone_calls !== false);

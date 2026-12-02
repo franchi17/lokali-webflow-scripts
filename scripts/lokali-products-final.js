@@ -486,6 +486,7 @@ const LokaliProductsPage = (() => {
     if (!coverUrl) return;
     const wrap = document.createElement('div');
     wrap.style.cssText = 'margin-top:14px;white-space:normal;';
+    wrap.setAttribute('data-lk-ai-skip', '');
     const lab = document.createElement('div');
     lab.style.cssText = 'font-size:12px;line-height:1.45;font-weight:600;color:#4A4761;margin-bottom:6px;';
     lab.textContent = 'How your cover photo will appear on your card. Drag it to adjust';
@@ -1633,51 +1634,44 @@ const LokaliProductsPage = (() => {
 
     const cap = _maxProductPhotos || 1;
     const count = _galleryPhotos.length;
-
-    let html = title +
-      '<div style="font-size:12px;line-height:1.45;color:#6E6A85;margin-bottom:8px;">' + count + ' of ' + cap + ' photos · the first photo is your cover. Drag it to choose what stays in view' +
-      (count > 1 ? ' · use ‹ › to reorder' : '') + '</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:10px;">';
-
-    const arrowStyle = 'position:absolute;bottom:4px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(26,24,41,.72);color:#fff;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;';
-    _galleryPhotos.forEach((p, i) => {
-      html += '<div style="position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;border:1px solid #eeedf6;background:#F7F6FC;">' +
-        '<img data-photo-idx="' + i + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">' +
-        '<button type="button" data-photo-id="' + p.id + '" aria-label="Remove photo" ' +
-        'style="position:absolute;top:4px;right:4px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(26,24,41,.72);color:#fff;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>' +
-        (i > 0 ? '<button type="button" data-move-id="' + p.id + '" data-move-dir="-1" aria-label="Move photo earlier" style="' + arrowStyle + 'left:4px;">‹</button>' : '') +
-        (i < count - 1 ? '<button type="button" data-move-id="' + p.id + '" data-move-dir="1" aria-label="Move photo later" style="' + arrowStyle + 'right:4px;bottom:4px;top:auto;">›</button>' : '') +
-        '</div>';
+    const items = _galleryPhotos.map((p, i) => ({ url: photoUrl(p.image_url), key: String(p.id), i }));
+    const list = renderPhotoRows(body, title, items, cap, {
+      pending: false,
+      onAdd: () => { const gi = galleryInput(); if (gi) gi.click(); },
+      onRemove: (i) => { const p = _galleryPhotos[i]; if (p) deleteGalleryPhoto(p.id); },
+      onMove: (i, dir) => { const p = _galleryPhotos[i]; if (p) moveGalleryPhoto(p.id, dir); },
+      onMakeCover: (i) => { const p = _galleryPhotos[i]; if (p) moveGalleryPhotoTo(p.id, 0); },
+      onReplace: (i, btn) => pickPhotoFile(async (file) => {
+        const p = _galleryPhotos[i];
+        if (!p || _galleryBusy) return;
+        _galleryBusy = true;
+        if (btn) { btn.textContent = 'Uploading…'; btn.disabled = true; }
+        try {
+          const up = await window.LokaliAPI.products.uploadProductImage(file);
+          if (up.error) throw new Error(up.error);
+          const url = up.data?.url || up.data?.image_url || null;
+          if (!url) throw new Error('Upload returned no URL');
+          const res = await window.LokaliAPI.products.updatePhoto(p.id, { image_url: url });
+          if (res && res.error) throw new Error(res.error);
+        } catch (e) {
+          alert('That photo didn’t upload. Try a smaller JPG or PNG, or try again in a minute.');
+        } finally {
+          _galleryBusy = false;
+          await renderGallery(editingId);
+          if (i === 0) await syncCoverFromGallery();
+        }
+      })
     });
-
-    if (count < cap) {
-      html += '<button type="button" id="lok-gallery-add" ' +
-        'style="width:84px;height:84px;border-radius:10px;border:1.5px dashed #6002ee;background:#fff;color:#6002ee;font-size:28px;font-weight:300;cursor:pointer;display:flex;align-items:center;justify-content:center;">+</button>';
-    }
-    html += '</div>';
-    if (count >= cap) {
-      html += '<div style="font-size:12px;line-height:1.45;color:#6E6A85;margin-top:8px;">You’ve reached your ' + cap + '-photo limit for this product.</div>';
-    }
-    body.innerHTML = html;
     // Set image src via property (never interpolate the uploaded URL into an
     // attribute string) so a crafted image_url can't inject markup.
-    body.querySelectorAll('img[data-photo-idx]').forEach((im) => {
-      const gp = _galleryPhotos[parseInt(im.getAttribute('data-photo-idx'), 10)];
-      if (gp) im.src = photoUrl(gp.image_url);
-    });
-    // #149: Pro/Featured never see the standalone image section (the gallery's
-    // first photo IS the cover), so the focal-point drag lives on the COVER
-    // THUMB here. It writes the LISTING's image_focus — the value the public
-    // cards read. Other thumbs stay non-draggable: no public surface crops
-    // per-gallery-photo today, and a drag that changes nothing teaches vendors
-    // the feature is broken.
+    // #149: the cover thumb is the focal-point drag surface (writes the LISTING's
+    // image_focus, the value the public cards read).
     _coverViews = [];
     wireCoverFocusDrag(body.querySelector('img[data-photo-idx="0"]'), true);
     renderCoverPreview(body, _galleryPhotos.length ? photoUrl(_galleryPhotos[0].image_url) : null, true);
-    // F 2026-11-21 ("Focal point: all of them"): the item page now crops every
-    // gallery photo with its own focal point, so photos 2+ get a "Center photo"
-    // corner button (the cover keeps its drag above, which writes the listing's
-    // focus). Saves straight away through the photo row's own columns.
+    // F 2026-11-21 ("Focal point: all of them"): photos 2+ get a "Center photo"
+    // button in their row (was a corner button on the picture). Saves straight
+    // away through the photo row's own columns.
     body.querySelectorAll('img[data-photo-idx]').forEach((im) => {
       const i = parseInt(im.getAttribute('data-photo-idx'), 10);
       const gp = _galleryPhotos[i];
@@ -1685,14 +1679,14 @@ const LokaliProductsPage = (() => {
       const posOf = (r) => (r.image_focus_x != null && r.image_focus_y != null) ? (r.image_focus_x + '% ' + r.image_focus_y + '%') : 'center';
       im.style.objectPosition = posOf(gp);
       const FP = window.LokaliFocusPicker;
-      if (!FP || !im.parentNode) return;
+      const slot = list && list.querySelector('[data-pr-center="' + i + '"]');
+      if (!FP || !slot) return;
       const b = document.createElement('button');
       b.type = 'button';
+      b.className = 'lok-pr-link';
+      b.textContent = 'Center photo';
       b.setAttribute('aria-label', 'Center photo ' + (i + 1));
       b.setAttribute('data-center-photo', String(gp.id));
-      b.title = 'Center this photo';
-      b.style.cssText = 'position:absolute;top:4px;left:4px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(96,2,238,.85);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;';
-      b.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>';
       b.addEventListener('click', (e) => {
         e.preventDefault(); e.stopPropagation();
         FP.open({
@@ -1709,73 +1703,197 @@ const LokaliProductsPage = (() => {
           }
         });
       });
-      im.parentNode.appendChild(b);
-    });
-
-    const addBtn = document.getElementById('lok-gallery-add');
-    if (addBtn) addBtn.addEventListener('click', () => { const gi = galleryInput(); if (gi) gi.click(); });
-    body.querySelectorAll('button[data-photo-id]').forEach((b) => {
-      b.addEventListener('click', () => deleteGalleryPhoto(b.getAttribute('data-photo-id')));
-    });
-    body.querySelectorAll('button[data-move-id]').forEach((b) => {
-      b.addEventListener('click', () => moveGalleryPhoto(b.getAttribute('data-move-id'), parseInt(b.getAttribute('data-move-dir'), 10)));
+      slot.appendChild(b);
     });
   };
 
-  // Add-mode gallery: renders the staged (not-yet-attached) photos. Add uploads to
-  // storage and pushes here; remove/reorder are local array ops; the first photo is
-  // the cover. All of these attach to the product on Save (see handleSave).
-  const renderPendingGallery = (body, title) => {
-    const cap = _maxProductPhotos || 1;
-    const count = _pendingGalleryPhotos.length;
-    const arrowStyle = 'position:absolute;bottom:4px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(26,24,41,.72);color:#fff;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;';
+  // ---- Photo rows (F 2026-12-02 "I like A"; drawing docs/design/photo-strip-2026-12) ----
+  // One row per photo: the picture on the left, every choice a labeled button,
+  // nothing on top of the picture (the AI info switch used to cover the remove
+  // button). lokali-ai-info.js fills each row's [data-lk-ai-slot] with a
+  // "Made with AI" tick box. "N of M photos" stays in the first line: the form
+  // header's counter reads it (lcPhotoCap).
+  const PR_CSS =
+    '.lok-pr-head{font-size:12.5px;line-height:1.45;color:#6E6A85;margin:0 0 10px;white-space:normal}' +
+    '.lok-pr-list{display:flex;flex-direction:column;gap:10px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal}' +
+    '.lok-pr{border:1px solid #E7E1F3;border-radius:14px;padding:10px;display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;background:#fff;max-width:560px}' +
+    '.lok-pr.lok-pr-mvon{grid-template-columns:84px minmax(0,1fr) 44px}' +
+    '.lok-pr-th{width:84px;height:84px;border-radius:10px;overflow:hidden;background:#F7F6FC}' +
+    '.lok-pr-th img{width:100%;height:100%;object-fit:cover;display:block}' +
+    '.lok-pr-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-height:24px}' +
+    '.lok-pr-nm{font-size:13.5px;font-weight:700;color:#45415A}' +
+    '.lok-pr-pill{font-size:11px;font-weight:700;color:#6002EE;background:#F3EBFF;border-radius:999px;padding:3px 8px;white-space:nowrap}' +
+    '.lok-pr-hint{font-size:12px;line-height:1.4;color:#6E6A85;margin-top:4px}' +
+    '.lok-pr-link{border:0;background:none;color:#6002EE;font:700 13px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;padding:12px 6px;margin:-12px -6px;cursor:pointer;min-height:44px}' +
+    '.lok-pr-link:focus-visible,.lok-pr button:focus-visible{outline:3px solid #E5D4FD;outline-offset:2px}' +
+    '.lok-pr-mv{display:flex;flex-direction:column;gap:6px}' +
+    '.lok-pr-mv button{width:44px;height:40px;border-radius:10px;border:1px solid #E7E1F3;background:#fff;color:#45415A;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}' +
+    '.lok-pr-mv button:disabled{color:#CFC9DC;cursor:default}' +
+    '.lok-pr-bt{grid-column:1/-1;display:flex;gap:8px}' +
+    '.lok-pr-bt button{flex:1;height:44px;border-radius:10px;border:1px solid #E5D4FD;background:#F3EBFF;color:#6002EE;font:700 13px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 8px}' +
+    '.lok-pr-bt button.lok-pr-rm{background:#fff;border-color:#E7E1F3;color:#45415A}' +
+    '.lok-pr-bt button:disabled{opacity:.6;cursor:progress}' +
+    '.lok-pr-bt svg{width:15px;height:15px;flex:none}' +
+    '.lok-pr-ai{grid-column:1/-1;border-top:1px solid #E7E1F3}' +
+    '.lok-pr-ai:empty{display:none}' +
+    '.lok-pr-add{width:100%;max-width:560px;height:56px;border-radius:14px;border:1px solid #E5D4FD;background:#F3EBFF;color:#6002EE;font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}' +
+    '.lok-pr-add b{font-size:22px;font-weight:500;line-height:1}' +
+    '.lok-pr-more{font-size:12.5px;color:#6E6A85;text-align:center;max-width:560px}' +
+    '.lok-pr-note{margin-top:10px;max-width:560px;background:#E6EFFB;color:#1D4E9E;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45;white-space:normal}';
+  const PR_ICON = {
+    rep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M20 10A8 8 0 0 0 6 6L4 10"/><path d="M4 14a8 8 0 0 0 14 4l2-4"/></svg>',
+    rm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>',
+    up: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
+    dn: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+  };
+  const prPlanName = () => (_isFeaturedPlan ? 'Featured' : (_isProPlan ? 'Pro' : 'Free'));
+  // A one-off file picker (Replace photo). Created inside the tap so iOS opens it.
+  const pickPhotoFile = (cb) => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+    inp.addEventListener('change', () => {
+      const f = inp.files && inp.files[0];
+      inp.remove();
+      if (f && f.type.indexOf('image/') === 0) cb(f);
+    });
+    document.body.appendChild(inp);
+    inp.click();
+  };
+  const renderPhotoRows = (body, title, items, cap, h) => {
+    if (!document.getElementById('lok-pr-css')) {
+      const st = document.createElement('style'); st.id = 'lok-pr-css'; st.textContent = PR_CSS;
+      document.head.appendChild(st);
+    }
+    const count = items.length;
+    const idxAttr = h.pending ? 'data-pending-idx' : 'data-photo-idx';
+    const mv = count >= 3;
     let html = title +
-      '<div style="font-size:12px;line-height:1.45;color:#6E6A85;margin-bottom:8px;">' + count + ' of ' + cap + ' photos · the first photo is your cover. Drag it to choose what stays in view' +
-      (count > 1 ? ' · use ‹ › to reorder' : '') + '</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:10px;">';
-    _pendingGalleryPhotos.forEach((p, i) => {
-      html += '<div style="position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;border:1px solid #eeedf6;background:#F7F6FC;">' +
-        '<img data-pending-idx="' + i + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">' +
-        '<button type="button" data-pending-remove="' + i + '" aria-label="Remove photo" ' +
-        'style="position:absolute;top:4px;right:4px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(26,24,41,.72);color:#fff;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>' +
-        (i > 0 ? '<button type="button" data-pending-move="' + i + '" data-move-dir="-1" aria-label="Move photo earlier" style="' + arrowStyle + 'left:4px;">‹</button>' : '') +
-        (i < count - 1 ? '<button type="button" data-pending-move="' + i + '" data-move-dir="1" aria-label="Move photo later" style="' + arrowStyle + 'right:4px;bottom:4px;top:auto;">›</button>' : '') +
-        '</div>';
+      '<div class="lok-pr-head">' + count + ' of ' + cap + ' photos · the first photo is your cover, the one shoppers see first.</div>' +
+      '<div class="lok-pr-list">';
+    items.forEach((it, i) => {
+      html += '<div class="lok-pr' + (mv ? ' lok-pr-mvon' : '') + '" data-lk-ai-row>' +
+        '<div class="lok-pr-th"><img ' + idxAttr + '="' + i + '" alt="' + (i === 0 ? 'Cover photo' : 'Photo ' + (i + 1)) + '"></div>' +
+        '<div>' +
+          (i === 0
+            ? '<div class="lok-pr-top"><span class="lok-pr-nm">Cover</span><span class="lok-pr-pill">Shoppers see this first</span></div>' +
+              '<div class="lok-pr-hint">Drag the picture to choose what shows on your card.</div>'
+            : '<div class="lok-pr-top"><span class="lok-pr-nm">Photo ' + (i + 1) + '</span>' +
+              '<button type="button" class="lok-pr-link" data-pr-cover="' + i + '">Make cover</button></div>' +
+              '<div data-pr-center="' + i + '"></div>') +
+        '</div>' +
+        (mv ? '<div class="lok-pr-mv">' +
+          '<button type="button" data-pr-move="' + i + '" data-dir="-1" aria-label="Move photo ' + (i + 1) + ' up"' + (i === 0 ? ' disabled' : '') + '>' + PR_ICON.up + '</button>' +
+          '<button type="button" data-pr-move="' + i + '" data-dir="1" aria-label="Move photo ' + (i + 1) + ' down"' + (i === count - 1 ? ' disabled' : '') + '>' + PR_ICON.dn + '</button>' +
+          '</div>' : '') +
+        '<div class="lok-pr-bt">' +
+          '<button type="button" data-pr-rep="' + i + '">' + PR_ICON.rep + 'Replace photo</button>' +
+          '<button type="button" class="lok-pr-rm" data-pr-rm="' + i + '">' + PR_ICON.rm + 'Remove</button>' +
+        '</div>' +
+        '<div class="lok-pr-ai" data-lk-ai-slot></div>' +
+      '</div>';
     });
     if (count < cap) {
-      html += '<button type="button" id="lok-gallery-add" ' +
-        'style="width:84px;height:84px;border-radius:10px;border:1.5px dashed #6002ee;background:#fff;color:#6002ee;font-size:28px;font-weight:300;cursor:pointer;display:flex;align-items:center;justify-content:center;">+</button>';
+      html += '<button type="button" id="lok-gallery-add" class="lok-pr-add"><b aria-hidden="true">+</b>Add photo</button>';
+      if (count > 0) {
+        const left = cap - count;
+        html += '<div class="lok-pr-more">' + left + ' more photo' + (left === 1 ? '' : 's') + ' fit on ' + prPlanName() + '.</div>';
+      }
     }
     html += '</div>';
-    html += '<div style="font-size:12px;line-height:1.45;color:#6E6A85;margin-top:8px;">' +
-      (count ? 'These photos are added to your product when you hit Save.' : 'Add up to ' + cap + ' photos. They’re saved with your product.') + '</div>';
+    if (count >= cap && count > 0) {
+      const up = _isFeaturedPlan ? '' : (_isProPlan ? ' Need more? Featured has 10.' : ' Need more? Pro has 5.');
+      html += '<div class="lok-pr-note">' + (cap === 1 ? 'Your photo is in use.' : 'All ' + cap + ' photos are in use.') +
+        ' Tap “Replace photo” to swap one.' + up + '</div>';
+    }
+    if (h.pending) {
+      html += '<div class="lok-pr-hint" style="margin-top:10px;max-width:560px;">' +
+        (count ? 'These photos are added to your product when you hit Save.' : 'Add up to ' + cap + ' photos. They’re saved with your product.') + '</div>';
+    }
     body.innerHTML = html;
-    _coverViews = [];
-    wireCoverFocusDrag(body.querySelector('img[data-pending-idx="0"]'), false);
-    renderCoverPreview(body, _pendingGalleryPhotos.length ? _pendingGalleryPhotos[0].url : null, false);
-    body.querySelectorAll('img[data-pending-idx]').forEach((im) => {
-      const gp = _pendingGalleryPhotos[parseInt(im.getAttribute('data-pending-idx'), 10)];
-      if (gp) im.src = photoUrl(gp.url);
+    body.querySelectorAll('img[' + idxAttr + ']').forEach((im) => {
+      const it = items[parseInt(im.getAttribute(idxAttr), 10)];
+      if (it && it.url) im.src = it.url;
     });
     const addBtn = document.getElementById('lok-gallery-add');
-    if (addBtn) addBtn.addEventListener('click', () => { const gi = galleryInput(); if (gi) gi.click(); });
-    body.querySelectorAll('button[data-pending-remove]').forEach((b) => {
-      b.addEventListener('click', () => {
-        _pendingGalleryPhotos.splice(parseInt(b.getAttribute('data-pending-remove'), 10), 1);
-        renderGallery(null);
-      });
+    if (addBtn) addBtn.addEventListener('click', () => h.onAdd());
+    body.querySelectorAll('[data-pr-rm]').forEach((b) => b.addEventListener('click', () => h.onRemove(parseInt(b.getAttribute('data-pr-rm'), 10))));
+    body.querySelectorAll('[data-pr-rep]').forEach((b) => b.addEventListener('click', () => h.onReplace(parseInt(b.getAttribute('data-pr-rep'), 10), b)));
+    body.querySelectorAll('[data-pr-cover]').forEach((b) => b.addEventListener('click', () => h.onMakeCover(parseInt(b.getAttribute('data-pr-cover'), 10))));
+    body.querySelectorAll('[data-pr-move]').forEach((b) => b.addEventListener('click', () => {
+      if (b.disabled) return;
+      h.onMove(parseInt(b.getAttribute('data-pr-move'), 10), parseInt(b.getAttribute('data-dir'), 10));
+    }));
+    return body.querySelector('.lok-pr-list');
+  };
+
+  // Add-mode gallery: renders the staged (not-yet-attached) photos. Add uploads to
+  // storage and pushes here; remove/reorder/replace are local array ops; the first
+  // photo is the cover. All of these attach to the product on Save (see handleSave).
+  const renderPendingGallery = (body, title) => {
+    const cap = _maxProductPhotos || 1;
+    const items = _pendingGalleryPhotos.map((p, i) => ({ url: photoUrl(p.url), i }));
+    const reorder = (i, j) => {
+      if (j < 0 || j >= _pendingGalleryPhotos.length || i === j) return;
+      const [m] = _pendingGalleryPhotos.splice(i, 1);
+      _pendingGalleryPhotos.splice(j, 0, m);
+      renderGallery(null);
+      draftSaveSoon();
+    };
+    renderPhotoRows(body, title, items, cap, {
+      pending: true,
+      onAdd: () => { const gi = galleryInput(); if (gi) gi.click(); },
+      onRemove: (i) => { _pendingGalleryPhotos.splice(i, 1); renderGallery(null); draftSaveSoon(); },
+      onMove: (i, dir) => reorder(i, i + dir),
+      onMakeCover: (i) => reorder(i, 0),
+      onReplace: (i, btn) => pickPhotoFile(async (file) => {
+        if (_galleryBusy || !_pendingGalleryPhotos[i]) return;
+        _galleryBusy = true;
+        if (btn) { btn.textContent = 'Uploading…'; btn.disabled = true; }
+        try {
+          const up = await window.LokaliAPI.products.uploadProductImage(file);
+          if (up.error) throw new Error(up.error);
+          const url = up.data?.url || up.data?.image_url || null;
+          if (!url) throw new Error('Upload returned no URL');
+          _pendingGalleryPhotos[i] = { url };
+        } catch (e) {
+          alert('That photo didn’t upload. Try a smaller JPG or PNG, or try again in a minute.');
+        } finally {
+          _galleryBusy = false;
+          renderGallery(null);
+          draftSaveNow();
+        }
+      })
     });
-    body.querySelectorAll('button[data-pending-move]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const i = parseInt(b.getAttribute('data-pending-move'), 10);
-        const dir = parseInt(b.getAttribute('data-move-dir'), 10);
-        const j = i + dir;
-        if (j < 0 || j >= _pendingGalleryPhotos.length) return;
-        const [m] = _pendingGalleryPhotos.splice(i, 1);
-        _pendingGalleryPhotos.splice(j, 0, m);
-        renderGallery(null);
-      });
-    });
+    _coverViews = [];
+    wireCoverFocusDrag(body.querySelector('img[data-pending-idx="0"]'), false);
+    renderCoverPreview(body, _pendingGalleryPhotos.length ? photoUrl(_pendingGalleryPhotos[0].url) : null, false);
+  };
+
+  // "Make cover": move a photo straight to the front (one write per changed row).
+  const moveGalleryPhotoTo = async (photoId, to) => {
+    if (_galleryBusy || !editingId) return;
+    const i = _galleryPhotos.findIndex((p) => String(p.id) === String(photoId));
+    if (i < 0 || to < 0 || to >= _galleryPhotos.length || i === to) return;
+    _galleryBusy = true;
+    const reordered = [..._galleryPhotos];
+    const [moved] = reordered.splice(i, 1);
+    reordered.splice(to, 0, moved);
+    try {
+      const updates = reordered
+        .map((p, idx) => ({ p, idx }))
+        .filter(({ p, idx }) => p.sort_order !== idx)
+        .map(({ p, idx }) => window.LokaliAPI.products.updatePhoto(p.id, { sort_order: idx }));
+      const results = await Promise.all(updates);
+      const failed = results.find((r) => r && r.error);
+      if (failed) alert('Could not change the cover: ' + failed.error);
+    } catch (e) {
+      alert('Could not change the cover. Please try again.');
+    } finally {
+      _galleryBusy = false;
+      await renderGallery(editingId);
+      await syncCoverFromGallery();
+    }
   };
 
   const moveGalleryPhoto = async (photoId, dir) => {

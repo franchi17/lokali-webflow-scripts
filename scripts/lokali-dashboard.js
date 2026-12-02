@@ -1291,6 +1291,8 @@
     function paintCover() {
       var body = byId((hosts.gallery || '') + '-body'); if (!body) return;
       var first = body.querySelector('img[data-photo-idx="0"]'); var tile = first && first.parentElement;
+      // photo rows (2026-12-02): the row already says "Cover" in words; nothing goes ON the picture
+      if (tile && tile.classList.contains('lok-pr-th')) tile = null;
       body.querySelectorAll('.lok-cov-tag,.lok-cov-x').forEach(function (n) { if (!tile || n.parentElement !== tile) n.parentElement.removeChild(n); });
       if (!tile) return;
       if (getComputedStyle(tile).position === 'static') tile.style.position = 'relative';

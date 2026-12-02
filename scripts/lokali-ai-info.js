@@ -84,6 +84,10 @@
       '.lk-ai-sw[aria-checked="true"] i:after{left:11px}' +
       '.lk-ai-sw[aria-busy="true"]{opacity:.6;cursor:progress}' +
       '.lk-ai-sw:focus-visible{outline:3px solid #E5D4FD;outline-offset:2px}' +
+      '.lk-ai-tick{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:9px 2px 2px;cursor:pointer;font:500 13px/1.35 ' + FONT + ';color:#4A4761;text-align:left;white-space:normal}' +
+      '.lk-ai-tick input{width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#6002EE;cursor:pointer}' +
+      '.lk-ai-tick small{display:block;font-size:11.5px;color:#6E6A85;font-weight:400}' +
+      '.lk-ai-tick[aria-busy="true"]{opacity:.6;cursor:progress}' +
       '@media (prefers-reduced-motion:reduce){.lk-ai-sw i,.lk-ai-sw i:after{transition:none}}';
     document.head.appendChild(s);
   }
@@ -145,7 +149,49 @@
       : 'Tap if AI made this picture or added something new to it, like a background scene. Not needed for removing a background, brightening or cropping.';
   }
 
+  // Row layout (F 2026-12-02, drawings photo-strip + storefront-photos): a picture inside a
+  // [data-lk-ai-row] gets a "Made with AI" tick box in that row's [data-lk-ai-slot], UNDER
+  // the picture, instead of a switch ON it (the switch hid the remove button). Pictures
+  // inside [data-lk-ai-skip] (previews, pickers) get nothing: the label lives where the
+  // photo was added.
+  function addTick(slot, path) {
+    var lab = slot.querySelector(':scope > .lk-ai-tick');
+    if (!lab) {
+      lab = document.createElement('label');
+      lab.className = 'lk-ai-tick';
+      lab.innerHTML = '<input type="checkbox"><span>Made with AI<small>Shoppers see a small "AI info" note on it.</small></span>';
+      var box = lab.querySelector('input');
+      box.addEventListener('change', function () {
+        var pth = lab.dataset.path, on = !!box.checked;
+        if (lab.getAttribute('aria-busy') === 'true') { box.checked = !on; return; }
+        lab.setAttribute('aria-busy', 'true');
+        client().then(function (c) {
+          return on
+            ? c.from('ai_photo_labels').insert({ path: pth, vendors_id: myVendorId })
+            : c.from('ai_photo_labels').delete().eq('path', pth);
+        }).then(function (res) {
+          if (res && res.error && !(on && res.error.code === '23505')) throw res.error;
+          known[pth] = on;
+        }).catch(function (err) {
+          try { console.error('[lokali-ai-info] could not save', err); } catch (x) {}
+          box.checked = !on;
+          lab.title = 'Could not save just now. Please try again.';
+        }).then(function () { lab.removeAttribute('aria-busy'); });
+      });
+      slot.appendChild(lab);
+    }
+    lab.dataset.path = path;
+    lab.querySelector('input').checked = !!known[path];
+  }
+
   function addSwitch(img, path) {
+    if (img.closest && img.closest('[data-lk-ai-skip]')) return;
+    var row = img.closest && img.closest('[data-lk-ai-row]');
+    if (row) {
+      var slot = row.querySelector('[data-lk-ai-slot]');
+      if (slot) addTick(slot, path);
+      return;
+    }
     var p = host(img);
     if (!p) return;
     var sw = p.querySelector(':scope > .lk-ai-sw');
@@ -264,7 +310,7 @@
       if (!/no text overlays/i.test(d.textContent || '') || /Photo guidelines/.test(d.textContent || '')) continue;
       var line = document.createElement('span');
       line.className = 'lk-ai-tipline';
-      line.textContent = 'Real photos of your own work. Used AI to add a background? Turn on "AI info" on the photo.';
+      line.textContent = 'Real photos of your own work. Used AI to add a background? Tick "Made with AI" under the photo.';
       d.appendChild(line);
     }
   }
@@ -290,7 +336,8 @@
       if (!path || known[path] === undefined) continue;
       var w = img.getBoundingClientRect().width;
       if (DASH) {
-        if (myVendorId != null && path.split('/')[0] === String(myVendorId) && w >= MIN_DASH) addSwitch(img, path);
+        // A photo row gets its tick box even while its section is folded (width 0).
+        if (myVendorId != null && path.split('/')[0] === String(myVendorId) && (w >= MIN_DASH || (img.closest && img.closest('[data-lk-ai-row]')))) addSwitch(img, path);
       } else if (known[path] && w >= MIN_PUBLIC) {
         addChip(img);
       }
@@ -342,7 +389,7 @@
         if (m.type === 'attributes') { schedule(); return; }
         for (var k = 0; k < m.addedNodes.length; k++) {
           var n = m.addedNodes[k];
-          if (n.nodeType === 1 && !(n.classList && (n.classList.contains('lk-ai-chip') || n.classList.contains('lk-ai-sw') || n.classList.contains('lk-ai-pop')))) { schedule(); return; }
+          if (n.nodeType === 1 && !(n.classList && (n.classList.contains('lk-ai-chip') || n.classList.contains('lk-ai-sw') || n.classList.contains('lk-ai-pop') || n.classList.contains('lk-ai-tick')))) { schedule(); return; }
         }
       }
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });

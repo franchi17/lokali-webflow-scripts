@@ -77,6 +77,7 @@
     left: '<path d="M15 5l-7 7 7 7"/>',
     right: '<path d="M9 5l7 7-7 7"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
   };
 
@@ -103,6 +104,18 @@
     '.lkp-plain .lkp-rec{color:#4A1FB8;background:#fff;}',
     '.lkp-logo{width:56px;height:56px;border-radius:14px;background:#fff;overflow:hidden;margin-bottom:14px;display:flex;align-items:center;justify-content:center;font:700 18px ' + F + ';color:#4A1FB8;}',
     '.lkp-logo img{width:100%;height:100%;object-fit:cover;}',
+    '.lkp-logo.lkp-round{border-radius:50%;}',
+    // "See full photo" + the viewer (F 2026-12-02: tap the banner, see the whole photo)
+    '.lkp-cover .lkp-sl{cursor:zoom-in;}',
+    '.lkp-full{position:absolute;right:max(32px,calc((100vw - 1100px)/2));bottom:44px;z-index:3;height:44px;display:inline-flex;align-items:center;gap:7px;padding:0 16px;border-radius:999px;border:0;background:rgba(255,255,255,.94);color:#4A1FB8;font:700 13.5px ' + F + ';box-shadow:0 2px 10px rgba(38,24,82,.18);}',
+    '.lkp-full.lkp-full-up{bottom:100px;}',
+    '#lkp-view{position:fixed;inset:0;z-index:100000;background:#F3EBFF;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:64px 16px 24px;box-sizing:border-box;font-family:' + F + ';}',
+    '#lkp-view img{max-width:100%;max-height:calc(100vh - 150px);object-fit:contain;border-radius:12px;box-shadow:0 6px 28px rgba(38,24,82,.18);background:#fff;}',
+    '#lkp-view .lkp-vx{position:absolute;top:14px;right:14px;height:44px;padding:0 18px;border-radius:999px;border:1px solid #E5D4FD;background:#fff;color:#6002EE;font:700 14px ' + F + ';cursor:pointer;}',
+    '#lkp-view .lkp-vn{display:flex;align-items:center;gap:14px;margin-top:14px;}',
+    '#lkp-view .lkp-vn button{width:44px;height:44px;border-radius:50%;border:1px solid #E5D4FD;background:#fff;color:#6002EE;display:flex;align-items:center;justify-content:center;cursor:pointer;}',
+    '#lkp-view .lkp-vc{font:600 13px ' + F + ';color:#45415A;min-width:52px;text-align:center;}',
+    '#lkp-view .lkp-vh{font:500 12.5px ' + F + ';color:#6E6A85;margin-top:10px;}',
     '.lkp-cover h1{font:700 clamp(34px,5vw,56px)/1.04 ' + F + ';color:#fff;margin:0;letter-spacing:-1px;}',
     '.lkp-tag{font:500 18px/1.45 ' + F + ';color:#fff;margin:10px 0 0;max-width:620px;}',
     '.lkp-meta{font:500 14px/1.4 ' + F + ';color:#E9DDFF;margin-top:6px;}',
@@ -235,6 +248,7 @@
     '.lkp-rec{background:#F3EBFF;color:#4A1FB8;}',
     '.lkp-fav{top:14px;right:14px;width:42px;height:42px;}',
     '.lkp-nav{right:14px;bottom:auto;top:262px;}',
+    '.lkp-full,.lkp-full.lkp-full-up{right:auto;left:14px;bottom:auto;top:14px;height:42px;padding:0 14px;font-size:13px;}',
     '.lkp-ar{display:none;}',
     '.lkp-bnm,.lkp-bar .lkp-pill{display:none;}',
     '.lkp-bar .lkp-wrap{height:52px;gap:2px;overflow:hidden;}',
@@ -312,7 +326,10 @@
         c.from('locations').select('id,location_name'),
         SB.subcategories && SB.subcategories.list ? Promise.resolve(SB.subcategories.list()).catch(function () { return null; }) : null,
         loadGroups(c, SB, vid),
-        coverPhotos(c, vid)
+        coverPhotos(c, vid),
+        // Round or Square logo (patch_logo_shape.sql). Its own read, so a
+        // database without the column still draws the page.
+        Promise.resolve(c.from('vendors').select('logo_shape').eq('id', vid).maybeSingle()).catch(function () { return null; })
       ]);
     }).then(function (r) {
       var v = unwrap(r[0]);
@@ -322,6 +339,8 @@
       var subs = {}; (unwrap(r[3]) || []).forEach(function (s) { if (s && s.slug && !subs[s.slug]) subs[s.slug] = s.label; });
       var g = r[4] || {};
       var photos = r[5] || [];
+      var ls = unwrap(r[6]);
+      v.logo_shape = ls && (ls.logo_shape === 'round' || ls.logo_shape === 'square') ? ls.logo_shape : null;
       build(v, products, locs, subs, g, photos);
     });
   }
@@ -395,6 +414,90 @@
 
   function initials(s) {
     return String(s || '').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('') || 'L';
+  }
+  // A round logo saved in a square file: four corners in one flat color and a
+  // circle of something else (Art Balloon, F 2026-12-02). Same test as the
+  // profile page. Storage images are served with open CORS, so the canvas can
+  // read them; anything unreadable stays a rounded square.
+  function looksRound(url, cb) {
+    var im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = function () {
+      try {
+        var N = 96, cv = document.createElement('canvas'); cv.width = N; cv.height = N;
+        var cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, N, N);
+        var d = cx.getImageData(0, 0, N, N).data;
+        var px = function (x, y) { var i = (Math.round(y) * N + Math.round(x)) * 4; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; };
+        var diff = function (a, b) { return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]); };
+        var c0 = px(1, 1);
+        // 1) four corners in one flat color; 2) just outside the circle on the
+        // diagonals is still that color; 3) a real round edge: on most of 24
+        // angles, the band just inside the circle differs from the corners
+        // (a word logo on white fails this; checked on 40 live logos 12-02).
+        var same = [px(N - 2, 1), px(1, N - 2), px(N - 2, N - 2)].every(function (c) { return diff(c, c0) < 40; });
+        var m = (N - 1) / 2, outs = 0, edge = 0, A = 24;
+        [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (s) {
+          if (diff(px(m + s[0] * m * 0.85, m + s[1] * m * 0.85), c0) < 40) outs++;
+        });
+        for (var a = 0; a < A; a++) {
+          var t = a / A * 2 * Math.PI;
+          for (var r = 0.82; r <= 0.97; r += 0.03) {
+            if (diff(px(m + Math.cos(t) * m * r, m + Math.sin(t) * m * r), c0) >= 60) { edge++; break; }
+          }
+        }
+        var round = same && outs >= 3 && edge >= A * 0.8;
+        cb(round);
+      } catch (e) { cb(false); }
+    };
+    im.onerror = function () { cb(false); };
+    im.src = url;
+  }
+  // The whole photo, uncropped, on lavender. Close button, Esc, or a tap
+  // outside the photo closes it; arrows when there is more than one.
+  function openViewer(slides, start) {
+    if (document.getElementById('lkp-view')) return;
+    var opener = document.activeElement, k = start || 0;
+    var ov = ce('div'); ov.id = 'lkp-view';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Full photo');
+    var x = ce('button', 'lkp-vx', 'Close'); x.type = 'button';
+    var img = ce('img');
+    ov.appendChild(x); ov.appendChild(img);
+    var count = null;
+    if (slides.length > 1) {
+      var nv = ce('div', 'lkp-vn');
+      var pb = ce('button'); pb.type = 'button'; pb.setAttribute('aria-label', 'Previous photo'); pb.appendChild(svg(IC.left, 18));
+      var nb = ce('button'); nb.type = 'button'; nb.setAttribute('aria-label', 'Next photo'); nb.appendChild(svg(IC.right, 18));
+      count = ce('span', 'lkp-vc');
+      pb.addEventListener('click', function () { show(k - 1); });
+      nb.addEventListener('click', function () { show(k + 1); });
+      nv.appendChild(pb); nv.appendChild(count); nv.appendChild(nb);
+      ov.appendChild(nv);
+    }
+    ov.appendChild(ce('div', 'lkp-vh', 'Tap outside the photo to close'));
+    function show(i) {
+      k = (i + slides.length) % slides.length;
+      img.src = safeUrl(slides[k].u);
+      img.alt = 'Photo ' + (k + 1) + ' of ' + slides.length;
+      if (count) count.textContent = (k + 1) + ' of ' + slides.length;
+    }
+    function close() {
+      document.removeEventListener('keydown', onKey);
+      if (ov.parentNode) ov.parentNode.removeChild(ov);
+      document.documentElement.style.overflow = '';
+      try { if (opener && opener.focus) opener.focus(); } catch (e) {}
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowLeft' && slides.length > 1) show(k - 1);
+      else if (e.key === 'ArrowRight' && slides.length > 1) show(k + 1);
+    }
+    x.addEventListener('click', close);
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    document.addEventListener('keydown', onKey);
+    show(k);
+    document.body.appendChild(ov);
+    document.documentElement.style.overflow = 'hidden';
+    x.focus();
   }
   function avatar(url, name) {
     var u = safeUrl(url);
@@ -472,7 +575,11 @@
     var ctx = ce('div', 'lkp-ctx'); var cw = ce('div', 'lkp-wrap'); ctx.appendChild(cw);
     var logo = ce('div', 'lkp-logo');
     var lu = safeUrl(v.profile_photo);
-    if (lu) { var li = ce('img'); li.src = lu; li.alt = name + ' logo'; logo.appendChild(li); } else logo.textContent = initials(name);
+    if (lu) {
+      var li = ce('img'); li.src = lu; li.alt = name + ' logo'; logo.appendChild(li);
+      if (v.logo_shape === 'round') logo.classList.add('lkp-round');
+      else if (!v.logo_shape) looksRound(lu, function (round) { if (round) logo.classList.add('lkp-round'); });
+    } else logo.textContent = initials(name);
     cw.appendChild(logo);
     cw.appendChild(ce('h1', null, name));
     if (v.business_tagline) cw.appendChild(ce('p', 'lkp-tag', String(v.business_tagline).trim()));
@@ -530,6 +637,23 @@
         if (Math.abs(dx) > 40) { go(cur + (dx < 0 ? 1 : -1)); restart(); }
       }, { passive: true });
       restart();
+    }
+    if (slides.length) {
+      var full = ce('button', 'lkp-full' + (slides.length > 1 ? ' lkp-full-up' : '')); full.type = 'button';
+      full.appendChild(svg(IC.expand, 16)); full.appendChild(document.createTextNode('See full photo'));
+      full.addEventListener('click', function () { openViewer(slides, coverNow()); });
+      cover.appendChild(full);
+      $all('.lkp-sl', cover).forEach(function (im, k) {
+        im.addEventListener('click', function () { openViewer(slides, k); });
+      });
+      // On a laptop the dark fade sits over the photo: a tap there opens it too.
+      var scrimEl = $('.lkp-scrim', cover);
+      if (scrimEl) { scrimEl.style.cursor = 'zoom-in'; scrimEl.addEventListener('click', function () { openViewer(slides, coverNow()); }); }
+    }
+    function coverNow() {
+      var on = $all('.lkp-sl', cover), k = 0;
+      on.forEach(function (im, i) { if (im.classList.contains('on')) k = i; });
+      return k;
     }
     host.appendChild(cover);
 
