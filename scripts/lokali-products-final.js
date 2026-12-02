@@ -1114,7 +1114,7 @@ const LokaliProductsPage = (() => {
     return hit ? hit.label : String(slug).replace(/[-_]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
   };
   const lcCoverUrl = () => {
-    const g = document.querySelector('#lok-product-gallery-body img[data-photo-idx="0"]');
+    const g = document.querySelector('#lok-product-gallery-body img[data-photo-idx="0"], #lok-product-gallery-body img[data-pending-idx="0"]');   // pending = a NEW listing's staged photos (Art Balloon 12-02: showed '0 of 2' + 'Photo needed')
     if (g && g.getAttribute('src')) return g.getAttribute('src');
     const t = el.imgThumb();
     if (t && t.style.display !== 'none') {
@@ -1134,7 +1134,7 @@ const LokaliProductsPage = (() => {
     if (!_lcPreview) return;
     const price = lcPreviewPrice();
     const imgUrl0 = lcCoverUrl();
-    if (_lcOrg && _lcOrg.update) _lcOrg.update({ photos: (_galleryPhotos && _galleryPhotos.length) || (imgUrl0 ? 1 : 0), photoCap: lcPhotoCap(), imgUrl: imgUrl0, name: el.fieldName()?.value, price, hasPrice: !!price, spec: lcSpecLabel(_selectedSubcat) });
+    if (_lcOrg && _lcOrg.update) _lcOrg.update({ photos: (_galleryPhotos && _galleryPhotos.length) || (editingId == null && _pendingGalleryPhotos.length) || (imgUrl0 ? 1 : 0), photoCap: lcPhotoCap(), imgUrl: imgUrl0, name: el.fieldName()?.value, price, hasPrice: !!price, spec: lcSpecLabel(_selectedSubcat) });
     _lcPreview.update({ name: el.fieldName()?.value, price, hasPrice: !!price, spec: lcSpecLabel(_selectedSubcat), lead: _leadTime || '', imgUrl: lcCoverUrl(), focus: _imgFocus ? (_imgFocus.x + '% ' + _imgFocus.y + '%') : '', ways: lcWays(), live: el.fieldIsActive() ? !!el.fieldIsActive().checked : true });
   };
   const lcMountPreview = () => {
