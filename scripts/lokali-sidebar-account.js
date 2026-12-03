@@ -176,7 +176,18 @@
   }
   function setText(elm, t) { if (elm) elm.textContent = t; }
 
+  // Dashboard load cover (2026-12-03): the site head code adds html.lok-dash-wait
+  // on /vendor-dashboard pages, which hides the old static menu, the 'Your business
+  // \u00b7 Free plan' chip and the page body until this class lands (4s self-release
+  // lives in the head code). Raised once the real name and plan are painted.
+  function dashReady() {
+    try { document.documentElement.classList.add('lok-dash-ready'); } catch (e) {}
+  }
+
   function hydrate(wrap, data, billing) {
+    try { hydrateInner(wrap, data, billing); } finally { dashReady(); }
+  }
+  function hydrateInner(wrap, data, billing) {
     var v = (data && data.vendor) ? data.vendor : (data || {});
     var name = (v.business_name || v.name) || 'Your business';
     var plan = planLabel(billing, v);
@@ -368,7 +379,14 @@
     // login instead of opening the shopping side of the storefront login. The
     // cache answers instantly; mine() keeps it current.
     function linked() { var c = readCache(); return !!(c && c.plink && c.plink.side === 'business'); }
-    function paintRow() { a.title = linked() ? 'Switch to your personal login' : ''; }
+    // F 2026-12-03: a storefront does NOT get a shopping side by default. The row
+    // shows only once the owner has linked a personal (shopping) login in Settings.
+    // It stays in the DOM (hidden) because addSwitchRows() anchors on it.
+    function paintRow() {
+      var on = linked();
+      a.style.display = on ? '' : 'none';
+      a.title = on ? 'Switch to your personal login' : '';
+    }
     a.addEventListener('click', function (e) {
       if (!linked()) return;
       var PL = window.LokaliSupabaseAPI && window.LokaliSupabaseAPI.personalLink;
@@ -744,7 +762,7 @@
     // marks its wrapper with data-lok-acct="1" — exclude it, or this would
     // overwrite the header name with the vendor business_name ("Your business").
     var wrap = document.querySelector('.lok-acct:not([data-lok-acct])');
-    if (!wrap) return; // native chip not on this page
+    if (!wrap) { dashReady(); return; } // native chip not on this page
     injectCss();
     killStrayDrawerTransform(); // #67 round 4
     bindToggle(wrap);

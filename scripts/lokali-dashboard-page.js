@@ -1320,7 +1320,16 @@
   }
 
   var _nextRefresh = null; // set by render(): repaints 'Your next step' after a 'Not for me'
+  // Dashboard load cover (2026-12-03): on the home page the site head code also adds
+  // html.lok-dash-wait-main, which keeps the old placeholders ('Good to see you, friend',
+  // 'Name of Company', 0%) out of sight until the real page is drawn. This lifts it.
+  function mainReady() {
+    try { document.documentElement.classList.add('lok-dash-main-ready'); } catch (e) {}
+  }
   function render(v, services, products, leadsData, x) {
+    try { renderInner(v, services, products, leadsData, x); } finally { mainReady(); }
+  }
+  function renderInner(v, services, products, leadsData, x) {
     x = x || {};
     var hasListing = services.length > 0 || products.length > 0;
     injectHomeStyles();
@@ -1694,6 +1703,7 @@
   // the static Webflow placeholders with no hint anything failed. Inline card
   // with a Retry button, mounted above the listing-strength card.
   function showLoadError() {
+    mainReady(); // never leave the page blank behind the load cover
     var box = document.querySelector('[data-dash-load-err]');
     if (!box) {
       box = document.createElement('div');

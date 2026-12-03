@@ -80,7 +80,10 @@
   function init() {
     if (window.LokaliDashboard && window.LokaliDashboard.requireAuth && !window.LokaliDashboard.requireAuth()) return;
     if (window.LokaliDashboard && window.LokaliDashboard.preventFormSubmit) window.LokaliDashboard.preventFormSubmit();
-    load().then(populate).then(bind).then(regroup).catch(function (err) {
+    // Dashboard load cover (2026-12-03): the site head code holds the Settings body back
+    // (the published page says plan 'Free' for everyone) until the real page is drawn.
+    function mainReady() { try { document.documentElement.classList.add('lok-dash-main-ready'); } catch (e) {} }
+    load().then(populate).then(bind).then(regroup).then(mainReady, function (err) { mainReady(); throw err; }).catch(function (err) {
       console.error('[Settings] init error:', err);
     });
   }

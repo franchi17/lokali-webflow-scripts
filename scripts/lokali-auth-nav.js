@@ -335,9 +335,9 @@
           '<span class="lok-idsw-ic">' + IC_SHOP + '</span>' +
           '<span class="lok-idsw-txt"><span class="lok-idsw-name">' + esc(pl.personal_first_name || person || 'Shopping') + '</span>' +
           '<span class="lok-idsw-sub">Shopping, personal login</span></span></button>';
-      } else {
-        html += idRow(ACCOUNT_URL, IC_SHOP, person || 'Shopping', person ? 'Shopping' : 'Following & reviews', !inStore, true);
       }
+      // F 2026-12-03: no automatic shopping side for a storefront login. Without a
+      // linked personal login there is no Shopping row at all.
     } else if (a && a.plink && a.plink.side === 'personal') {
       // #253: the personal (shopping) login of a storefront owner: same switcher, other way round.
       var pp = a.plink, me = (a.first_name || '').trim();
