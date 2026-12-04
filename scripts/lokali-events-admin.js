@@ -365,7 +365,7 @@
   function showForm(ev, again) {
     var isNew = !ev || !!again;
     var srcId = again && ev ? ev.id : null;
-    if (again && ev) ev = { title: ev.title, description: ev.description, photo_url: ev.photo_url, starts_at: ev.starts_at, ends_at: ev.ends_at, place: ev.place, price_cents: ev.price_cents, capacity: ev.capacity, max_per_buyer: ev.max_per_buyer, guest_refund: ev.guest_refund, waitlist_enabled: ev.waitlist_enabled };
+    if (again && ev) ev = { title: ev.title, description: ev.description, photo_url: ev.photo_url, starts_at: ev.starts_at, ends_at: ev.ends_at, place: ev.place, price_cents: ev.price_cents, capacity: ev.capacity, max_per_buyer: ev.max_per_buyer, guest_refund: ev.guest_refund, waitlist_enabled: ev.waitlist_enabled, event_kind: ev.event_kind || null };
     ev = ev || { title: '', description: '', photo_url: '', starts_at: null, ends_at: null, place: V.address || V.business_name || '', price_cents: null, capacity: null, max_per_buyer: 10, guest_refund: '2d', waitlist_enabled: true };
     var s = fromIso(ev.starts_at), e = fromIso(ev.ends_at);
     root.innerHTML = ''; root.className = 'lkea-nv';
@@ -380,7 +380,11 @@
       '<label class="lkea-lbl" for="lkea-start">Starts</label><input class="lkea-in" id="lkea-start" type="time" step="900">' +
       '<label class="lkea-lbl" for="lkea-end">Ends (optional)</label><input class="lkea-in" id="lkea-end" type="time" step="900">' +
       '<span class="lkea-lbl">Tickets</span><div class="lkea-chips" data-kind><button type="button" class="lkea-chip" data-v="paid">Paid</button><button type="button" class="lkea-chip" data-v="free">Free</button></div>' +
-      '<div data-paidonly><label class="lkea-lbl" for="lkea-price">Ticket price, in dollars</label><input class="lkea-in" id="lkea-price" type="number" inputmode="decimal" min="1" step="0.01" placeholder="25"></div>' +
+      '<div data-paidonly><label class="lkea-lbl" for="lkea-price">Ticket price, in dollars</label><input class="lkea-in" id="lkea-price" type="number" inputmode="decimal" min="1" step="0.01" placeholder="25">' +
+        '<span class="lkea-lbl" id="lkea-ek-lbl">What kind of event is this?</span><div class="lkea-chips" data-ek role="group" aria-labelledby="lkea-ek-lbl">' +
+          '<button type="button" class="lkea-chip" data-v="class">A class or workshop</button><button type="button" class="lkea-chip" data-v="show">A show, party or night out</button>' +
+          '<button type="button" class="lkea-chip" data-v="market">A market or fair</button><button type="button" class="lkea-chip" data-v="charity">A fundraiser for a registered charity</button></div>' +
+        '<p class="lkea-m" style="margin-top:6px;">Sales tax on tickets depends on the kind of event, so we ask once.</p></div>' +
       '<p class="lkea-m" data-freenote style="display:none;margin-top:8px;">No card, no Lokali fee. Guests reserve with their name and email, confirm by email, and land on the same guest list.</p>' +
       '<label class="lkea-lbl" for="lkea-cap" data-caplbl>Tickets available</label><input class="lkea-in" id="lkea-cap" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="40">' +
       '<label class="lkea-lbl" for="lkea-place">Where is it?</label><input class="lkea-in" id="lkea-place" maxlength="120">' +
@@ -417,6 +421,11 @@
     function drawRefund() { f.querySelectorAll('[data-refund] .lkea-chip').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === refund); }); }
     f.querySelectorAll('[data-refund] .lkea-chip').forEach(function (b) { b.addEventListener('click', function () { refund = b.getAttribute('data-v'); drawRefund(); }); });
     drawRefund();
+    // Event kind (paid events only): decides later whether Texas sales tax applies to the tickets (patch_event_kind.sql).
+    var evKind = ev.event_kind || null;
+    function drawEk() { f.querySelectorAll('[data-ek] .lkea-chip').forEach(function (b) { var on = b.getAttribute('data-v') === evKind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
+    f.querySelectorAll('[data-ek] .lkea-chip').forEach(function (b) { b.addEventListener('click', function () { evKind = b.getAttribute('data-v'); drawEk(); }); });
+    drawEk();
     // #261 free events: Paid / Free. An event with tickets or spots taken can't switch (the database refuses too).
     var kind = ((!isNew || again) && ev.price_cents === 0) ? 'free' : 'paid';
     function drawKind() {
@@ -519,11 +528,12 @@
       var place = $('#lkea-place', f).value.replace(/\s+/g, ' ').trim();
       var max = Math.max(1, Math.min(20, parseInt($('#lkea-max', f).value, 10) || 10));
       var problem = !title ? 'Add the event name.' : !starts ? 'Add the date and start time.' : (isNew && new Date(starts) < new Date()) ? 'That start time has already passed.'
-        : (kind === 'paid' && !(price >= 100)) ? 'Add a ticket price of at least $1, or choose Free.' : price > 100000 ? 'Ticket price can be up to $1,000.'
+        : (kind === 'paid' && !(price >= 100)) ? 'Add a ticket price of at least $1, or choose Free.' : price > 100000 ? 'Ticket price can be up to $1,000.' : (kind === 'paid' && !evKind) ? 'Choose what kind of event this is.'
         : !(cap >= 1 && cap <= 2000) ? 'Add how many tickets are available (1 to 2,000).' : !place ? 'Add where it is.' : '';
       if (problem) { msg.innerHTML = '<p class="lkea-err">' + esc(problem) + '</p>'; return; }
       var row = { title: title, description: $('#lkea-desc', f).value.trim() || null, photo_url: photo || null, starts_at: starts, ends_at: ends,
-        place: place, price_cents: price, capacity: cap, max_per_buyer: max, guest_refund: refund, waitlist_enabled: !!$('[data-wait]', f).checked };
+        place: place, price_cents: price, capacity: cap, max_per_buyer: max, guest_refund: refund, waitlist_enabled: !!$('[data-wait]', f).checked,
+        event_kind: kind === 'paid' ? evKind : null };
       var btn = $('[data-save]', f); btn.disabled = true; btn.textContent = 'Saving';
       var oldCap = ev.capacity || 0;
       client().then(function (c) {
