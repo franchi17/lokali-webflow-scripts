@@ -1161,8 +1161,8 @@
     var ADD_ERR = {
       name_required: 'Enter the business name.',
       email_invalid: 'That email does not look right.',
-      email_taken: 'That email already has a Lokali login. Use a different one, or connect that storefront with the Connect button below.',
-      email_not_yours: 'Use a version of your own email with a + in it, like you+shop@yourdomain.com. A business with its own separate inbox signs up on its own, then joins with the Connect button below.', // SEC-105
+      email_taken: 'That email already has a Lokali login. Use a different one, or connect that storefront with the Connect button.',
+      email_not_yours: 'Use a version of your own email with a + in it, like you+shop@yourdomain.com. A business with its own separate inbox signs up on its own, then joins with the Connect button.', // SEC-105
       same_name: 'One of your storefronts already has that name.',
       group_full: 'One group can hold 10 storefronts. Disconnect one first.',
       already_sent: 'We sent that email a moment ago. Check the inbox (and spam) before sending another.',
