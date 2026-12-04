@@ -734,7 +734,8 @@
     '.lok-set-btn.danger{border-color:#F3C6C6;color:#B42318;}.lok-set-btn.danger:hover{background:#FDF1F1;}' +
     '.lok-set-btn[disabled]{opacity:.55;cursor:default;}' +
     '.lok-sf{font-family:' + FONT + ';margin:0 0 8px;scroll-margin-top:84px;}' +
-    '.lok-sf-head{font-size:12px;line-height:1.45;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6E6A85;margin:22px 0 6px;}' +
+    '.lok-sf-head{font-size:15px;line-height:1.45;font-weight:700;color:#1A1829;margin:22px 0 4px;}' +
+    '.lok-set-other .lok-set-sub + .lok-sf .lok-sf-head{margin-top:4px;}' +
     '.lok-sf-sub{font-size:13.5px;line-height:1.5;color:#6E6A85;margin:0 0 12px;}' +
     '.lok-sf-list{display:flex;flex-direction:column;gap:8px;margin:0 0 12px;}' +
     '.lok-sf-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 12px 10px 10px;border:1px solid #DEDAEE;border-radius:12px;background:#fff;}' +
@@ -975,7 +976,7 @@
     var A = window.LokaliSupabaseAPI, PL = A && A.personalLink;
     if (!sYou || !PL || !PL.mine || $('lok-pl')) return;
     var card = mk('div', 'lok-sf'); card.id = 'lok-pl';
-    card.appendChild(mk('div', 'lok-sf-head', 'Shop as yourself'));
+    card.appendChild(mk('div', 'lok-sf-head', 'Shopping as yourself'));
     var sub = mk('p', 'lok-sf-sub'); card.appendChild(sub);
     var body = mk('div'); card.appendChild(body);
     var msg = mk('p', 'lok-sf-msg'); msg.hidden = true; card.appendChild(msg);
@@ -1032,7 +1033,7 @@
       body.innerHTML = '';
       var d = state || { linked: false };
       if (d.linked && d.side === 'business') {
-        sub.textContent = 'Messages to vendors, reviews, saves and follows go out from your personal login, not this storefront’s email. Switch between the two from your menu.';
+        sub.textContent = 'Messages to vendors, reviews, saves and follows go out from your personal login, not this business’s email.';
         var row = mk('div', 'lok-sf-row');
         var nm = String(d.personal_first_name || first() || '').trim();
         row.appendChild(mk('div', 'lok-sf-av', (nm.charAt(0) || '•')));
@@ -1079,7 +1080,7 @@
         }
         return;
       }
-      sub.textContent = 'Keep your shopping on your personal email, apart from this storefront: messages to vendors, reviews, saves and follows. Then switch between the two from your menu, with no password.';
+      sub.textContent = 'Keep your own shopping, messages to vendors and reviews on your personal email, apart from this business. No password needed to switch.';
       if (d.pending && !formOpen) {
         var p = mk('div', 'lok-sf-ask');
         p.appendChild(mk('b', '', 'Check your personal inbox'));
@@ -1111,7 +1112,7 @@
     var A = window.LokaliSupabaseAPI, SF = A && A.storefronts;
     if (!sYou || !SF || !SF.linked || $('lok-sf')) return;
     var card = mk('div', 'lok-sf'); card.id = 'lok-sf';
-    card.appendChild(mk('div', 'lok-sf-head', 'Your storefronts'));
+    card.appendChild(mk('div', 'lok-sf-head', 'Another business you run'));
     var sub = mk('p', 'lok-sf-sub'); card.appendChild(sub);
     var ask = mk('div', 'lok-sf-ask'); ask.hidden = true; card.appendChild(ask);
     var list = mk('div', 'lok-sf-list'); card.appendChild(list);
@@ -1160,8 +1161,8 @@
     var ADD_ERR = {
       name_required: 'Enter the business name.',
       email_invalid: 'That email does not look right.',
-      email_taken: 'That email already has a Lokali login. Use a different one, or link that storefront with Link your storefronts.',
-      email_not_yours: 'Use a version of your own email with a + in it, like you+shop@yourdomain.com. A business with its own separate inbox signs up on its own, then joins through Link your storefronts.', // SEC-105
+      email_taken: 'That email already has a Lokali login. Use a different one, or connect that storefront with the Connect button.',
+      email_not_yours: 'Use a version of your own email with a + in it, like you+shop@yourdomain.com. A business with its own separate inbox signs up on its own, then joins with the Connect button.', // SEC-105
       same_name: 'One of your storefronts already has that name.',
       group_full: 'One group can hold 10 storefronts. Disconnect one first.',
       already_sent: 'We sent that email a moment ago. Check the inbox (and spam) before sending another.',
@@ -1177,9 +1178,9 @@
       list.innerHTML = ''; formWrap.innerHTML = '';
       var others = linked.filter(function (x) { return !x.current; });
       if (!linked.length) {
-        sub.textContent = 'Run more than one business? Add it here and a Switch to list appears in your menu, so you move between storefronts without signing out. No second email address needed. Each storefront keeps its own plan and settings.';
+        sub.textContent = 'It gets its own plan and settings. No second email needed.';
       } else {
-        sub.textContent = 'Linked storefronts share a Switch to list in your menu. Each keeps its own plan and settings. Disconnect any of them whenever you like.';
+        sub.textContent = 'Each keeps its own plan and settings. Disconnect any of them whenever you like.';
         linked.forEach(function (sf) {
           var row = mk('div', 'lok-sf-row' + (sf.current ? ' is-current' : ''));
           row.appendChild(avatar(sf));
@@ -1208,7 +1209,7 @@
       // storefronts (#215, one that already has its own login).
       var btns = mk('div', 'lok-sf-btns');
       var addBtn = mk('button', 'lok-set-btn' + (linked.length ? ' quiet' : ' pri'), 'Add another business'); addBtn.type = 'button';
-      var linkBtn = mk('button', 'lok-set-btn quiet', linked.length ? 'Link another storefront' : 'Link your storefronts'); linkBtn.type = 'button';
+      var linkBtn = mk('button', 'lok-set-btn quiet', linked.length ? 'Connect another one' : 'Connect one that has its own login'); linkBtn.type = 'button';
       addBtn.setAttribute('aria-expanded', open === 'add' ? 'true' : 'false');
       linkBtn.setAttribute('aria-expanded', open === 'link' ? 'true' : 'false');
       btns.appendChild(addBtn); btns.appendChild(linkBtn); formWrap.appendChild(btns);
@@ -1352,7 +1353,7 @@
       }
       var WHY = {
         used: [biz + ' is already created', 'It is in your Switch to list. Nothing else to do.'],
-        expired: ['This link has expired', 'Nothing was created. Add the business again from Your storefronts to get a new link.'],
+        expired: ['This link has expired', 'Nothing was created. Add the business again from Other accounts to get a new link.'],
         email_taken: ['That email is already in use', (d.email || 'That address') + ' became a Lokali login after this link was sent, so nothing was created. Add the business again with a different email.'],
         group_full: ['Too many linked storefronts', 'One group can hold 10 storefronts. Disconnect one, then add the business again.'],
         no_request: ['This link cannot be used', 'This link is not valid. Add the business again, or ask for a new link from the other storefront’s Settings.']
@@ -1460,97 +1461,6 @@
     handleIncoming();
   }
 
-  // ── Storefront look (F 2026-11-21; patch_gallery_page_setup.sql) ────────────
-  // A copy of the switch that lives on the Products page ("Your Gallery page").
-  // Featured: Classic or Gallery, saved through set_storefront_look() (the
-  // database checks ownership and the plan). Other plans: a locked card with a
-  // preview of their own page and the way to Featured. Before the patch the
-  // look read errors and nothing is shown.
-  function mountLookCard(section) {
-    if (!section || $('lok-look-card') || !_vendor || _vendor.id == null) return;
-    var ready = window.LokaliSupabaseReady;
-    if (!ready || !ready.then) return;
-    ready.then(function (c) {
-      return c.from('vendors').select('slug,storefront_look,plan_rank').eq('id', _vendor.id).maybeSingle()
-        .then(function (r) { return { c: c, r: r }; });
-    }).then(function (x) {
-      if (!x.r || x.r.error || !x.r.data || $('lok-look-card')) return;
-      drawLookCard(section, x.c, x.r.data);
-    }).catch(function () {});
-  }
-
-  function drawLookCard(section, c, d) {
-    var F = "'Plus Jakarta Sans',system-ui,sans-serif";
-    var featured = Number(d.plan_rank) === 2;
-    var look = d.storefront_look === 'gallery' ? 'gallery' : 'classic';
-    var slug = d.slug || '';
-    var card = mk('div'); card.id = 'lok-look-card';
-    card.style.cssText = 'margin:16px 0 6px;padding:16px;border:2px solid #E9DDFF;border-radius:16px;background:linear-gradient(#fff,#FBF8FF);font-family:' + F + ';box-sizing:border-box;';
-    function draw(pending) {
-      card.innerHTML = '';
-      var h = mk('div'); h.style.cssText = 'font-size:15.5px;font-weight:700;color:#1A1829;';
-      h.textContent = 'How your storefront looks';
-      card.appendChild(h);
-      var p = mk('p'); p.style.cssText = 'margin:4px 0 12px;font-size:13.5px;color:#6B6880;line-height:1.5;';
-      card.appendChild(p);
-      var preview = function (lk, label) {
-        if (!slug) return null;
-        var a = mk('a', null, label);
-        a.href = '/' + encodeURIComponent(slug) + '?look=' + (lk === 'gallery' ? 'portfolio' : 'classic');
-        a.target = '_blank'; a.rel = 'noopener';
-        a.style.cssText = 'display:inline-block;font-size:13.5px;font-weight:600;line-height:1.2;padding:9px 15px;border-radius:999px;border:1.5px solid #6002EE;background:#fff;color:#6002EE;text-decoration:none;';
-        return a;
-      };
-      var row = mk('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;';
-      if (!featured) {
-        p.textContent = 'The Gallery look, a big cover photo and a wall of your work, comes with the Featured plan. See how your page would look first.';
-        var pv0 = preview('gallery', 'Preview my page as a gallery'); if (pv0) row.appendChild(pv0);
-        var plans = mk('a', null, 'See Featured'); plans.href = window.LOKALI_PRICING_URL || '/pricing';
-        plans.style.cssText = 'display:inline-block;font-size:13.5px;font-weight:600;line-height:1.2;padding:10px 16px;border-radius:999px;background:#6002EE;color:#fff;text-decoration:none;';
-        row.appendChild(plans);
-        card.appendChild(row);
-        return;
-      }
-      p.textContent = 'Showing now: ' + (look === 'gallery' ? 'Gallery' : 'Classic') + '. Your listings, prices and reviews stay the same in both.';
-      var pick = pending || look;
-      var seg = mk('div'); seg.style.cssText = 'display:inline-flex;border:1px solid #E7E2F3;border-radius:999px;padding:3px;background:#F7F6FC;margin:0 0 12px;';
-      [['classic', 'Classic'], ['gallery', 'Gallery']].forEach(function (o) {
-        var b = mk('button', null, o[1]); b.type = 'button';
-        b.setAttribute('aria-pressed', pick === o[0] ? 'true' : 'false');
-        b.style.cssText = 'font-family:' + F + ';font-size:13.5px;font-weight:600;border:0;border-radius:999px;padding:8px 16px;cursor:pointer;' +
-          (pick === o[0] ? 'background:#fff;color:#6002EE;box-shadow:0 1px 4px rgba(74,31,184,.15);' : 'background:transparent;color:#6B6880;');
-        b.addEventListener('click', function () { draw(o[0] === look ? null : o[0]); });
-        seg.appendChild(b);
-      });
-      card.appendChild(seg);
-      var pv = preview(pick, 'Preview ' + (pick === 'gallery' ? 'Gallery' : 'Classic')); if (pv) row.appendChild(pv);
-      var use = mk('button', null, 'Use ' + (pick === 'gallery' ? 'Gallery' : 'Classic')); use.type = 'button';
-      use.disabled = !pending;
-      use.style.cssText = 'font-family:' + F + ';font-size:13.5px;font-weight:600;line-height:1.2;padding:10px 16px;border-radius:999px;border:1.5px solid #6002EE;background:#6002EE;color:#fff;cursor:pointer;' + (pending ? '' : 'opacity:.5;cursor:default;');
-      use.addEventListener('click', function () {
-        if (!pending) return;
-        use.disabled = true; use.textContent = 'Saving…';
-        c.rpc('set_storefront_look', { p_vendors_id: _vendor.id, p_look: pending }).then(function (r) {
-          if (r && r.error) throw new Error(r.error.message || 'save');
-          look = pending; draw(null); toast('success', 'Your storefront now shows the ' + (look === 'gallery' ? 'Gallery' : 'Classic') + ' look.');
-        }).catch(function (e) {
-          var m = String((e && e.message) || '');
-          toast('error', /LOKALI_LIMIT_REACHED:/.test(m) ? m.split('LOKALI_LIMIT_REACHED:')[1].trim() : 'That did not save. Please try again.');
-          draw(pending);
-        });
-      });
-      row.appendChild(use);
-      card.appendChild(row);
-      var more = mk('p'); more.style.cssText = 'margin:12px 0 0;font-size:12.5px;color:#6B6880;line-height:1.45;';
-      more.appendChild(document.createTextNode('Collections, their order and which ones shoppers see live on '));
-      var lk = mk('a', null, 'your Products page'); lk.href = '/vendor-dashboard/products#gallery'; lk.style.cssText = 'color:#6002EE;font-weight:600;';
-      more.appendChild(lk); more.appendChild(document.createTextNode('.'));
-      card.appendChild(more);
-    }
-    draw(null);
-    section.appendChild(card);
-  }
-
   function regroup() {
     if ($('lok-set-css')) return;
     var sYou = sectionOf('settings-email'), sPlan = sectionOf('settings-current-plan'),
@@ -1571,8 +1481,23 @@
     // script ran first.
     var spot = $('lokali-spotlight');
     if (spot) form.insertBefore(spot, (verify || sPlan).nextSibling);
+    // Other accounts (F 2026-12-04): the switch-to tools (#215/#217 another business,
+    // #253 shopping as yourself) left the You section so 'storefront' means only
+    // this business. Placed before Close; Verify and Spotlight stay with the plan.
+    var sOther = mk('section', sYou.className.replace(/\blok-set-sec\b/, '').trim() + ' lok-set-other');
+    // Same icon shape as the native headings (img.heading-icon.purple = the lavender tile).
+    var swapIcon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#6002EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>');
+    sOther.innerHTML = '<div class="form-heading-div"><img src="' + swapIcon + '" alt="" class="heading-icon purple"><div class="section-heading"></div></div>';
+    form.insertBefore(sOther, sClose);
+    sOther.appendChild(mk('div', 'lok-set-sub', 'Each one shows up in your menu, so you can switch without signing out.'));
+    mountStorefrontsCard(sOther); // #215
+    mountPersonalCard(sOther); // #253
+    var hasOther = !!($('lok-sf') || $('lok-pl'));
+    if (!hasOther) sOther.parentNode.removeChild(sOther);
     var secs = [[sYou, 'set-you', 'You'], [sStore, 'set-storefront', 'Your storefront'], [sMail, 'set-emails', 'Emails'],
-                [sPlan, 'set-plan', 'Plan and billing'], [sClose, 'set-close', 'Close your account']];
+                [sPlan, 'set-plan', 'Plan and billing']];
+    if (hasOther) secs.push([sOther, 'set-other', 'Other accounts']);
+    secs.push([sClose, 'set-close', 'Close your account']);
     var jump = mk('nav', 'lok-set-jump'); jump.setAttribute('aria-label', 'Settings sections');
     secs.forEach(function (x) {
       if (!x[0].id) x[0].id = x[1];
@@ -1587,7 +1512,7 @@
     // Header: the Save button only ever saved the name; the name bar replaces it.
     var saveBtn = $('settings-save-btn'); if (saveBtn) saveBtn.style.display = 'none';
     var sub = document.querySelector('.div-block-45 .subheader');
-    if (sub) sub.textContent = 'Your sign-in, your storefront, the emails we send and your plan.';
+    if (sub) sub.textContent = 'Your sign-in, your storefront, the emails we send, your plan and other accounts.';
 
     // You
     var acctType = $('settings-account-type'); if (acctType && acctType.parentNode) acctType.parentNode.style.display = 'none';
@@ -1605,8 +1530,6 @@
       // Sibling labels (FIRST NAME, EMAIL) are TYPED in capitals in Webflow, not CSS-uppercased.
       if (pwHead && !pwHead.children.length) pwHead.textContent = 'HOW YOU SIGN IN';
     }
-    mountStorefrontsCard(sYou); // #215
-    mountPersonalCard(sYou); // #253
     var bar = mk('div'); bar.id = 'lok-set-namebar';
     bar.appendChild(mk('span', '', 'You changed your name'));
     var acts = mk('span');
@@ -1641,19 +1564,24 @@
     // two live on Availability and are linked, not moved.
     var firstRow = $('toggle-visibility-public'); firstRow = firstRow ? firstRow.parentNode : null;
     if (firstRow && firstRow.parentNode === sStore) {
-      sStore.insertBefore(mk('div', 'lok-set-sub', 'Three ways to step back, from lightest to heaviest.'), firstRow);
-      [['Not taking new clients', 'Your storefront stays up and shoppers see you are full. On Availability.'],
-       ['Away', 'Shows shoppers the day you are back, then switches itself off. On Availability.']].forEach(function (l) {
+      sStore.insertBefore(mk('div', 'lok-set-sub', 'Need a break? From lightest to heaviest. Nothing is ever deleted.'), firstRow);
+      [['Not taking new clients', 'You stay listed and shoppers see you are full.'],
+       ['Away', 'Shows the day you are back, then turns itself off.']].forEach(function (l) {
         var a = mk('a', 'lok-set-link'); a.href = '/vendor-dashboard/availability';
         var d = mk('div'); d.appendChild(mk('b', '', l[0])); d.appendChild(mk('span', '', l[1]));
-        a.appendChild(d); a.appendChild(mk('i', '', 'Open'));
+        a.appendChild(d); a.appendChild(mk('i', '', 'On Availability'));
         sStore.insertBefore(a, firstRow);
       });
     }
-    retitle('toggle-visibility-public', 'Show my storefront on Lokali', 'Off hides you from The Market and search, and your link shows a not available message. Nothing is deleted.');
-    retitle('toggle-visibility-reviews', 'Show reviews on my storefront', 'Off keeps collecting reviews privately.');
-    var slug = $('lok-slug-section'); if (slug) sStore.appendChild(slug);
-    mountLookCard(sStore); // Gallery look (F 2026-11-21)
+    retitle('toggle-visibility-public', 'Show my storefront on Lokali', 'Off hides you from The Market and search, and your link shows a not available message.');
+    // F 2026-12-04: reviews always show (the switch is gone; nobody had it off, checked
+    // live: 0 of 2 vendor_preferences rows). The column and its save path stay.
+    var revRow = $('toggle-visibility-reviews'); revRow = revRow ? revRow.parentNode : null;
+    if (revRow) revRow.style.setProperty('display', 'none', 'important');
+    // F 2026-12-04: the web address is about you, so it lives under You.
+    var slug = $('lok-slug-section'); if (slug) sYou.appendChild(slug);
+    // The Classic/Gallery look card is gone (F 2026-12-04): every storefront shows the
+    // gallery layout since 2026-11-25 (lokali-storefront-look.js).
 
     // Emails: by who they are from, one pause switch at the end.
     retitle('toggle-notify-inquiry', 'A customer sends you a message', 'Includes the reminder when a message is still waiting for a reply.');
