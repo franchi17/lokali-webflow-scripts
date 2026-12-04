@@ -136,6 +136,16 @@
     }).catch(function () {});
   }
 
+  // "Bought through Lokali" reviews (F 2026-12-04): the one review request the
+  // shopper gets (lokali-api review-nudges, a few days after pickup, delivery or
+  // shipping; a week after payment if never marked done). Said plainly so the
+  // vendor knows it is coming and why it matters.
+  function reviewLine(o) {
+    if (o.fulfilment === 'event' || ['paid', 'fulfilled', 'partially_refunded'].indexOf(o.status) < 0) return '';
+    var first = String(o.shopper_name || '').trim().split(/\s+/)[0] || 'the shopper';
+    return '<div class="op-note" style="background:#EAFAF2;color:#1D6A45;">Lokali will ask ' + esc(first) + ' for a review a few days after they have their order. Reviews from orders show <b>Bought through Lokali</b> on your storefront.</div>';
+  }
+
   function card(o) {
     var c = el('div', 'op-card'); c.id = 'op-' + o.id;
     var refunded = o.refunded_cents > 0 ? '<div style="color:' + GRAY + ';font-weight:600;font-size:12px;line-height:1.45;">' + money(o.refunded_cents) + ' refunded</div>' : '';
@@ -156,6 +166,7 @@
       labelBlock(o) +
       (o.shopper_note ? '<div class="op-note">Their note: ' + esc(o.shopper_note) + '</div>' : '') +
       (o.vendor_note ? '<div class="op-note">Your note: ' + esc(o.vendor_note) + '</div>' : '') +
+      reviewLine(o) +
       (o.status === 'disputed' ? '<div class="op-note" style="background:' + PINK_L + ';color:' + PINK + ';">The shopper\'s bank opened a dispute. Answer it with your evidence in your Stripe dashboard (Payments, Open Stripe dashboard). The amount is held until it is decided.</div>' : '') +
       '<div class="op-acts" id="op-acts-' + o.id + '"></div><div id="op-form-' + o.id + '"></div>' +
       '<div class="op-hist">' + (o.events || []).map(function (e) { return esc(String(e.kind || '').replace('_', ' ')) + ' ' + when(e.at); }).join(' · ') + '</div>';

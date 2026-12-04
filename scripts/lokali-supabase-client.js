@@ -881,14 +881,23 @@
       // Explicit column list = exactly the anon column grant (mirrors Xano's
       // public |pick); a select('*') would fail under the column-scoped grants.
       listByVendor: function (vendorId) {
-        return withClient(function (c) {
-          return c.from('reviews')
-            // NOTE: is_early (gamification) is deliberately NOT selected here —
-            // it rides in via the review_author_badges RPC instead, so this
-            // core read keeps working even before/without the gamification SQL.
-            .select('id,author_name,is_recommended,is_verified_contact,is_invited,comment,vendor_reply,vendor_reply_at,services_id,products_id,created_at')
-            .eq('vendors_id', vendorId)
-            .order('created_at', { ascending: false });
+        // NOTE: is_early (gamification) is deliberately NOT selected here —
+        // it rides in via the review_author_badges RPC instead, so this
+        // core read keeps working even before/without the gamification SQL.
+        // is_buyer + is_founder (patch_bought_through_lokali.sql, 2026-12-04):
+        // if that SQL is not applied yet the read fails on the unknown column,
+        // so it falls back to the older column list instead of showing no reviews.
+        var BASE = 'id,author_name,is_recommended,is_verified_contact,is_invited,comment,vendor_reply,vendor_reply_at,services_id,products_id,created_at';
+        function read(cols) {
+          return withClient(function (c) {
+            return c.from('reviews').select(cols)
+              .eq('vendors_id', vendorId)
+              .order('created_at', { ascending: false });
+          });
+        }
+        return read(BASE + ',is_buyer,is_founder').then(function (res) {
+          if (res && res.error) return read(BASE);
+          return res;
         });
       },
       // Post a review — goes through the /review route (verifies the Supabase JWT, runs the

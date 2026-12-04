@@ -286,7 +286,7 @@
   var TOGGLE_LIST = [
     { key: 'new',      id: 'browse-toggle-new',      label: 'New this week',         color: '#1D6A45', url: ASSET + '6a1af53c6b8fa6046c223ce9_bullhorn-solid.png' },
     { key: 'founding', id: 'browse-toggle-founding', label: 'Founding vendors only', color: '#C9A22A', url: ASSET + '69f4dbb3533f0ee2046ab0fb_crown-solid.png' },
-    { key: 'verified', id: 'browse-toggle-verified', label: 'Verified only',         color: '#0000E4', glyph: '✓' },
+    { key: 'verified', id: 'browse-toggle-verified', label: 'ID checked only',       color: '#0000E4', glyph: '✓' },
     // #263 (F 2026-11-24): registered charities, marked by Lokali by hand. The row
     // stays hidden until at least one live storefront is a nonprofit (an empty
     // filter would read as a broken one).
@@ -2591,7 +2591,7 @@
     // #263 (F 2026-11-24): Nonprofit is checked by Lokali by hand, so it takes the
     // one identity slot ahead of Verified. Text only, soft green (brand guide).
     if (vIsNonprofit(v)) nameRow.appendChild(nameChip('chip-nonprofit', 'Nonprofit', null, null, 'A registered charity. Lokali checked their paperwork.'));
-    else if (vIsVerified(v))  nameRow.appendChild(nameChip('chip-verified', '✓ Verified', null, null, 'Verified'));
+    else if (vIsVerified(v))  nameRow.appendChild(nameChip('chip-verified', '✓ ID checked', null, null, 'The owner\u2019s ID was checked by Lokali.'));
     else if (vIsNew(v))  nameRow.appendChild(nameChip('chip-new', 'New', ICON_BULLHORN, '#11744A', 'New this week'));
     // Away mode (2026-09-17): a quiet dated chip, no greying, no ranking change.
     if (vAwayLabel(v))   nameRow.appendChild(nameChip('chip-away', 'Back ' + vAwayLabel(v), null, '#B8471B', 'Away until ' + vAwayLabel(v)));
@@ -2724,7 +2724,7 @@
     });
     if (showNewOnly && !occOwnsNew) addChip(strip, 'New this week', function () { setToggle('new', false); });
     if (showFoundingOnly) addChip(strip, 'Founding vendors', function () { setToggle('founding', false); });
-    if (showVerifiedOnly) addChip(strip, 'Verified',         function () { setToggle('verified', false); });
+    if (showVerifiedOnly) addChip(strip, 'ID checked',       function () { setToggle('verified', false); });  // renamed from Verified (badge tidy-up, F 2026-12-04)
     if (showNonprofitOnly) addChip(strip, 'Nonprofits',      function () { setToggle('nonprofit', false); });
   }
   function addChip(strip, label, onRemove) {

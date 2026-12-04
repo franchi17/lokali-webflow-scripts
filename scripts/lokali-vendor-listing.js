@@ -287,6 +287,16 @@
     // Badges: out of the name row (where >1 badge wraps messily around the
     // name) onto their own single row directly under it.
     var vb = document.getElementById('vl-badge-verified');
+    // Badge tidy-up (F 2026-12-04): "Verified" -> "ID checked", so the word
+    // "verified" no longer means three different things on one page. The
+    // pill's text lives in the Webflow page; swap only its text nodes.
+    if (vb) {
+      var tw = document.createTreeWalker(vb, NodeFilter.SHOW_TEXT, null), tn, swapped = false;
+      while ((tn = tw.nextNode())) {
+        if (/Verified/.test(tn.nodeValue)) { tn.nodeValue = tn.nodeValue.replace(/Verified/, 'ID checked'); swapped = true; }
+      }
+      if (swapped) vb.setAttribute('title', 'The owner\u2019s ID was checked by Lokali.');
+    }
     var nameRow = document.querySelector('.vl-name-row');
     if (nameRow && (fb || vb)) {
       var brow = ce('div', 'vl-badge-row');
@@ -1313,7 +1323,7 @@
     // three times on one screen). The pill explains itself on tap instead.
     if (v.is_founding_member) mountFoundingInfo(v);
     if (v.is_verified || v.identity_status === 'verified') {
-      opAddHighlight({ key: 'verified', svg: OP_CHECK_SVG, t: 'Identity verified', s: 'Identity confirmed by Lokali' });
+      opAddHighlight({ key: 'verified', svg: OP_CHECK_SVG, t: 'ID checked', s: 'The owner\u2019s ID was checked by Lokali' });
     }
     // "New this week" — same bullhorn + green + 7-day window as The Market's
     // card badge / sidebar toggle (lokali-browse.js NEW_WINDOW_MS).
@@ -3614,7 +3624,7 @@
         row.appendChild(sk); row.appendChild(sv); stats.appendChild(row);
       }
       stat('On Lokali since', v.created_at ? String(new Date(v.created_at).getFullYear()) : '');
-      if (v.is_verified || v.identity_status === 'verified') stat('Identity', 'Verified');
+      if (v.is_verified || v.identity_status === 'verified') stat('Identity', 'ID checked');
       // Based in = the vendor's first service area (labels already resolved)
       var basedIn = '';
       if (Array.isArray(v.locations_id) && v.locations_id.length && labels && labels.locations) {
@@ -4074,6 +4084,7 @@
       '.vl-rev-name{font:600 14px/1.2 ' + FONT + ';color:#1A1829;}',
       '.vl-rev-verified{display:inline-flex;align-items:center;gap:4px;font:600 10.5px/1 ' + FONT + ';color:#2BB673;margin-top:3px;}',
       '.vl-rev-verified.vl-rev-contacted{color:#8E8BA6;font-weight:500;}',
+      '.vl-rev-verified.vl-rev-buyer{color:#1F8A55;font-weight:600;}',
       '.vl-rev-report{display:inline-block;margin-top:10px;font:500 11px/1 ' + FONT + ';color:#8E8BA6;background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;}',
       '.vl-rev-report:hover{color:#C0392B;}',
       '.vl-rev-report-box{margin-top:10px;padding:10px 12px;background:#FBF7FF;border:.5px solid #E4DCF7;border-radius:8px;}',
@@ -4139,7 +4150,7 @@
       // the permanent gold EARLY REVIEW marker, and the NEW TO LOKALI pill
       // that reframes a sparse review section as an early-days story.
       '.vl-rev-name-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}',
-      '.vl-rev-badge{font:700 9.5px/1 ' + FONT + ';padding:2px 8px;border-radius:100px;background:#F3EBFF;color:#6002EE;white-space:nowrap;}',
+      '.vl-rev-badge{font:700 9.5px/1 ' + FONT + ';padding:2px 8px;border-radius:100px;background:#F3EBFF;color:#45415A;white-space:nowrap;}',
       // Per-badge colors — /vendor-resources/badges-guide is the visual source
       // of truth: Scout green, Regular rose, First Review peach, Explorer violet.
       '.vl-rev-badge.vl-b-green{background:#E7F3EC;color:#3E7C5E;}',
@@ -4164,6 +4175,9 @@
   // the Scout badge glyph on /account.
   var EARLY_ICO = '<svg width="9" height="9" viewBox="0 0 640 640" fill="currentColor" aria-hidden="true"><path d="M528 320C528 205.1 434.9 112 320 112C205.1 112 112 205.1 112 320C112 434.9 205.1 528 320 528C434.9 528 528 434.9 528 320zM64 320C64 178.6 178.6 64 320 64C461.4 64 576 178.6 576 320C576 461.4 461.4 576 320 576C178.6 576 64 461.4 64 320zM370.7 389.1L226.4 444.6C207 452.1 187.9 433 195.4 413.6L250.9 269.3C254.2 260.8 260.8 254.2 269.3 250.9L413.6 195.4C433 187.9 452.1 207 444.6 226.4L389.1 370.7C385.8 379.2 379.2 385.8 370.7 389.1zM352 320C352 302.3 337.7 288 320 288C302.3 288 288 302.3 288 320C288 337.7 302.3 352 320 352C337.7 352 352 337.7 352 320z"/></svg>';
 
+  // Shopping bag with a tick: the "Bought through Lokali" line (2026-12-04).
+  var BAG_ICO = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/><polyline points="9.5 13.5 11.5 15.5 15 12"/></svg>';
+
   function reviewCard(r) {
     var card = ce('div', 'vl-rev');
     if (r.id != null) card.setAttribute('data-rev-id', String(r.id));
@@ -4174,45 +4188,38 @@
     var nameRow = ce('div', 'vl-rev-name-row');
     var nm = ce('div', 'vl-rev-name'); nm.textContent = r.author_name || 'A neighbor';
     nameRow.appendChild(nm);
-    // Reviewer badge pill (status-only, from review_author_badges): a Scout's
-    // early review says Scout; otherwise review-volume tier. Explorer rides
-    // along as a second pill. The gold EARLY REVIEW marker is permanent —
-    // it pairs with the NEW TO LOKALI pill to make sparse reviews a story.
+    // Reviewer pill (status-only, from review_author_badges). Badge tidy-up
+    // (F 2026-12-04 "Yes, as shown", team review docs/design/badges-review-2026-12):
+    // ONE pill at most, all in one soft lavender: Scout on its early review,
+    // else Neighborhood Regular. First Review and Explorer live on the
+    // shopper's own Badges tab; the orange EARLY REVIEW pill is gone (Scout
+    // already says it, and orange is not a screen color).
     var gb = (r.id != null && REV_BADGES[r.id]) || { badges: [], early: false };
     var bl = gb.badges || [];
     var tier = (gb.early && bl.indexOf('scout') >= 0) ? 'Neighborhood Scout'
-             : (bl.indexOf('regular') >= 0) ? 'Neighborhood Regular'
-             : (bl.indexOf('first') >= 0) ? 'First Review' : null;
+             : (bl.indexOf('regular') >= 0) ? 'Neighborhood Regular' : null;
     if (tier) {
-      var tierCls = tier === 'Neighborhood Scout' ? ' vl-b-green'
-                  : tier === 'Neighborhood Regular' ? ' vl-b-rose' : ' vl-b-peach';
-      var tp = ce('div', 'vl-rev-badge' + tierCls); tp.textContent = tier; nameRow.appendChild(tp);
-    }
-    if (bl.indexOf('explorer') >= 0) {
-      var xp = ce('div', 'vl-rev-badge'); xp.textContent = 'Neighborhood Explorer'; nameRow.appendChild(xp);
-    }
-    if (gb.early === true) {
-      var ep = ce('div', 'vl-rev-early');
-      ep.innerHTML = EARLY_ICO;
-      ep.appendChild(document.createTextNode(' EARLY REVIEW'));
-      nameRow.appendChild(ep);
+      var tp = ce('div', 'vl-rev-badge'); tp.textContent = tier; nameRow.appendChild(tp);
     }
     who.appendChild(nameRow);
-    // Two trust tiers: inquiry-sourced reviews (Lokali provably delivered the
-    // message) get the green "Verified contact" check; click-sourced ones
-    // (call/sms/whatsapp/email intent) get a neutral "Contacted through Lokali".
-    var isVerified = r.is_verified_contact === true;
-    var ver = ce('div', 'vl-rev-verified' + (isVerified ? '' : ' vl-rev-contacted'));
-    if (isVerified) {
-      ver.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-      ver.appendChild(document.createTextNode(' Verified contact'));
+    // ONE "how they know this vendor" line, strongest first (F 2026-12-04):
+    // founder (FTC 16 CFR 465 label on F's own reviews) > Bought through Lokali
+    // (paid, unrefunded order: patch_bought_through_lokali.sql) > Messaged
+    // through Lokali (inquiry) > Invited by the vendor (review link) > Reached
+    // out through Lokali (call/text/email tap). Only "Bought" is green.
+    var ver = ce('div', 'vl-rev-verified vl-rev-contacted');
+    if (r.is_founder === true) {
+      ver.textContent = 'Written by Lokali\u2019s founder';
+    } else if (r.is_buyer === true) {
+      ver.className = 'vl-rev-verified vl-rev-buyer';
+      ver.innerHTML = BAG_ICO;
+      ver.appendChild(document.createTextNode(' Bought through Lokali'));
+    } else if (r.is_verified_contact === true) {
+      ver.textContent = 'Messaged through Lokali';
     } else if (r.is_invited === true) {
-      // Review link (patch_review_invite.sql): admitted by the vendor's own
-      // link, not by a contact Lokali can see. Said plainly so shoppers can
-      // weigh it (F 2026-09-19).
       ver.textContent = 'Invited by the vendor';
     } else {
-      ver.textContent = 'Contacted through Lokali';
+      ver.textContent = 'Reached out through Lokali';
     }
     who.appendChild(ver);
     head.appendChild(who);
@@ -4605,7 +4612,11 @@
     if (!SB || !SB.reviews || typeof SB.reviews.create !== 'function') return;
     var name = vendorName || 'This vendor';
     var card = ce('div', 'vl-inv');
-    var title = ce('p', 'vl-inv-title'); title.textContent = name + ' invited you to leave a review';
+    // Arrived from the "How was your order?" email (lokali-api review-nudges,
+    // 2026-12-04): same review link, plus from=order for the wording.
+    var FROM_ORDER = false;
+    try { FROM_ORDER = new URLSearchParams(window.location.search).get('from') === 'order'; } catch (eFo) {}
+    var title = ce('p', 'vl-inv-title'); title.textContent = FROM_ORDER ? 'How was your order from ' + name + '?' : name + ' invited you to leave a review';
     var sub = ce('p', 'vl-inv-sub'); sub.textContent = 'It takes about a minute. Your review posts with your first name and last initial.';
     var open = ce('button', 'vl-inv-btn'); open.type = 'button'; open.textContent = 'Write a review';
     card.appendChild(title); card.appendChild(sub); card.appendChild(open);
@@ -4628,7 +4639,7 @@
       var ta = ce('textarea', 'vl-inv-ta'); ta.id = 'vl-inv-comment'; ta.maxLength = 1880;
       ta.setAttribute('aria-label', 'Your review'); ta.placeholder = 'How was your experience? (optional)';
       var foot = ce('div', 'vl-inv-foot');
-      var note = ce('span', 'vl-inv-note'); note.textContent = 'Shown as "Invited by the vendor".';
+      var note = ce('span', 'vl-inv-note'); note.textContent = FROM_ORDER ? 'Sign in with the email you paid with and it shows as "Bought through Lokali".' : 'Shown as "Invited by the vendor".';
       var post = ce('button', 'vl-inv-btn'); post.type = 'button'; post.textContent = 'Post review';
       var msg = ce('p', 'vl-inv-msg'); msg.setAttribute('role', 'status'); msg.style.display = 'none';
       foot.appendChild(note); foot.appendChild(post);
