@@ -16,6 +16,9 @@
  * Signed-in state = the LOKALI_ACCT_CACHE that lokali-auth.js writes (same
  * source lokali-auth-nav.js paints from). No API calls.
  *
+ *   4. The bag button (selling 2026-12): loads lokali-bag.js on any page when
+ *      this browser's bag has pieces in it.
+ *
  * Depends on (all optional, degrade to a plain link): window.LokaliAuth
  * (openSignUp), window.gtag.
  */
@@ -25,6 +28,7 @@
   window.__lokHeartNav = true;
 
   var CACHE_KEY = 'LOKALI_ACCT_CACHE';
+  var SELF_SRC = (document.currentScript && document.currentScript.src) || '';
   var FOLLOWING_URL = '/account#following';
   var SIGNUP_INTENT_KEY = 'lokali_signup_intent';
   var FONT = "'Plus Jakarta Sans',-apple-system,'Segoe UI',sans-serif";
@@ -217,8 +221,24 @@
     setTimeout(function () { refitThen(100); }, 1800); // after auth-nav swaps Login for the wider account chip
   }
 
+  // The bag follows the shopper (selling 2026-12): once a bag has pieces in it,
+  // its button shows on every page, not only the item page that filled it.
+  // lokali-bag.js is a sibling file of THIS script (same pinned version) and
+  // guards itself against loading twice (lokali-vendor-detail.js loads it too).
+  function loadBagIfFull() {
+    if (window.LokaliBag || !SELF_SRC) return;
+    if (/^\/vendor-dashboard|^\/admin/.test(location.pathname)) return;
+    var n = 0;
+    try { var b = JSON.parse(localStorage.getItem('lokali_bag_v1') || 'null'); (b && b.items || []).forEach(function (i) { n += Number(i.quantity) || 0; }); } catch (e) {}
+    if (!n || document.getElementById('lk-bag-js')) return;
+    var sc = document.createElement('script'); sc.id = 'lk-bag-js'; sc.async = true;
+    sc.src = SELF_SRC.replace(/lokali-heart-nav(\.min)?\.js.*$/, 'lokali-bag.js');
+    document.head.appendChild(sc);
+  }
+
   function init() {
     injectCSS();
+    loadBagIfFull();
     // mountNavItem() retired 2026-10-11 (F: 'this menu is too cramped'): 'For customers' lives
     // in the Features panel on desktop (lokali-resources-nav.js) and as its own row on phones.
     // mountHomeLine() retired 2026-10-11 (F: 'I don't want this line on the home page').

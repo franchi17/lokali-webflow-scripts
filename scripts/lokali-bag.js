@@ -1,7 +1,8 @@
 /**
  * Lokali — the bag (selling 2026-12). One storefront per bag, paid in one go.
  *
- * Loaded by lokali-vendor-detail.js (same pinned version, sibling file). Exposes
+ * Loaded by lokali-vendor-detail.js (item pages) and lokali-heart-nav.js (every
+ * page, once the bag has pieces in it); same pinned version, sibling file. Exposes
  * window.LokaliBag = { add(entry), open(), count() }.
  *
  * The bag lives in this browser only (localStorage 'lokali_bag_v1'). Nothing in
