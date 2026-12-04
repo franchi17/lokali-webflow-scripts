@@ -108,6 +108,29 @@ const LokaliProductsPage = (() => {
   // meaningful when the vendor takes payment on Lokali; the public page offers
   // shipping at checkout only when BOTH shipping_offered and a price are set.
   // Dollars in the box, cents in the column (products.shipping_cents).
+  // Selling 2026-12 (F: release): the shipping price box and the Choices section
+  // are for storefronts that take card payments on Lokali (server: CHECKOUT_OPEN_TO;
+  // checkout/connect status says open). Everyone else's listing form is unchanged.
+  // Both are built hidden and only shown, read and saved once this says yes.
+  var _cardsOk = false, _cardsP = null, _cardsShow = null;
+  function cardsOpen() {
+    if (_cardsOk) return Promise.resolve(true);
+    if (_cardsP) return _cardsP;
+    var base = ((window.LOKALI_BILLING_BASE ? String(window.LOKALI_BILLING_BASE) : 'https://lokali-api.vercel.app/api/lokali')).replace(/\/$/, '');
+    var tp = (window.LokaliAuth && typeof window.LokaliAuth.token === 'function') ? Promise.resolve().then(function () { return window.LokaliAuth.token(); }).catch(function () { return null; }) : Promise.resolve(null);
+    _cardsP = tp.then(function (jwt) {
+      if (!jwt) { _cardsP = null; return false; }
+      return fetch(base + '/checkout/connect', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + jwt }, body: JSON.stringify({ action: 'status' }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (d) {
+          _cardsOk = !!(d && d.open === true);
+          if (_cardsOk) { try { if (_cardsShow) _cardsShow(); } catch (e) {} try { if (choicesHost()) paintChoices(); } catch (e) {} try { document.querySelectorAll('[data-field="lok-stock-tap"]').forEach(function (b) { if (b._lokRepaint) b._lokRepaint(); }); } catch (e) {} }
+          return _cardsOk;
+        });
+    }).catch(function () { _cardsP = null; return false; });
+    return _cardsP;
+  }
+
   (function ensureShippingPriceRow() {
     if (!window.LokaliSupabaseAPI?.capabilities?.onsiteCheckout) return;
     var node = document.getElementById('product-shipping');
@@ -125,13 +148,15 @@ const LokaliProductsPage = (() => {
       '<input id="lok-product-ship-price" type="number" inputmode="decimal" min="0" max="500" step="0.01" placeholder="0.00" style="width:120px;box-sizing:border-box;padding:9px 11px;border:1px solid #E6E4F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1A1829;background:#fff;" /></div>' +
       '<div style="font-size:12px;color:#6E6A85;margin-top:5px;line-height:1.5;">Charged once per order when a shopper picks shipping at checkout. Leave blank and shipping stays an Inquire conversation.</div>';
     row.insertAdjacentElement('afterend', host);
-    var sync = function () { host.style.display = input.checked ? '' : 'none'; };
+    var sync = function () { host.style.display = (input.checked && _cardsOk) ? '' : 'none'; };
     input.addEventListener('change', sync);
+    _cardsShow = sync;
     sync();
+    cardsOpen();
   })();
   const shipPriceInput = () => document.getElementById('lok-product-ship-price');
   const readShipCents = () => {
-    const inp = shipPriceInput(); if (!inp) return undefined;
+    const inp = shipPriceInput(); if (!inp || !_cardsOk) return undefined;
     const v = String(inp.value || '').trim(); if (v === '') return null;
     const n = Math.round(parseFloat(v) * 100); return (isFinite(n) && n >= 0 && n <= 50000) ? n : undefined;
   };
@@ -1467,6 +1492,7 @@ const LokaliProductsPage = (() => {
     let host = document.getElementById('lok-product-choices');
     if (host) return host;
     if (!window.LokaliSupabaseAPI?.capabilities?.productChoices) return null;
+    if (!_cardsOk) { cardsOpen(); return null; }
     const stockEl = el.fieldStock();
     const anchorEl = stockEl ? (stockEl.closest('.form-field, .field-group, .w-form-group, div') || stockEl) : null;
     if (!anchorEl) return null;
@@ -1685,11 +1711,12 @@ const LokaliProductsPage = (() => {
       ['click', 'mousedown', 'dragstart', 'pointerdown'].forEach((ev) => box.addEventListener(ev, (e) => e.stopPropagation()));
     }
     box.setAttribute('data-pid', String(product.id));
+    box._lokRepaint = () => paintStockBox(box, product);
     paintStockBox(box, product);
   };
 
   const paintStockBox = (box, p) => {
-    const rows = stockLine(p);
+    const rows = _cardsOk ? stockLine(p) : null; // card-payment storefronts only (cardsOpen)
     if (!rows) { box.innerHTML = ''; box.style.display = 'none'; return; }
     box.style.display = 'flex';
     const btn = 'min-height:40px;padding:0 12px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;';
