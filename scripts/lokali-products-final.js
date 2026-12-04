@@ -862,6 +862,7 @@ const LokaliProductsPage = (() => {
 
       const stock = product.stock_quantity;
       set('product-stock', stock != null ? String(stock) : '\u2014', 'product-stock');
+      mountStockTap(card, product); // Selling 2026-12: Sold 1 / Made 1 more
 
       const pill = find('product-status', 'status-pill', 'product-status');
       if (pill) {
@@ -1189,6 +1190,8 @@ const LokaliProductsPage = (() => {
     syncLeadInput(_legacyTurnaroundDays);
     renderLeadPresets();
     lcMountPreview();
+    choicesHost();                 // Selling 2026-12
+    paintChoices();
   };
 
   const openForm = (productId = null) => {
@@ -1196,6 +1199,7 @@ const LokaliProductsPage = (() => {
     imageRemoved = false;
     clearError();
     mountLiveShip(productId); // #262
+    loadChoicePhotos(productId); // Selling 2026-12: photo per color
 
     const isEditing = !!productId;
     const titleEl   = el.formTitle();
@@ -1250,6 +1254,7 @@ const LokaliProductsPage = (() => {
     _galMedium = product.medium || null;
     _galDimensions = product.dimensions || null;
     _legacyTurnaroundDays = product.turnaround_days != null ? product.turnaround_days : null;
+    _choices = product.choices && Array.isArray(product.choices.groups) ? JSON.parse(JSON.stringify(product.choices)) : null; // Selling 2026-12
     if (el.fieldName())        el.fieldName().value        = product.product_name || '';
     if (el.fieldDescription()) el.fieldDescription().value = product.product_description || '';
     if (el.fieldCategory())    el.fieldCategory().value    = product.category_id || '';
@@ -1306,6 +1311,7 @@ const LokaliProductsPage = (() => {
     _subcatDefaulted = !!_selectedSubcat;
     _leadTime = null;       // #78
     _galArtistId = null; _galMedium = null; _galDimensions = null; _galSel = []; syncGalleryFields(); // GALLERY
+    _choices = null; _choicePhotos = []; paintChoices(); // Selling 2026-12
     _legacyTurnaroundDays = null;
     syncLeadInput(null);
 
@@ -1441,6 +1447,272 @@ const LokaliProductsPage = (() => {
     if (fill) fill.addEventListener('click', fillFromBuyLink);
     _buyUiMounted = true;
     return host;
+  };
+
+  // ---------------------------------------------------------------------------
+  // Selling 2026-12: CHOICES shoppers pick before paying (color, pendant style),
+  // with stock per color and a photo per color. Saved in products.choices
+  // (patch_selling_2026_12.sql shape check: up to 2 choices x 12 options; stock
+  // only on the first; add_cents 0..100000; photo https). When the first choice
+  // carries counts, the database adds them up into the piece's stock.
+  // Self-mounting right under the Stock field; only sent on save once mounted.
+  // ---------------------------------------------------------------------------
+  let _choices = null;            // { groups: [{ name, options: [{ label, add_cents, stock, image }] }] } | null
+  let _choicesUiMounted = false;
+  let _choicePhotos = [];         // this listing's photo urls, for "this color's photo"
+  const CH_PRESETS = ['Color', 'Size', 'Pendant style', 'Clasp', 'Length'];
+  const chEsc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const choicesHost = () => {
+    let host = document.getElementById('lok-product-choices');
+    if (host) return host;
+    if (!window.LokaliSupabaseAPI?.capabilities?.productChoices) return null;
+    const stockEl = el.fieldStock();
+    const anchorEl = stockEl ? (stockEl.closest('.form-field, .field-group, .w-form-group, div') || stockEl) : null;
+    if (!anchorEl) return null;
+    host = document.createElement('div');
+    host.id = 'lok-product-choices';
+    host.style.cssText = 'margin-top:14px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;color:#1A1829;';
+    anchorEl.insertAdjacentElement('afterend', host);
+    _choicesUiMounted = true;
+    paintChoices();
+    return host;
+  };
+
+  const chStockTracked = () => !!(_choices && _choices.groups[0] && _choices.groups[0].options.some((o) => o.stock != null && o.stock !== ''));
+
+  const paintChoices = () => {
+    const host = document.getElementById('lok-product-choices');
+    if (!host) return;
+    const g = (_choices && _choices.groups) || [];
+    const inp = 'box-sizing:border-box;padding:10px 12px;border:1px solid #E6E4F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1A1829;background:#fff;min-height:44px;';
+    const pill = 'min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #D9CFFB;background:#fff;color:#6002EE;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;';
+    let h = '<div style="font-size:13px;line-height:1.45;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#4A4761;margin-bottom:4px;">Choices <span style="font-weight:500;text-transform:none;color:#6E6A85;">· optional</span></div>' +
+      '<div style="font-size:12px;color:#6E6A85;line-height:1.5;margin-bottom:8px;">Does a shopper pick something before paying, like a color or a pendant style? Add it here. Put how many you have next to each color and Lokali counts them down as they sell.</div>';
+    if (!g.length) {
+      h += '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + CH_PRESETS.slice(0, 3).map((n) => '<button type="button" data-ch-start="' + chEsc(n) + '" style="' + pill + '">+ ' + chEsc(n) + '</button>').join('') +
+        '<button type="button" data-ch-start="" style="' + pill + '">+ Something else</button></div>';
+      host.innerHTML = h; wireChoices(); return;
+    }
+    g.forEach((grp, gi) => {
+      h += '<div style="background:#F7F5FA;border-radius:14px;padding:12px;margin:8px 0;">' +
+        '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;"><input data-ch-gname="' + gi + '" maxlength="30" value="' + chEsc(grp.name) + '" placeholder="' + (gi ? 'Clasp' : 'Color') + '" aria-label="What the shopper picks" style="' + inp + 'flex:1;font-weight:600;">' +
+        '<button type="button" data-ch-delg="' + gi + '" style="background:none;border:0;color:#6E6A85;font-family:inherit;font-size:13px;text-decoration:underline;cursor:pointer;">Remove</button></div>';
+      grp.options.forEach((o, oi) => {
+        h += '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;">' +
+          '<input data-ch-lab="' + gi + '.' + oi + '" maxlength="40" value="' + chEsc(o.label) + '" placeholder="' + (gi ? 'Gold' : 'Pink') + '" aria-label="Option name" style="' + inp + 'flex:1 1 120px;min-width:0;">' +
+          '<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#6E6A85;">+$<input data-ch-add="' + gi + '.' + oi + '" inputmode="decimal" value="' + (o.add_cents ? (o.add_cents / 100).toFixed(2).replace(/\.00$/, '') : '') + '" placeholder="0" aria-label="Extra price" style="' + inp + 'width:64px;"></label>' +
+          (gi === 0 ? '<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#6E6A85;">How many<input data-ch-stock="' + oi + '" inputmode="numeric" value="' + (o.stock != null ? o.stock : '') + '" placeholder="-" aria-label="How many you have" style="' + inp + 'width:60px;"></label>' : '') +
+          '<button type="button" data-ch-delo="' + gi + '.' + oi + '" aria-label="Remove this option" style="background:#fff;border:1px solid #E6E4F0;border-radius:999px;width:36px;height:36px;color:#6E6A85;cursor:pointer;">&times;</button></div>';
+        if (gi === 0 && _choicePhotos.length) {
+          h += '<div style="display:flex;gap:6px;align-items:center;margin:0 0 6px;flex-wrap:wrap;"><span style="font-size:12px;color:#6E6A85;">Its photo:</span>' +
+            _choicePhotos.map((u) => '<button type="button" data-ch-img="' + oi + '" data-url="' + chEsc(u) + '" aria-label="Use this photo" style="padding:0;border:2px solid ' + (o.image === u ? '#6002EE' : 'transparent') + ';border-radius:10px;background:none;cursor:pointer;"><img src="' + chEsc(u) + '" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:8px;display:block;"></button>').join('') + '</div>';
+        }
+      });
+      if (grp.options.length < 12) h += '<button type="button" data-ch-addo="' + gi + '" style="' + pill + 'margin-top:4px;">+ Add ' + (gi ? 'an option' : 'a ' + chEsc((grp.name || 'color').toLowerCase())) + '</button>';
+      h += '</div>';
+    });
+    if (g.length < 2) h += '<button type="button" data-ch-start="" data-ch-second="1" style="' + pill + '">+ A second choice (like clasp)</button>';
+    if (chStockTracked()) h += '<div style="font-size:12px;color:#4A4761;margin-top:8px;">Your stock is the colors added up. It goes down by itself when someone buys, and you can tap Sold 1 on the list when you sell in person.</div>';
+    host.innerHTML = h;
+    wireChoices();
+    const st = el.fieldStock();
+    if (st) { st.readOnly = chStockTracked(); st.style.background = chStockTracked() ? '#F7F5FA' : ''; if (chStockTracked()) st.value = String(chStockSum()); }
+  };
+
+  const chStockSum = () => (_choices?.groups[0]?.options || []).reduce((s, o) => s + (Number(o.stock) || 0), 0);
+  const chAt = (path) => { const [a, b] = String(path).split('.').map(Number); return _choices.groups[a].options[b]; };
+
+  const wireChoices = () => {
+    const host = document.getElementById('lok-product-choices');
+    if (!host) return;
+    const q = (s) => host.querySelectorAll(s);
+    q('[data-ch-start]').forEach((b) => b.addEventListener('click', () => {
+      _choices = _choices || { groups: [] };
+      const name = b.getAttribute('data-ch-start') || '';
+      _choices.groups.push({ name: name || (b.hasAttribute('data-ch-second') ? 'Clasp' : ''), options: [{ label: '', add_cents: 0 }, { label: '', add_cents: 0 }] });
+      paintChoices();
+      const f = host.querySelector('[data-ch-lab="' + (_choices.groups.length - 1) + '.0"]'); if (f) f.focus();
+    }));
+    q('[data-ch-gname]').forEach((i) => i.addEventListener('input', () => { _choices.groups[Number(i.getAttribute('data-ch-gname'))].name = i.value; }));
+    q('[data-ch-lab]').forEach((i) => i.addEventListener('input', () => { chAt(i.getAttribute('data-ch-lab')).label = i.value; }));
+    q('[data-ch-add]').forEach((i) => i.addEventListener('input', () => {
+      const v = parseFloat(String(i.value).replace(/[^0-9.]/g, ''));
+      chAt(i.getAttribute('data-ch-add')).add_cents = isNaN(v) ? 0 : Math.round(v * 100);
+    }));
+    q('[data-ch-stock]').forEach((i) => i.addEventListener('input', () => {
+      const o = _choices.groups[0].options[Number(i.getAttribute('data-ch-stock'))];
+      const v = String(i.value).replace(/\D/g, '');
+      o.stock = v === '' ? null : Math.min(99999, parseInt(v, 10));
+      const st = el.fieldStock();
+      if (st) { st.readOnly = chStockTracked(); st.style.background = chStockTracked() ? '#F7F5FA' : ''; if (chStockTracked()) st.value = String(chStockSum()); }
+    }));
+    q('[data-ch-img]').forEach((b) => b.addEventListener('click', () => {
+      const o = _choices.groups[0].options[Number(b.getAttribute('data-ch-img'))];
+      const u = b.getAttribute('data-url');
+      o.image = o.image === u ? null : u;
+      paintChoices();
+    }));
+    q('[data-ch-addo]').forEach((b) => b.addEventListener('click', () => {
+      const gi = Number(b.getAttribute('data-ch-addo'));
+      _choices.groups[gi].options.push({ label: '', add_cents: 0 });
+      paintChoices();
+      const f = host.querySelector('[data-ch-lab="' + gi + '.' + (_choices.groups[gi].options.length - 1) + '"]'); if (f) f.focus();
+    }));
+    q('[data-ch-delo]').forEach((b) => b.addEventListener('click', () => {
+      const [gi, oi] = b.getAttribute('data-ch-delo').split('.').map(Number);
+      _choices.groups[gi].options.splice(oi, 1);
+      if (!_choices.groups[gi].options.length) _choices.groups.splice(gi, 1);
+      if (!_choices.groups.length) _choices = null;
+      paintChoices();
+    }));
+    q('[data-ch-delg]').forEach((b) => b.addEventListener('click', () => {
+      _choices.groups.splice(Number(b.getAttribute('data-ch-delg')), 1);
+      if (!_choices.groups.length) _choices = null;
+      paintChoices();
+    }));
+  };
+
+  // What is saved: empty rows dropped, names trimmed. null = no choices.
+  const cleanChoices = () => {
+    if (!_choices) return null;
+    const groups = _choices.groups.map((g, gi) => ({
+      name: String(g.name || '').trim().slice(0, 30),
+      options: g.options.filter((o) => String(o.label || '').trim()).map((o) => {
+        const out = { label: String(o.label).trim().slice(0, 40), add_cents: Math.max(0, Math.min(100000, Math.round(Number(o.add_cents) || 0))) };
+        if (gi === 0 && o.stock != null && o.stock !== '') out.stock = Math.max(0, Math.min(99999, parseInt(o.stock, 10) || 0));
+        if (gi === 0 && o.image && /^https:\/\//.test(o.image)) out.image = o.image;
+        return out;
+      }),
+    })).filter((g) => g.options.length);
+    return groups.length ? { groups } : null;
+  };
+
+  const validateChoices = () => {
+    if (!_choicesUiMounted || !_choices) return null;
+    for (const g of _choices.groups) {
+      const filled = g.options.filter((o) => String(o.label || '').trim());
+      if (filled.length && !String(g.name || '').trim()) return 'Give each choice a name, like Color.';
+      const seen = {};
+      for (const o of filled) {
+        const k = String(o.label).trim().toLowerCase();
+        if (seen[k]) return 'Two options are both called "' + String(o.label).trim() + '". Give each a different name.';
+        seen[k] = 1;
+      }
+    }
+    const c = cleanChoices();
+    if (c && c.groups.length === 2 && c.groups[0].name.toLowerCase() === c.groups[1].name.toLowerCase()) return 'The two choices need different names.';
+    return null;
+  };
+
+  const loadChoicePhotos = (productId) => {
+    _choicePhotos = [];
+    const c = window.LokaliSupabase;
+    if (!productId || !c || typeof c.from !== 'function') { paintChoices(); return; }
+    c.from('product_photos').select('image_url').eq('products_id', productId).eq('is_active', true).order('sort_order', { ascending: true }).limit(15)
+      .then((r) => { _choicePhotos = ((r && !r.error && r.data) || []).map((x) => x.image_url).filter((u) => /^https:\/\//.test(u || '')); paintChoices(); })
+      .catch(() => paintChoices());
+  };
+
+  // ---------------------------------------------------------------------------
+  // Selling 2026-12: SOLD 1 IN PERSON / MADE 1 MORE on each card of the list.
+  // One tap = one call to vendor_adjust_stock with its own id, so a tap that is
+  // retried (bad signal at a market) counts once. Taps made offline wait in this
+  // phone (localStorage) and are sent when the signal comes back; the number on
+  // the card changes at once either way.
+  // ---------------------------------------------------------------------------
+  const STOCK_Q = 'lokali_stock_queue_v1';
+  const uuid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+  const stockQueue = () => { try { return JSON.parse(localStorage.getItem(STOCK_Q) || '[]'); } catch (e) { return []; } };
+  const stockQueueSet = (q) => { try { localStorage.setItem(STOCK_Q, JSON.stringify(q.slice(-200))); } catch (e) {} };
+  let _stockFlushing = false;
+  const flushStock = async () => {
+    if (_stockFlushing) return;
+    const c = window.LokaliSupabase;
+    if (!c || typeof c.rpc !== 'function') return;
+    _stockFlushing = true;
+    try {
+      let q = stockQueue();
+      while (q.length) {
+        const t = q[0];
+        let r;
+        try { r = await c.rpc('vendor_adjust_stock', { p_products_id: t.products_id, p_label: t.label || null, p_delta: t.delta, p_client_id: t.id, p_reason: t.reason }); }
+        catch (e) { break; }                      // offline: keep it for later
+        if (r && r.error && /fetch|network|Failed/i.test(String(r.error.message || ''))) break;
+        q = stockQueue().filter((x) => x.id !== t.id);
+        stockQueueSet(q);
+        const d = r && !r.error && r.data;
+        const p = products.find((x) => x.id === t.products_id);
+        if (d && d.ok && p) { p.stock_quantity = d.stock; p.choices = d.choices; }
+      }
+    } finally { _stockFlushing = false; }
+    paintStockBadges();
+  };
+  window.addEventListener('online', flushStock);
+
+  const pendingFor = (pid, label) => stockQueue().filter((t) => t.products_id === pid && (label == null || String(t.label || '') === String(label))).reduce((s, t) => s + t.delta, 0);
+
+  const tapStock = (product, label, delta) => {
+    const q = stockQueue();
+    q.push({ id: uuid(), products_id: product.id, label: label || null, delta, reason: delta < 0 ? 'in_person' : 'made_more', at: Date.now() });
+    stockQueueSet(q);
+    paintStockBadges();
+    flushStock();
+  };
+
+  const stockLine = (p) => {
+    const g0 = p.choices && p.choices.groups && p.choices.groups[0];
+    const tracked = g0 && g0.options.some((o) => typeof o.stock === 'number');
+    if (tracked) {
+      return g0.options.filter((o) => typeof o.stock === 'number').map((o) => {
+        const n = Math.max(0, o.stock + pendingFor(p.id, o.label));
+        return { label: o.label, n };
+      });
+    }
+    if (p.stock_quantity == null) return null;
+    return [{ label: null, n: Math.max(0, p.stock_quantity + pendingFor(p.id, null)) }];
+  };
+
+  const mountStockTap = (card, product) => {
+    let box = card.querySelector('[data-field="lok-stock-tap"]');
+    if (!box) {
+      box = document.createElement('div');
+      box.setAttribute('data-field', 'lok-stock-tap');
+      box.style.cssText = 'font-family:"Plus Jakarta Sans",system-ui,sans-serif;margin-top:10px;display:flex;flex-direction:column;gap:6px;';
+      const actions = card.querySelector('.card-actions');
+      if (actions && actions.parentNode) actions.parentNode.insertBefore(box, actions); else card.appendChild(box);
+      ['click', 'mousedown', 'dragstart', 'pointerdown'].forEach((ev) => box.addEventListener(ev, (e) => e.stopPropagation()));
+    }
+    box.setAttribute('data-pid', String(product.id));
+    paintStockBox(box, product);
+  };
+
+  const paintStockBox = (box, p) => {
+    const rows = stockLine(p);
+    if (!rows) { box.innerHTML = ''; box.style.display = 'none'; return; }
+    box.style.display = 'flex';
+    const btn = 'min-height:40px;padding:0 12px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;';
+    const waiting = stockQueue().some((t) => t.products_id === p.id);
+    box.innerHTML = rows.map((r, i) =>
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<span style="font-size:14px;color:#1A1829;min-width:84px;"><b>' + r.n + '</b> ' + (r.label ? chEsc(r.label) : 'in stock') + '</span>' +
+        '<button type="button" data-st="-1" data-i="' + i + '"' + (r.n < 1 ? ' disabled' : '') + ' style="' + btn + 'border:0;background:#6002EE;color:#fff;' + (r.n < 1 ? 'opacity:.45;cursor:default;' : '') + '">Sold 1</button>' +
+        '<button type="button" data-st="1" data-i="' + i + '" style="' + btn + 'border:1px solid #D9CFFB;background:#fff;color:#6002EE;">Made 1 more</button>' +
+      '</div>').join('') +
+      (waiting ? '<div style="font-size:12px;color:#6E6A85;">Saved on this phone. It updates your page when the signal is back.</div>' : '');
+    box.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const r = rows[Number(b.getAttribute('data-i'))];
+      tapStock(p, r.label, Number(b.getAttribute('data-st')));
+    }));
+  };
+
+  const paintStockBadges = () => {
+    document.querySelectorAll('[data-field="lok-stock-tap"]').forEach((box) => {
+      const p = products.find((x) => String(x.id) === box.getAttribute('data-pid'));
+      if (p) paintStockBox(box, p);
+    });
   };
 
   // #173c "Fill from link": read the store page's preview tags (OG / JSON-LD
@@ -2117,6 +2389,8 @@ const LokaliProductsPage = (() => {
     // GALLERY PAGE SETUP: with the 2026-11-21 patch the database keeps artist_id
     // (the main collection) in step with product_collections, so it is not sent.
     if (_galFieldsMounted) { if (!_galV2) payload.artist_id = _galArtistId; payload.medium = _galMedium; payload.dimensions = _galDimensions; }
+    // Selling 2026-12: choices only once the editor is on screen (same rule as above).
+    if (_choicesUiMounted) payload.choices = cleanChoices();
 
     return payload;
   };
@@ -2132,6 +2406,8 @@ const LokaliProductsPage = (() => {
       return 'Your video link must be a YouTube or Vimeo URL (or leave it blank).';
     if (readBuyUrl() && !isValidBuyUrl(readBuyUrl()))
       return 'Your buy link must be a full https:// address with no spaces (or leave it blank).';
+    const chErr = validateChoices(); // Selling 2026-12
+    if (chErr) return chErr;
     return null;
   };
 
