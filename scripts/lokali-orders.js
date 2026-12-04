@@ -90,7 +90,7 @@
     if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1);
     return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : String(p || '');
   }
-  function fulfilLabel(o) { return o.fulfilment === 'event' ? 'Tickets' : o.fulfilment === 'pickup' ? 'Pickup' : o.fulfilment === 'delivery' ? 'Local delivery' : 'Shipping'; }
+  function fulfilLabel(o) { return o.fulfilment === 'deposit' ? 'Deposit' : o.fulfilment === 'event' ? 'Tickets' : o.fulfilment === 'pickup' ? 'Pickup' : o.fulfilment === 'delivery' ? 'Local delivery' : 'Shipping'; }
   function statusLabel(o) {
     return { paid: 'Paid, waiting on you', fulfilled: 'Done', refunded: 'Refunded', partially_refunded: 'Partly refunded', disputed: 'Disputed', canceled: 'Canceled' }[o.status] || o.status;
   }
@@ -98,7 +98,7 @@
   // within N days" (Payments page). Uses today's setting.
   var _promise = { pickup: null, ship: null };
   function duePill(o) {
-    if (o.fulfilment === 'event' || (o.status !== 'paid' && o.status !== 'partially_refunded')) return '';
+    if (o.fulfilment === 'event' || o.fulfilment === 'deposit' || (o.status !== 'paid' && o.status !== 'partially_refunded')) return '';
     var n = Number(o.fulfilment === 'shipping' ? _promise.ship : _promise.pickup);
     var start = new Date(o.paid_at || o.created_at);
     if (!(n >= 1) || isNaN(start)) return '';
@@ -153,6 +153,7 @@
       '<div class="op-who"><b>' + esc(o.shopper_name || 'Shopper') + '</b>' + (o.fulfilment === 'event' && o.guest_name ? ' · on the guest list as ' + esc(o.guest_name) : '') + (contact.length ? ' · ' + contact.join(' · ') : '') +
         (o.fulfilment === 'shipping' && o.shipping_address ? '<br>' + addr(o.shipping_address) : '') + '</div>' +
       packList(o) +
+      depositBlock(o) +
       labelBlock(o) +
       (o.shopper_note ? '<div class="op-note">Their note: ' + esc(o.shopper_note) + '</div>' : '') +
       (o.vendor_note ? '<div class="op-note">Your note: ' + esc(o.vendor_note) + '</div>' : '') +
@@ -174,7 +175,7 @@
       var g = el('a', 'op-btn primary', 'Open the guest list'); g.href = '/vendor-dashboard/events';
       acts.appendChild(g);
     } else if (o.status === 'paid' || o.status === 'partially_refunded') {
-      var f = el('button', 'op-btn primary', o.fulfilment === 'shipping' ? 'Mark shipped' : o.fulfilment === 'delivery' ? 'Mark delivered' : 'Mark picked up');
+      var f = el('button', 'op-btn primary', o.fulfilment === 'deposit' ? 'Mark finished' : o.fulfilment === 'shipping' ? 'Mark shipped' : o.fulfilment === 'delivery' ? 'Mark delivered' : 'Mark picked up');
       f.addEventListener('click', function () { openFulfil(o, c); });
       acts.appendChild(f);
     }
@@ -184,6 +185,17 @@
       acts.appendChild(r);
     }
     return c;
+  }
+
+  // #231 deposits: what was agreed, what the vendor collects directly, the date.
+  function depositBlock(o) {
+    var r = o.deposit;
+    if (o.fulfilment !== 'deposit' || !r) return '';
+    var later = (Number(r.agreed_cents) || 0) - (Number(r.amount_cents) || 0);
+    var d = r.service_date ? new Date(r.service_date + 'T12:00:00') : null;
+    return '<div style="margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#E0F5EB;color:#17634A;font-size:13px;line-height:1.5;">' +
+      '<b>' + esc(r.covers || '') + '</b>' + (d && !isNaN(d) ? ' · ' + d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '') +
+      '<br>Agreed price ' + money(r.agreed_cents) + (later > 0 ? ' · <b>' + money(later) + ' to collect yourself</b>' : ' · paid in full') + '</div>';
   }
 
   // #262 live shipping: the label Lokali bought for this order (Print label +
@@ -208,7 +220,7 @@
     var host = c.querySelector('#op-form-' + o.id); if (!host) return;
     if (host.firstChild) { host.innerHTML = ''; return; }
     host.innerHTML = '<div class="op-form"><label for="op-fn-' + o.id + '">Note for the shopper (optional)</label>' +
-      '<textarea id="op-fn-' + o.id + '" maxlength="500" placeholder="' + (o.fulfilment === 'shipping' ? 'Tracking number or carrier' : o.fulfilment === 'delivery' ? 'When it will arrive' : 'When and where to pick up') + '"></textarea>' +
+      '<textarea id="op-fn-' + o.id + '" maxlength="500" placeholder="' + (o.fulfilment === 'deposit' ? 'A thank-you note (we also ask them for a review)' : o.fulfilment === 'shipping' ? 'Tracking number or carrier' : o.fulfilment === 'delivery' ? 'When it will arrive' : 'When and where to pick up') + '"></textarea>' +
       '<div class="op-acts"><button type="button" class="op-btn primary" id="op-fgo-' + o.id + '">Confirm and email them</button><button type="button" class="op-btn" id="op-fx-' + o.id + '">Cancel</button></div><div class="op-err" id="op-ferr-' + o.id + '"></div></div>';
     host.querySelector('#op-fx-' + o.id).addEventListener('click', function () { host.innerHTML = ''; });
     var go = host.querySelector('#op-fgo-' + o.id);
@@ -302,11 +314,20 @@
     c.rpc('my_orders', { p_limit: 300 }).then(function (r) {
       if (r.error) { if (attempt < 8 && /JWT|401|403/i.test(String(r.error.message || ''))) { setTimeout(function () { load(mount, attempt + 1); }, 500); return; } showError(mount, "We couldn't load your orders."); return; }
       var rows = Array.isArray(r.data) ? r.data : [];
+      // #231 a deposit page the shopper opened but never paid leaves a canceled order: not a sale, hide it.
+      rows = rows.filter(function (o) { return !(o.fulfilment === 'deposit' && o.status === 'canceled' && !o.paid_at); });
+      var depIds = rows.filter(function (o) { return o.payment_requests_id; }).map(function (o) { return o.payment_requests_id; });
+      var depP = depIds.length
+        ? c.from('payment_requests').select('id, covers, service_date, agreed_cents, amount_cents').in('id', depIds).then(function (dr) {
+            var m = {}; ((dr && dr.data) || []).forEach(function (x) { m[x.id] = x; });
+            rows.forEach(function (o) { if (o.payment_requests_id && m[o.payment_requests_id]) o.deposit = m[o.payment_requests_id]; });
+          }, function () {})
+        : Promise.resolve();
       // #262 labels live in a server-only table: ask lokali-api, attach by order.
       var labelsP = rows.some(function (o) { return o.fulfilment === 'shipping'; })
         ? post('/shipping/labels', { action: 'list' }).then(function (lr) { var m = {}; ((lr.ok && lr.data.labels) || []).forEach(function (l) { m[l.orders_id] = l; }); rows.forEach(function (o) { if (m[o.id]) o.label = m[o.id]; }); }).catch(function () {})
         : Promise.resolve();
-      Promise.all([loadPromise(c, rows), labelsP, loadItems(c, rows)]).then(function () { render(mount, rows); });
+      Promise.all([loadPromise(c, rows), labelsP, loadItems(c, rows), depP]).then(function () { render(mount, rows); });
     }).catch(function () { showError(mount, "We couldn't load your orders."); });
   }
 

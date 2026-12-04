@@ -102,7 +102,7 @@
         '<section class="lok-pp-card lok-pp-lead" aria-labelledby="lok-pp-card-t">' +
           '<span class="lok-pp-chip">Tax handled</span>' +
           '<h2 class="lok-pp-title" id="lok-pp-card-t">Card payments on Lokali</h2>' +
-          '<p class="lok-pp-text">Shoppers fill a bag and pay by card right on your Lokali pages. The money goes to your bank. For products; services keep Inquire and Book now.</p>' +
+          '<p class="lok-pp-text">Shoppers fill a bag and pay by card right on your Lokali pages. The money goes to your bank. For services, ask for a deposit from a lead (below).</p>' +
           '<ul class="lok-pp-ticks">' +
             '<li>Lokali adds the Texas sales tax at checkout and sends it to the state</li>' +
             '<li>Shoppers get a receipt and can see their order in their account</li>' +
@@ -120,7 +120,63 @@
           '<div class="lok-pp-row"><button type="button" class="lok-pp-btn" id="lok-pp-save">Save links</button><span class="lok-pp-ok" id="lok-pp-ok" role="status">Saved</span></div>' +
           '<p class="lok-pp-fine">Enter just your username and we build the link. These buttons show on your storefront for shoppers.</p>' +
         '</section>' +
+        '<section class="lok-pp-card" aria-labelledby="lok-pp-dep-t">' +
+          '<h2 class="lok-pp-title" id="lok-pp-dep-t">Deposits for services</h2>' +
+          '<p class="lok-pp-text">Agreed a price with someone on your Leads page? Press Ask for payment on their lead and Lokali sends them a link to pay a deposit by card. The rest they pay you directly.</p>' +
+          '<p class="lok-pp-text">For now this works for services Texas does not tax, like lessons, beauty, coaching, wellness and legal work.</p>' +
+          '<div id="lok-pp-rule"><div class="lok-pp-quiet">Checking your cancellation rule</div></div>' +
+        '</section>' +
       '</div>';
+  }
+
+  // #231 the deposit cancellation rule (asked first inside Ask for payment, changed here).
+  var BASE = ((window.LOKALI_BILLING_BASE ? String(window.LOKALI_BILLING_BASE) : 'https://lokali-api.vercel.app/api/lokali')).replace(/\/$/, '');
+  function ruleWords(r) {
+    if (!r) return 'Not set yet. You\u2019ll pick it the first time you ask for a deposit, or here.';
+    if (r.kind === 'none') return 'Not refundable if the customer cancels.';
+    if (r.kind === 'full') return 'Full refund if they cancel ' + r.days + ' or more days before.';
+    return 'Half back if they cancel ' + r.days + ' or more days before.';
+  }
+  function paintRule(host, vid, rule) {
+    var k = rule ? rule.kind : 'full', d = rule && rule.days ? rule.days : 7;
+    function opt(v, t) { return '<label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;color:' + INK + ';margin:6px 0;"><input type="radio" name="lok-pp-rk" value="' + v + '"' + (k === v ? ' checked' : '') + ' style="margin-top:3px;accent-color:' + VIOLET + ';"> <span>' + t + '</span></label>'; }
+    var days = '<input type="number" id="lok-pp-rd" min="1" max="90" value="' + d + '" style="width:64px;height:34px;border:1px solid ' + LINE + ';border-radius:8px;padding:0 8px;margin:0 4px;font:400 14px \'Plus Jakarta Sans\',sans-serif;">';
+    host.innerHTML = '<div class="lok-pp-quiet"><b style="color:' + INK + ';">Your rule now:</b> ' + esc(ruleWords(rule)) + '</div>' +
+      '<div style="margin:12px 0 0;">' + opt('full', 'Full refund if they cancel ' + days + ' or more days before') + opt('half', 'Half back if they cancel that many days before') + opt('none', 'Not refundable if they cancel') + '</div>' +
+      '<p class="lok-pp-fine">If you cancel the job, the customer always gets the whole deposit back. A change applies to new payment links; links already sent keep the rule they showed.</p>' +
+      '<div class="lok-pp-err" id="lok-pp-rerr" role="alert"></div>' +
+      '<div class="lok-pp-row"><button type="button" class="lok-pp-btn" id="lok-pp-rsave">Save rule</button><span class="lok-pp-ok" id="lok-pp-rok" role="status">Saved</span></div>';
+    var btn = $('lok-pp-rsave');
+    btn.addEventListener('click', function () {
+      var r = host.querySelector('input[name=lok-pp-rk]:checked'), kind = r ? r.value : 'full', days = Math.round(Number($('lok-pp-rd').value));
+      var err = $('lok-pp-rerr'); err.style.display = 'none';
+      if (kind !== 'none' && !(days >= 1 && days <= 90)) { err.textContent = 'Pick a number of days between 1 and 90.'; err.style.display = 'block'; return; }
+      var A = window.LokaliAuth; if (!A || typeof A.token !== 'function') { err.textContent = 'Sign in again, then save.'; err.style.display = 'block'; return; }
+      btn.disabled = true; btn.textContent = 'Saving';
+      Promise.resolve().then(function () { return A.token(); }).then(function (jwt) {
+        return fetch(BASE + '/deposit/rule', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + jwt }, body: JSON.stringify({ vendors_id: vid, kind: kind, days: kind === 'none' ? null : days }) });
+      }).then(function (res) { return res.json().catch(function () { return {}; }).then(function (dd) { return { ok: res.ok, d: dd }; }); }).then(function (x) {
+        btn.disabled = false; btn.textContent = 'Save rule';
+        if (!x.ok || !x.d.rule) { err.textContent = 'That didn\u2019t save. Try again in a moment.'; err.style.display = 'block'; return; }
+        paintRule(host, vid, x.d.rule);
+        var ok = $('lok-pp-rok'); if (ok) { ok.style.display = 'inline'; setTimeout(function () { ok.style.display = 'none'; }, 2500); }
+      }, function () { btn.disabled = false; btn.textContent = 'Save rule'; err.textContent = 'That didn\u2019t save. Try again in a moment.'; err.style.display = 'block'; });
+    });
+  }
+  function loadRule() {
+    var host = $('lok-pp-rule'), c = window.LokaliSupabase, tries = 0;
+    if (!host) return;
+    (function go() {
+      c = window.LokaliSupabase;
+      if (!c || typeof c.rpc !== 'function') { if (tries++ < 60) setTimeout(go, 250); return; }
+      c.rpc('current_vendor_id').then(function (r) {
+        var vid = r && r.data; if (vid == null) { host.innerHTML = ''; return; }
+        c.from('vendor_deposit_rules').select('kind, days').eq('vendors_id', vid).maybeSingle().then(function (x) {
+          if (x && x.error) { host.innerHTML = ''; return; }   // before the database part exists: say nothing
+          paintRule(host, vid, (x && x.data) || null);
+        }, function () { host.innerHTML = ''; });
+      }, function () { host.innerHTML = ''; });
+    })();
   }
 
   var vendorId = null, dirty = false;
@@ -190,6 +246,7 @@
     try { document.documentElement.classList.add('lok-dash-main-ready'); } catch (e) {}
     FIELDS.forEach(function (f) { var el = $(f.id); if (el) el.addEventListener('input', function () { dirty = true; }); });
     var btn = $('lok-pp-save'); if (btn) btn.addEventListener('click', function () { save(btn); });
+    loadRule();
     window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
     var tries = 0;
     (function load() {

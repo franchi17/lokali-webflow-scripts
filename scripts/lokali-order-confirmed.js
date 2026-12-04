@@ -73,8 +73,27 @@
     fillFollow(o);
   }
 
+  // #231 a deposit: "You're booked", the date, and what is still paid to the vendor directly.
+  function renderDeposit(mount, o) {
+    var d = o.deposit, name = o.vendor && o.vendor.name || 'the vendor';
+    var vendorHref = o.vendor && o.vendor.slug ? '/' + encodeURIComponent(o.vendor.slug) : '/the-market';
+    var day = new Date(d.service_date + 'T12:00:00');
+    var dayText = isNaN(day) ? d.service_date : day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    var follow = (o.vendor && o.vendor.id != null) ? '<div class="oc-follow" id="oc-follow"></div>' : '';
+    mount.innerHTML = '<div class="oc-card"><div class="oc-ok">Deposit paid</div><h1>You\'re booked' + (o.shopper_first_name ? ', ' + esc(o.shopper_first_name) : '') + '</h1>' +
+      '<p><strong>' + esc(name) + '</strong> has your deposit for ' + esc(d.covers) + ' on ' + esc(dayText) + '. A receipt is on its way to ' + esc(o.shopper_email_masked || 'your email') + '.</p>' +
+      '<div class="oc-row"><span>Total agreed</span><span>' + money(d.agreed_cents) + '</span></div>' +
+      '<div class="oc-row t"><span>Deposit paid</span><span>' + money(o.total_cents) + '</span></div>' +
+      (d.later_cents > 0 ? '<p style="margin-top:10px;">' + money(d.later_cents) + ' is still to pay ' + esc(name) + ' directly.</p>' : '') +
+      follow +
+      '<a class="oc-btn ghost" href="' + esc(vendorHref) + '" style="margin-left:0;">Back to ' + esc(name) + '</a>' +
+      '<small>Order ' + esc(o.id) + '. Questions: reply to your receipt email and it reaches ' + esc(name) + ' directly.</small></div>';
+    fillFollow(o);
+  }
+
   function render(mount, o) {
     if (o.event && o.event.starts_at) { renderTicket(mount, o); return; }
+    if (o.fulfilment === 'deposit' && o.deposit) { renderDeposit(mount, o); return; }
     var vendorHref = o.vendor && o.vendor.slug ? '/' + encodeURIComponent(o.vendor.slug) : '/the-market'; // SEC-146
     var how = o.fulfilment === 'pickup' ? 'will be in touch about when and where to pick it up'
       : o.fulfilment === 'delivery' ? 'will be in touch to arrange local delivery' : 'will ship it to the address you gave';
