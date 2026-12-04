@@ -117,6 +117,25 @@
   }
   function addr(a) { if (!a) return ''; return [a.name, a.line1, a.line2, [a.city, a.state].filter(Boolean).join(', '), a.postal_code].filter(function (p) { return p && String(p).trim(); }).map(esc).join('<br>'); }
 
+  // Selling 2026-12: a bag order lists every piece with the choices to pack.
+  function packList(o) {
+    if (!o.items || !o.items.length) return '';
+    return '<div class="op-note"><b>To pack (' + esc(o.item_count || o.items.length) + ' piece' + (Number(o.item_count) === 1 ? '' : 's') + ', one package):</b><br>' +
+      o.items.map(function (it) {
+        var picks = (it.picks || []).map(function (p) { return p && p.label; }).filter(Boolean).join(', ');
+        return esc(it.product_name) + (picks ? ' (' + esc(picks) + ')' : '') + ' x ' + esc(it.quantity);
+      }).join('<br>') + '</div>';
+  }
+  function loadItems(c, rows) {
+    var ids = rows.filter(function (o) { return o.item_count; }).map(function (o) { return o.id; });
+    if (!ids.length || typeof c.from !== 'function') return Promise.resolve();
+    return c.from('order_items').select('orders_id, product_name, picks, quantity').in('orders_id', ids).order('id').then(function (r) {
+      var m = {};
+      ((r && !r.error && r.data) || []).forEach(function (it) { (m[it.orders_id] = m[it.orders_id] || []).push(it); });
+      rows.forEach(function (o) { if (m[o.id]) o.items = m[o.id]; });
+    }).catch(function () {});
+  }
+
   function card(o) {
     var c = el('div', 'op-card'); c.id = 'op-' + o.id;
     var refunded = o.refunded_cents > 0 ? '<div style="color:' + GRAY + ';font-weight:600;font-size:12px;line-height:1.45;">' + money(o.refunded_cents) + ' refunded</div>' : '';
@@ -133,6 +152,7 @@
       '</div>' +
       '<div class="op-who"><b>' + esc(o.shopper_name || 'Shopper') + '</b>' + (o.fulfilment === 'event' && o.guest_name ? ' · on the guest list as ' + esc(o.guest_name) : '') + (contact.length ? ' · ' + contact.join(' · ') : '') +
         (o.fulfilment === 'shipping' && o.shipping_address ? '<br>' + addr(o.shipping_address) : '') + '</div>' +
+      packList(o) +
       labelBlock(o) +
       (o.shopper_note ? '<div class="op-note">Their note: ' + esc(o.shopper_note) + '</div>' : '') +
       (o.vendor_note ? '<div class="op-note">Your note: ' + esc(o.vendor_note) + '</div>' : '') +
@@ -286,7 +306,7 @@
       var labelsP = rows.some(function (o) { return o.fulfilment === 'shipping'; })
         ? post('/shipping/labels', { action: 'list' }).then(function (lr) { var m = {}; ((lr.ok && lr.data.labels) || []).forEach(function (l) { m[l.orders_id] = l; }); rows.forEach(function (o) { if (m[o.id]) o.label = m[o.id]; }); }).catch(function () {})
         : Promise.resolve();
-      Promise.all([loadPromise(c, rows), labelsP]).then(function () { render(mount, rows); });
+      Promise.all([loadPromise(c, rows), labelsP, loadItems(c, rows)]).then(function () { render(mount, rows); });
     }).catch(function () { showError(mount, "We couldn't load your orders."); });
   }
 

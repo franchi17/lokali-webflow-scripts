@@ -1181,6 +1181,7 @@
             '#vd-lok-zipbox button{font-family:inherit;font-size:14px;font-weight:600;border:1px solid #6002EE;color:#6002EE;background:#fff;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;}' +
             '#vd-lok-zipbox .lb-rate{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid #DEDAEE;border-radius:12px;margin:6px 0;cursor:pointer;font-size:14px;}#vd-lok-zipbox .lb-rate.on{border-color:#6002EE;background:#F3EBFF;}' +
             '#vd-lok-zipbox .lb-rate input{margin:0;accent-color:#6002EE;flex:0 0 auto;width:16px;height:16px;}#vd-lok-zipbox .lb-rate small{display:block;color:#6E6A85;font-size:12px;}#vd-lok-zipbox .lb-rate b{margin-left:auto;font-weight:700;}#vd-lok-zipbox .lb-zipmsg{font-size:12px;color:#6E6A85;margin-top:6px;}' +
+            '#vd-lok-sheet .lb-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px;}#vd-lok-sheet .lb-chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #DEDAEE;background:#fff;font-family:inherit;font-size:14px;font-weight:600;color:#1A1829;cursor:pointer;}#vd-lok-sheet .lb-chip small{color:#6E6A85;font-weight:600;}#vd-lok-sheet .lb-chip.on{border-color:#6002EE;background:#F3EBFF;color:#6002EE;}#vd-lok-sheet .lb-chip[disabled]{opacity:.45;text-decoration:line-through;cursor:default;}#vd-lok-sheet .lb-chip:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(80,150,255,.35);}' +
             '#vd-lok-sheet .lb-x{background:none;border:0;font-family:inherit;font-size:13px;color:#6E6A85;cursor:pointer;padding:6px 0;}' +
             '#vd-lok-sheet.vd-lok-float{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:61;max-height:70vh;overflow:auto;margin:0;}';
           document.head.appendChild(st);
@@ -1211,114 +1212,124 @@
           mb.addEventListener('click', function () { btn.click(); });
           bar.insertBefore(mb, bar.firstChild);
         }
+        // Selling 2026-12: the sheet is now choices + quantity + "Add to bag".
+        // How you get it, the zip code, shipping, Texas sales tax and Pay live in
+        // the bag drawer (lokali-bag.js), so one piece and five pieces pay the same way.
+        loadBag();
         var sheet = null;
         btn.addEventListener('click', function (e) {
           e.preventDefault();
           if (sheet) { sheet.style.display = sheet.style.display === 'none' ? '' : 'none'; return; }
           sheet = document.createElement('div'); sheet.id = 'vd-lok-sheet';
-          var qtyOpts = ''; for (var i = 1; i <= Math.max(1, Math.min(20, opt.max_quantity || 1)); i++) qtyOpts += '<option value="' + i + '">' + i + '</option>';
-          sheet.innerHTML = '<div class="lb-h">Buy ' + escapeText(p.product_name || p.name || 'this item') + '</div>' +
-            '<div class="lb-row"><span>Quantity</span><select id="vd-lok-qty" aria-label="Quantity">' + qtyOpts + '</select></div>' +
-            '<div style="font-size:13px;font-weight:600;color:#4A4761;margin-top:6px;">How you get it</div>' +
-            ways.map(function (w, i) { return '<label class="lb-way' + (i === 0 ? ' on' : '') + '"><input type="radio" name="vd-lok-way" value="' + w.k + '"' + (i === 0 ? ' checked' : '') + '> <span>' + w.label + '</span><small>' + w.sub + '</small><em data-when="' + w.k + '">The vendor will be in touch to arrange it.</em></label>'; }).join('') +
-            (ways.some(function (w) { return w.live; }) ? '<div id="vd-lok-zipbox" style="display:none;"><div class="lb-ziprow"><input id="vd-lok-zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="77380" aria-label="Your zip code"><button type="button" id="vd-lok-zipgo">See prices</button></div><div id="vd-lok-rates"></div><div class="lb-zipmsg" id="vd-lok-zipmsg">Real post office and UPS prices for your zip code.</div></div>' : '') +
-            '<div class="lb-total"><span>Total</span><span id="vd-lok-total"></span></div>' +
-            '<div class="lb-tax" id="vd-lok-tax"></div>' +
-            '<button type="button" class="lb-go" id="vd-lok-go">Continue to payment</button>' +
+          var wayWords = ways.map(function (w) { return w.label.toLowerCase(); });
+          sheet.innerHTML = '<div class="lb-h">' + escapeText(p.product_name || p.name || 'This piece') + '</div>' +
+            '<div id="vd-lok-ch"><div class="lb-note">One moment...</div></div>' +
+            '<div class="lb-row"><span>How many</span><select id="vd-lok-qty" aria-label="How many"><option value="1">1</option></select></div>' +
+            '<div class="lb-total"><span>Price</span><span id="vd-lok-total"></span></div>' +
+            '<div class="lb-tax" id="vd-lok-left"></div>' +
+            '<button type="button" class="lb-go" id="vd-lok-go" disabled>Add to bag</button>' +
             '<div class="lb-err" id="vd-lok-err"></div>' +
             '<div class="lb-ret" id="vd-lok-ret" style="display:none;"></div>' +
-            '<div class="lb-note">Secure card payment by Stripe. You pay ' + escapeText(vendorNameForSheet()) + ' directly; Lokali never sees your card.</div>' +
+            '<div class="lb-note">' + (wayWords.length ? 'In the bag you choose ' + wayWords.join(wayWords.length > 2 ? ', ' : ' or ').replace(/, ([^,]*)$/, ' or $1') + ', then pay by card. ' : '') +
+            'Secure card payment by Stripe; Lokali never sees your card.</div>' +
             '<button type="button" class="lb-x" id="vd-lok-x">Not now</button>';
           btn.insertAdjacentElement('afterend', sheet);
-          // Hidden CTA block (phones): float the sheet above the pinned bar instead.
           if (!btn.offsetParent) { sheet.classList.add('vd-lok-float'); document.body.appendChild(sheet); }
-          var qty = sheet.querySelector('#vd-lok-qty'), total = sheet.querySelector('#vd-lok-total'), go = sheet.querySelector('#vd-lok-go'), err = sheet.querySelector('#vd-lok-err');
-          function way() { var r = sheet.querySelector('input[name="vd-lok-way"]:checked'); return r ? r.value : ways[0].k; }
-          // #262 live shipping: the shopper's zip, the prices it got, the one picked.
-          var zipbox = sheet.querySelector('#vd-lok-zipbox'), liveRates = [], liveZip = '';
-          function isLive() { var k = way(); for (var i = 0; i < ways.length; i++) if (ways[i].k === k) return !!ways[i].live; return false; }
-          function liveChoice() { var r = sheet.querySelector('input[name="vd-lok-rate"]:checked'); if (!r) return null; for (var i = 0; i < liveRates.length; i++) if (liveRates[i].service === r.value) return liveRates[i]; return null; }
-          function wayCents() { if (isLive()) { var lc = liveChoice(); return lc ? lc.cents : 0; } var k = way(); for (var i = 0; i < ways.length; i++) if (ways[i].k === k) return ways[i].cents; return 0; }
-          function paint() {
-            total.textContent = money((opt.unit_amount_cents * Number(qty.value || 1)) + wayCents()) + (isLive() && !liveChoice() ? ' + shipping' : '');
-            sheet.querySelectorAll('.lb-way').forEach(function (l) { l.classList.toggle('on', l.querySelector('input').checked); });
-            sheet.querySelectorAll('.lb-rate').forEach(function (l) { l.classList.toggle('on', l.querySelector('input').checked); });
-            if (zipbox) zipbox.style.display = isLive() ? '' : 'none';
-          }
-          function getRates() {
-            var zi = sheet.querySelector('#vd-lok-zip'), msg = sheet.querySelector('#vd-lok-zipmsg'), box = sheet.querySelector('#vd-lok-rates');
-            var z = (zi.value || '').replace(/\D/g, '').slice(0, 5);
-            if (z.length !== 5) { msg.textContent = 'Type a 5-digit zip code.'; return; }
-            msg.textContent = 'Asking the post office and UPS...'; box.innerHTML = ''; liveRates = []; liveZip = ''; paint();
-            fetch(CHECKOUT_BASE + '/shipping/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ products_id: p.id, quantity: Number(qty.value || 1), zip: z }) })
-              .then(function (res) { return res.json().catch(function () { return {}; }); })
-              .then(function (d) {
-                liveRates = (d && d.choices) || [];
-                if (!liveRates.length) { msg.textContent = d && d.error === 'rate_limited' ? 'Too many lookups from this connection. Try again in a bit.' : 'No prices came back for that zip code. Check it, or use Inquire.'; paint(); return; }
-                liveZip = z;
-                box.innerHTML = liveRates.map(function (c, i) { return '<label class="lb-rate' + (i === 0 ? ' on' : '') + '"><input type="radio" name="vd-lok-rate" value="' + escapeText(c.service) + '"' + (i === 0 ? ' checked' : '') + '><span>' + escapeText(c.name) + (c.days_text ? '<small>' + escapeText(c.days_text) + (c.insured ? ', insured' : '') + '</small>' : (c.insured ? '<small>Insured</small>' : '')) + '</span><b>' + money(c.cents) + '</b></label>'; }).join('');
-                box.querySelectorAll('input[name="vd-lok-rate"]').forEach(function (r) { r.addEventListener('change', paint); });
-                msg.textContent = 'Shipping to ' + z + '. You type the full address at payment. Shipping is an estimate: if the label costs more than $3 less, you get the difference back.';
-                err.style.display = 'none';
-                paint();
-              }).catch(function () { msg.textContent = 'Prices are unavailable right now. Try again, or use Inquire.'; });
-          }
-          if (zipbox) {
-            sheet.querySelector('#vd-lok-zipgo').addEventListener('click', getRates);
-            sheet.querySelector('#vd-lok-zip').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); getRates(); } });
-          }
-          qty.addEventListener('change', function () { if (liveZip) getRates(); paint(); });
-          sheet.querySelectorAll('input[name="vd-lok-way"]').forEach(function (r) { r.addEventListener('change', paint); });
-          paint();
-          // What the vendor promises, said BEFORE payment (F 2026-11-19): how
-          // soon, the return rule, and an honest word on sales tax. The sheet
-          // works without it (older database = generic lines stay).
-          (function () {
-            var shipEm = sheet.querySelector('em[data-when="shipping"]');
-            if (shipEm) shipEm.textContent = opt.liveShip ? 'Type your zip code to see real prices.' : 'Sent to the address you give at payment.';
-            var within = function (n) { return 'within ' + n + ' day' + (n === 1 ? '' : 's'); };
-            c.rpc('product_checkout_promises', { p_products_id: p.id }).then(function (pr) {
-              var d = pr && !pr.error && pr.data;
-              if (!d || typeof d !== 'object') return;
-              var pd = Number(d.pickup_days), sd = Number(d.ship_days), who = vendorNameForSheet();
-              if (pd >= 1) sheet.querySelectorAll('em[data-when="pickup"],em[data-when="delivery"]').forEach(function (em) { em.textContent = 'Ready ' + within(pd) + '. ' + who + ' will be in touch to arrange it.'; });
-              if (sd >= 1 && shipEm) shipEm.textContent = opt.liveShip ? 'Leaves the studio ' + within(sd) + '. Type your zip code to see real prices.' : 'Ships ' + within(sd) + ' to the address you give at payment.';
-              var tax = sheet.querySelector('#vd-lok-tax');
-              if (tax) tax.textContent = d.tax_added === true ? 'Plus sales tax, shown on the next step before you pay.' : (d.tax_added === false ? 'No sales tax is added to this order.' : '');
-              var ret = sheet.querySelector('#vd-lok-ret');
-              if (ret && d.return_policy) { ret.innerHTML = '<b>Returns:</b> ' + escapeText(d.return_policy); ret.style.display = ''; }
-            }).catch(function () {});
-          })();
+          var qty = sheet.querySelector('#vd-lok-qty'), total = sheet.querySelector('#vd-lok-total'), go = sheet.querySelector('#vd-lok-go'),
+            err = sheet.querySelector('#vd-lok-err'), left = sheet.querySelector('#vd-lok-left'), chBox = sheet.querySelector('#vd-lok-ch');
           sheet.querySelector('#vd-lok-x').addEventListener('click', function () { sheet.style.display = 'none'; });
+          var info = null, picks = {}, firstImg = null;
+          function groups() { return (info && info.choices && info.choices.groups) || []; }
+          function optOf(g, label) { for (var i = 0; i < g.options.length; i++) if (g.options[i].label === label) return g.options[i]; return null; }
+          function unit() {
+            var u = info ? info.unit_amount_cents : (opt.unit_amount_cents || 0);
+            groups().forEach(function (g) { var o = optOf(g, picks[g.name]); if (o) u += o.add_cents || 0; });
+            return u;
+          }
+          function maxQty() {
+            var m = 20;
+            if (info && info.stock != null) m = Math.min(m, info.stock);
+            var g0 = groups()[0], o0 = g0 && optOf(g0, picks[g0.name]);
+            if (o0 && o0.left != null) m = Math.min(m, o0.left);
+            return Math.max(0, m);
+          }
+          function showPhoto(url) {
+            var img = document.querySelector('#vd-gallery .vd-frame img') || document.querySelector('#vd-gallery img');
+            if (!img) return;
+            if (firstImg === null) firstImg = img.getAttribute('src') || '';
+            img.setAttribute('src', url || firstImg);
+            if (img.hasAttribute('srcset')) img.removeAttribute('srcset');
+            var gal = document.getElementById('vd-gallery'); if (gal && gal.scrollTo) gal.scrollTo({ left: 0, behavior: 'smooth' });
+          }
+          function paint() {
+            var m = maxQty(), cur = Math.min(Number(qty.value || 1), Math.max(1, m)), o = '';
+            for (var i = 1; i <= Math.max(1, m); i++) o += '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + i + '</option>';
+            qty.innerHTML = o;
+            total.textContent = money(unit() * Number(qty.value || 1));
+            var g0 = groups()[0], o0 = g0 && optOf(g0, picks[g0.name]);
+            left.textContent = o0 && o0.left != null ? (o0.left > 0 ? o0.left + ' left in ' + o0.label.toLowerCase() : 'Sold out in ' + o0.label.toLowerCase())
+              : (info && info.stock != null && info.stock <= 5 ? (info.stock > 0 ? 'Only ' + info.stock + ' left' : 'Sold out') : '');
+            sheet.querySelectorAll('.lb-chip').forEach(function (ch) { ch.classList.toggle('on', picks[ch.getAttribute('data-g')] === ch.getAttribute('data-o')); });
+            go.disabled = !info || m < 1;
+            go.textContent = m < 1 ? 'Sold out' : 'Add to bag';
+          }
+          Promise.all([c.rpc('bag_products', { p_ids: [p.id] }), loadBag()]).then(function (rs) {
+            var r = rs[0], list = r && !r.error && r.data;
+            info = list && list[0];
+            if (!info || !window.LokaliBag) { chBox.innerHTML = ''; err.textContent = 'Checkout is unavailable right now. Use Inquire and the vendor will sort it out.'; err.style.display = 'block'; return; }
+            chBox.innerHTML = groups().map(function (g, gi) {
+              return '<div style="font-size:13px;font-weight:600;color:#4A4761;margin-top:6px;">' + escapeText(g.name) + '</div><div class="lb-chips" role="group" aria-label="' + escapeText(g.name) + '">' +
+                g.options.map(function (o) {
+                  var out = gi === 0 && o.left === 0;
+                  return '<button type="button" class="lb-chip" data-g="' + escapeText(g.name) + '" data-o="' + escapeText(o.label) + '"' + (out ? ' disabled aria-label="' + escapeText(o.label) + ', sold out"' : '') + '>' +
+                    escapeText(o.label) + (o.add_cents ? ' <small>+' + money(o.add_cents) + '</small>' : '') + '</button>';
+                }).join('') + '</div>';
+            }).join('');
+            chBox.querySelectorAll('.lb-chip').forEach(function (ch) {
+              ch.addEventListener('click', function () {
+                var g = ch.getAttribute('data-g'), lab = ch.getAttribute('data-o');
+                picks[g] = lab; err.style.display = 'none';
+                var grp = null; groups().forEach(function (x) { if (x.name === g) grp = x; });
+                var o = grp && optOf(grp, lab);
+                if (o && o.image) showPhoto(o.image);
+                paint();
+              });
+            });
+            if (info.return_policy) { var ret = sheet.querySelector('#vd-lok-ret'); ret.innerHTML = '<b>Returns:</b> ' + escapeText(info.return_policy); ret.style.display = ''; }
+            paint();
+          }).catch(function () { err.textContent = 'Checkout is unavailable right now. Use Inquire instead.'; err.style.display = 'block'; });
+          qty.addEventListener('change', paint);
           go.addEventListener('click', function () {
-            if (isLive() && !liveChoice()) { err.textContent = 'Type your zip code and pick a shipping option first.'; err.style.display = 'block'; var zf = sheet.querySelector('#vd-lok-zip'); if (zf) zf.focus(); return; }
-            go.disabled = true; go.textContent = 'One moment'; err.style.display = 'none';
-            var headers = { 'Content-Type': 'application/json' };
-            var tokenP = (window.LokaliAuth && typeof window.LokaliAuth.token === 'function') ? Promise.resolve().then(function () { return window.LokaliAuth.token(); }).catch(function () { return null; }) : Promise.resolve(null);
-            tokenP.then(function (jwt) {
-              if (jwt) headers['Authorization'] = 'Bearer ' + jwt;
-              return fetch(CHECKOUT_BASE + '/checkout/session', { method: 'POST', headers: headers,
-                body: JSON.stringify(Object.assign({ products_id: p.id, quantity: Number(qty.value || 1), fulfilment: way(), return_url: window.location.href },
-                  isLive() && liveChoice() ? { ship_service: liveChoice().service, ship_zip: liveZip } : {})) });
-            }).then(function (res) { return res.json().catch(function () { return {}; }).then(function (d) { return { ok: res.ok, status: res.status, data: d || {} }; }); })
-            .then(function (r) {
-              if (r.ok && r.data.url) {
-                if (window.LokaliAPI && window.LokaliAPI.leads && vendorId != null) { try { window.LokaliAPI.leads.trackEvent(vendorId, 'buy_lokali', 'product', { kind: 'product', id: p.id }); } catch (e) {} }
-                window.location.assign(r.data.url); return;
-              }
-              var code = r.data.error || '';
-              var msg = code === 'out_of_stock' ? 'Only ' + (r.data.available || 0) + ' left. Pick a smaller quantity.'
-                : code === 'rate_limited' ? 'Too many attempts from this connection. Try again in a bit.'
-                : code === 'checkout_not_available' ? 'This vendor is not taking card payments right now. Use Inquire instead.'
-                : code === 'ship_choice_gone' ? 'That shipping price just changed. Tap See prices again and pick one.'
-                : 'Checkout is unavailable right now. Use Inquire and the vendor will sort it out.';
-              err.textContent = msg; err.style.display = 'block';
-              go.disabled = false; go.textContent = 'Continue to payment';
-            }).catch(function () { err.textContent = 'Checkout is unavailable right now. Use Inquire instead.'; err.style.display = 'block'; go.disabled = false; go.textContent = 'Continue to payment'; });
+            if (!info || !window.LokaliBag) return;
+            var missing = null; groups().forEach(function (g) { if (!missing && !picks[g.name]) missing = g.name; });
+            if (missing) { err.textContent = 'Pick a ' + missing.toLowerCase() + ' first.'; err.style.display = 'block'; return; }
+            var img = info.image, txt = [];
+            groups().forEach(function (g) { var o = optOf(g, picks[g.name]); if (o) { txt.push(o.label); if (o.image) img = o.image; } });
+            window.LokaliBag.add({
+              products_id: p.id, vendors_id: info.vendors_id, vendor_name: info.vendor_name, vendor_slug: info.vendor_slug,
+              name: info.name, image: img, unit_cents: unit(), picks: Object.assign({}, picks), picks_text: txt.join(', '), quantity: Number(qty.value || 1)
+            });
+            sheet.style.display = 'none';
+            if (window.LokaliAPI && window.LokaliAPI.leads && vendorId != null) { try { window.LokaliAPI.leads.trackEvent(vendorId, 'add_to_bag', 'product', { kind: 'product', id: p.id }); } catch (e) {} }
           });
         });
       }).catch(function () {});
     } catch (e) {}
+  }
+  // Selling 2026-12: the bag is its own file, loaded from the same pinned version as this one.
+  var SELF_SRC = (document.currentScript && document.currentScript.src) || '';
+  var bagP = null;
+  function loadBag() {
+    if (window.LokaliBag) return Promise.resolve(true);
+    if (bagP) return bagP;
+    var src = SELF_SRC ? SELF_SRC.replace(/lokali-vendor-detail(\.min)?\.js.*$/, 'lokali-bag.js') : '';
+    if (!src) return Promise.resolve(false);
+    bagP = new Promise(function (res) {
+      var sc = document.createElement('script'); sc.src = src; sc.async = true;
+      sc.onload = function () { res(!!window.LokaliBag); }; sc.onerror = function () { bagP = null; res(false); };
+      document.head.appendChild(sc);
+    });
+    return bagP;
   }
   function vendorNameForSheet() { var lv = window.LOKALI_LOADED_VENDOR; if (lv && lv.name) return lv.name; var n = $('vd-mini-name'); var t = n ? (n.textContent || '').trim() : ''; return t || 'the vendor'; }
   function escapeText(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }

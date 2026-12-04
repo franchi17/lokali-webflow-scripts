@@ -84,20 +84,34 @@
       : o.fulfilment === 'delivery' ? 'will have it ready ' + within + ', and will be in touch to arrange local delivery'
       : 'will ship it ' + within + ' to the address you gave';
     var vname = esc(o.vendor && o.vendor.name || 'this vendor');
+    // Selling 2026-12: a paid bag empties the bag kept in this browser.
+    try { localStorage.removeItem('lokali_bag_v1'); } catch (e) {}
     // Ask for the relationship AFTER the order, never before it (Baymard 2026 #1).
     // The box is filled by fillFollow() once we know whether they are signed in.
     var follow = (o.vendor && o.vendor.id != null) ? '<div class="oc-follow" id="oc-follow"></div>' : '';
     mount.innerHTML = '<div class="oc-card"><div class="oc-ok">Paid</div><h1>Thanks' + (o.shopper_first_name ? ', ' + esc(o.shopper_first_name) : '') + '. Your order is in.</h1>' +
       '<p><strong>' + esc(o.vendor && o.vendor.name || 'The vendor') + '</strong> has your order and ' + how + '. A receipt is on its way to ' + esc(o.shopper_email_masked || 'your email') + '.</p>' +
-      '<div class="oc-item">' + (o.product_image_url ? '<img src="' + esc(o.product_image_url) + '" alt="">' : '') + '<div><div style="font-weight:700;">' + esc(o.product_name) + '</div><div style="font-size:13px;color:#6E6A85;">Quantity ' + esc(o.quantity) + ' · ' + money(o.unit_amount_cents) + ' each</div></div></div>' +
+      itemsHtml(o) +
       '<div class="oc-row"><span>Items</span><span>' + money(o.subtotal_cents) + '</span></div>' +
       (o.shipping_cents > 0 ? '<div class="oc-row"><span>Shipping</span><span>' + money(o.shipping_cents) + '</span></div>' : '') +
-      (o.tax_cents > 0 ? '<div class="oc-row"><span>Tax</span><span>' + money(o.tax_cents) + '</span></div>' : '') +
+      (o.tax_cents > 0 ? '<div class="oc-row"><span>' + (o.tax_by_lokali ? 'Texas sales tax (collected by Lokali)' : 'Tax') + '</span><span>' + money(o.tax_cents) + '</span></div>' : '') +
       '<div class="oc-row t"><span>Total</span><span>' + money(o.total_cents) + '</span></div>' +
       follow +
       '<a class="oc-btn ghost" href="' + esc(vendorHref) + '" style="margin-left:0;">Back to ' + esc(o.vendor && o.vendor.name || 'the storefront') + '</a><a class="oc-btn ghost" href="/the-market">Keep browsing</a>' +
       '<small>Order ' + esc(o.id) + '. Questions or a refund: reply to your receipt and it reaches the vendor directly.</small></div>';
     fillFollow(o);
+  }
+
+  // Selling 2026-12: one row per piece for a bag order (with the choices picked), else the single piece.
+  function itemsHtml(o) {
+    if (o.items && o.items.length) {
+      return o.items.map(function (it) {
+        var picks = (it.picks || []).map(function (p) { return p && p.label; }).filter(Boolean).join(', ');
+        return '<div class="oc-item">' + (it.product_image_url ? '<img src="' + esc(it.product_image_url) + '" alt="">' : '') + '<div><div style="font-weight:700;">' + esc(it.product_name) + '</div>' +
+          '<div style="font-size:13px;color:#6E6A85;">' + (picks ? esc(picks) + ' · ' : '') + 'Quantity ' + esc(it.quantity) + ' · ' + money(it.unit_amount_cents) + ' each</div></div></div>';
+      }).join('');
+    }
+    return '<div class="oc-item">' + (o.product_image_url ? '<img src="' + esc(o.product_image_url) + '" alt="">' : '') + '<div><div style="font-weight:700;">' + esc(o.product_name) + '</div><div style="font-size:13px;color:#6E6A85;">Quantity ' + esc(o.quantity) + ' · ' + money(o.unit_amount_cents) + ' each</div></div></div>';
   }
 
   // One button, two shoppers (F 2026-11-20):
