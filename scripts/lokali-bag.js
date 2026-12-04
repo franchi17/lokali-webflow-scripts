@@ -134,7 +134,7 @@
     if (code === 'product_not_available' || code === 'not_priced') return who + ' is no longer for sale. Remove it to keep going.';
     if (code === 'one_shop_per_bag') return 'A bag holds pieces from one shop. Remove the others to keep going.';
     if (code === 'fulfilment_not_offered') return 'Not every piece can be had that way. Pick another way, or remove the piece that cannot.';
-    if (code === 'bad_zip') return 'Type the 5-digit zip code it ships to.';
+    if (code === 'bad_zip') return 'Type the 5-digit zip code it goes to.';
     if (code === 'ship_choice_gone') return 'That shipping price just changed. Tap See prices again.';
     if (code === 'prices_changed') return 'A price just changed. Check the bag and tap Pay again.';
     if (code === 'rate_limited') return 'Too many tries from this connection. Wait a minute and try again.';
@@ -148,7 +148,7 @@
     if (!b.items.length) { state.quote = null; paint(); return; }
     var body = { items: itemsPayload(b) };
     if (state.way) body.fulfilment = state.way;
-    if (state.way === 'shipping' && state.zip) { body.zip = state.zip; if (state.service) body.ship_service = state.service; }
+    if (state.way && state.way !== 'pickup' && state.zip) { body.zip = state.zip; if (state.way === 'shipping' && state.service) body.ship_service = state.service; }
     state.busy = true; paint();
     post('/checkout/bag/quote', body).then(function (r) {
       state.busy = false;
@@ -200,6 +200,11 @@
         h += '<label class="lb-way' + (state.way === o.k ? ' on' : '') + '"><input type="radio" name="lk-way" value="' + o.k + '"' + (state.way === o.k ? ' checked' : '') + '> ' + o.t + '<small>' + esc(o.s) + '</small></label>';
       });
       var pd = q.pickup_days, sd = q.ship_days;
+      // Texas taxes a delivered bag at the shopper's address (Rule 3.334(k)(5)),
+      // so local delivery asks for the zip too when Lokali collects the tax.
+      if (state.way === 'delivery' && q.tax_by_lokali) {
+        h += '<div class="lb-zip"><input id="lk-zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="Zip code" value="' + esc(state.zip) + '" aria-label="Zip code it is delivered to"><button type="button" id="lk-zipgo">Use this zip</button></div>';
+      }
       if (state.way === 'pickup' || state.way === 'delivery') {
         h += '<div class="lb-note">' + (pd ? 'Ready within ' + pd + ' day' + (pd === 1 ? '' : 's') + '. ' : '') + esc(b.vendor_name || 'The vendor') + ' will be in touch to arrange it' + (q.area ? ' (' + esc(q.area) + ')' : '') + '.</div>';
       }
@@ -231,7 +236,7 @@
     h += '<div class="lb-err" id="lk-err"></div></div>';
     var ready = !state.busy && q.total_cents != null && !q.needs_zip && !q.error && (state.way !== 'shipping' || !ways.live_shipping || !!state.service);
     h += '<div class="lb-foot"><button type="button" class="lb-pay" id="lk-pay"' + (ready ? '' : ' disabled') + '>' +
-      (state.busy ? 'Working it out...' : (ready ? 'Pay ' + money(q.total_cents) : (state.way === 'shipping' ? 'Add your zip code to pay' : 'Pay'))) + '</button>' +
+      (state.busy ? 'Working it out...' : (ready ? 'Pay ' + money(q.total_cents) : (state.way === 'shipping' || state.way === 'delivery' && q.needs_zip ? 'Add your zip code to pay' : 'Pay'))) + '</button>' +
       '<div class="lb-note" style="text-align:center;">Secure card payment by Stripe. Lokali never sees your card.</div></div>';
     drawer.innerHTML = h;
     wire();
@@ -268,7 +273,7 @@
     var zi = drawer.querySelector('#lk-zip'), zg = drawer.querySelector('#lk-zipgo');
     function useZip() {
       var z = (zi.value || '').replace(/\D/g, '').slice(0, 5);
-      if (z.length !== 5) { showErr('Type the 5-digit zip code it ships to.'); return; }
+      if (z.length !== 5) { showErr('Type the 5-digit zip code.'); return; }
       state.zip = z; state.service = ''; refresh();
     }
     if (zg) zg.addEventListener('click', useZip);
@@ -282,7 +287,8 @@
     var pay = drawer.querySelector('#lk-pay');
     pay.disabled = true; pay.textContent = 'One moment';
     var body = { items: itemsPayload(b), fulfilment: state.way, return_url: window.location.href };
-    if (state.way === 'shipping') { if (state.zip) body.ship_zip = state.zip; if (state.service) body.ship_service = state.service; }
+    if (state.way && state.way !== 'pickup' && state.zip) body.ship_zip = state.zip;
+    if (state.way === 'shipping' && state.service) body.ship_service = state.service;
     post('/checkout/bag/session', body).then(function (r) {
       if (r.ok && r.data.url) {
         if (window.LokaliAPI && window.LokaliAPI.leads && b.vendors_id != null) {
