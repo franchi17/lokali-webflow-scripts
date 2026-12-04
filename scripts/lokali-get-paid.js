@@ -31,11 +31,19 @@
   // /vendor-dashboard/profile right under Payment Links. Settings keeps a small
   // pointer, and an old link to settings#lokali-checkout (Stripe's return trip
   // before the API change, bookmarks) is sent on to the profile.
-  var ON_PROFILE = /^\/vendor-dashboard\/profile/.test(window.location.pathname);
-  var ON_SETTINGS = /^\/vendor-dashboard\/settings/.test(window.location.pathname);
-  if (!ON_PROFILE && !ON_SETTINGS) return;
-  var HOME = '/vendor-dashboard/profile#lokali-checkout';
-  if (ON_SETTINGS && window.location.hash === '#lokali-checkout') { window.location.replace(HOME); return; }
+  // Payments page 2026-12-04 (F: "I want the payments tab and the orders tab
+  // to go live"): the card now lives on /vendor-dashboard/payments, beside the
+  // Venmo / Cash App / Zelle links (lokali-payments-page.js builds the page and
+  // the #lok-pay-cardslot this card fills). Profile and Settings only forward:
+  // an old link or Stripe's return trip to profile#lokali-checkout or
+  // settings#lokali-checkout lands on Payments; Settings keeps a short pointer.
+  var PATH = window.location.pathname;
+  var ON_PAYMENTS = /^\/vendor-dashboard\/payments/.test(PATH);
+  var ON_PROFILE = /^\/vendor-dashboard\/profile/.test(PATH);
+  var ON_SETTINGS = /^\/vendor-dashboard\/settings/.test(PATH);
+  var HOME = '/vendor-dashboard/payments';
+  if ((ON_PROFILE || ON_SETTINGS) && window.location.hash === '#lokali-checkout') { window.location.replace(HOME + window.location.search); return; }
+  if (!ON_PAYMENTS && !ON_SETTINGS) return;
 
   var BASE = ((window.LOKALI_BILLING_BASE ? String(window.LOKALI_BILLING_BASE) : 'https://lokali-api.vercel.app/api/lokali')).replace(/\/$/, '');
   var URL_CONNECT = BASE + '/checkout/connect';
@@ -147,8 +155,11 @@
   }
   function taxNote(st) {
     if (st.tax_by_lokali) {
-      return '<div class="gp-tax"><span aria-hidden="true" style="font-size:18px;line-height:1">&#10003;</span><div><strong>Sales tax is handled for you</strong>' +
-        'Lokali works out the Texas sales tax at checkout, collects it from the shopper and pays it to the state. Nothing for you to set up or file for sales made here.</div></div>';
+      // Experts 2026-12-04: never "pays it for you" (sounds like Lokali covers the
+      // cost; Texas Tax Code 151.704) and never "nothing to file" (the vendor
+      // still reports these as marketplace sales on their own return).
+      return '<div class="gp-tax"><span aria-hidden="true" style="font-size:18px;line-height:1">&#10003;</span><div><strong>Texas sales tax is handled at checkout</strong>' +
+        'Lokali works out the Texas sales tax at checkout, collects it from the shopper and sends it to the state. Nothing to set up. You still list these sales on your own sales tax return as marketplace sales.</div></div>';
     }
     return '<div class="gp-fine">' + (st.tax_active ? 'Stripe Tax adds the right sales tax at checkout.' : 'Sales tax: prices are charged as listed for now. Lokali will collect Texas sales tax for you at checkout soon; you will not need to set anything up.') + '</div>';
   }
@@ -304,7 +315,7 @@
     var planEl = $('settings-current-plan');
     // Profile: right under Payment Links (the profile script builds that box,
     // so wait for it). Settings: a short pointer where the card used to be.
-    var anchor = ON_PROFILE ? $('lok-pay-card')
+    var anchor = ON_PAYMENTS ? $('lok-pay-cardslot')
       : ($('lokali-spotlight') || $('lok-verify-section') || (planEl && planEl.closest ? planEl.closest('section') : null));
     if (!anchor) { if (tries < 80) setTimeout(function () { mount(tries + 1); }, 250); return; }
     // F 2026-11-23: card payments open storefront by storefront. Ask the server
@@ -312,7 +323,10 @@
     // server or a failed call) sees no card at all.
     if (mount.asked) return; mount.asked = true;
     loadPlanAndFees().then(function () { return post({ action: 'status' }); }).then(function (r) {
-      if (!(r && r.ok && r.data && r.data.open === true)) return;
+      if (!(r && r.ok && r.data && r.data.open === true)) {
+        if (ON_PAYMENTS) anchor.innerHTML = '<div class="lok-pp-quiet">Card payments on Lokali are opening storefront by storefront. <a href="/contact-us">Ask us</a>.</div>';
+        return;
+      }
       if (ON_SETTINGS) { pointer(anchor); return; }
       build(anchor, r);
     }).catch(function () {});
@@ -325,7 +339,7 @@
     var look = document.querySelector('.section-12');
     sec.className = look ? look.className.replace(/\blok-set-sec\b/, '').trim() : anchor.className;
     sec.id = 'lokali-pay-moved';
-    sec.innerHTML = '<p><strong>Card payments moved.</strong> Find them in Profile, under Payments.</p><a href="' + HOME + '">Open card payments</a>';
+    sec.innerHTML = '<p><strong>Card payments moved.</strong> Find them on the Payments page, with your Venmo, Cash App and Zelle links.</p><a href="' + HOME + '">Open Payments</a>';
     anchor.insertAdjacentElement('afterend', sec);
   }
 
@@ -333,15 +347,22 @@
     if ($('lokali-checkout')) return;
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     var sec = document.createElement('section');
+    sec.id = 'lokali-checkout';
+    if (ON_PAYMENTS) {
+      sec.className = 'lok-pp-gp';
+      sec.innerHTML = '<div id="lk-gp-body"><div class="gp-intro">Checking your setup</div></div>';
+      anchor.innerHTML = '';
+      anchor.appendChild(sec);
+    } else {
     var look = document.querySelector('.section-12');
     sec.className = look ? look.className.replace(/\blok-set-sec\b/, '').trim() : anchor.className;
-    sec.id = 'lokali-checkout';
     sec.innerHTML = '<div class="form-heading-div">' +
       '<svg width="22" height="22" viewBox="0 0 576 512" fill="#6002EE" aria-hidden="true" style="flex:none"><path d="M64 32C28.7 32 0 60.7 0 96v32h576V96c0-35.3-28.7-64-64-64H64zM576 224H0v192c0 35.3 28.7 64 64 64h448c35.3 0 64-28.7 64-64V224zM112 352h64c8.8 0 16 7.2 16 16s-7.2 16-16 16h-64c-8.8 0-16-7.2-16-16s7.2-16 16-16zm112 16c0-8.8 7.2-16 16-16h128c8.8 0 16 7.2 16 16s-7.2 16-16 16H240c-8.8 0-16-7.2-16-16z"/></svg>' +
       '<div class="section-heading">Card payments</div></div>' +
       '<div class="gp-intro">Shoppers fill a bag and pay by card right on your Lokali pages. The money goes to your bank; you hand over, deliver or ship as usual and mark it done on your Orders page.</div>' +
       '<div id="lk-gp-body"><div class="gp-intro">Checking your setup</div></div>';
     anchor.insertAdjacentElement('afterend', sec);
+    }
     Promise.resolve(first).then(function (r) {
       state.st = r.ok ? r.data.state : { connected: false };
       state.fee = (r.ok && r.data.fee) || null;

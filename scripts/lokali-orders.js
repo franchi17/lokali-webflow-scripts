@@ -95,7 +95,7 @@
     return { paid: 'Paid, waiting on you', fulfilled: 'Done', refunded: 'Refunded', partially_refunded: 'Partly refunded', disputed: 'Disputed', canceled: 'Canceled' }[o.status] || o.status;
   }
   // "You promised: by Dec 5" on a paid order, from the vendor's own "ready
-  // within N days" (Settings, Get paid on Lokali). Uses today's setting.
+  // within N days" (Payments page). Uses today's setting.
   var _promise = { pickup: null, ship: null };
   function duePill(o) {
     if (o.fulfilment === 'event' || (o.status !== 'paid' && o.status !== 'partially_refunded')) return '';
@@ -156,7 +156,7 @@
       labelBlock(o) +
       (o.shopper_note ? '<div class="op-note">Their note: ' + esc(o.shopper_note) + '</div>' : '') +
       (o.vendor_note ? '<div class="op-note">Your note: ' + esc(o.vendor_note) + '</div>' : '') +
-      (o.status === 'disputed' ? '<div class="op-note" style="background:' + PINK_L + ';color:' + PINK + ';">The shopper\'s bank opened a dispute. Answer it with your evidence in your Stripe dashboard (Settings, Get paid on Lokali, Open Stripe dashboard). The amount is held until it is decided.</div>' : '') +
+      (o.status === 'disputed' ? '<div class="op-note" style="background:' + PINK_L + ';color:' + PINK + ';">The shopper\'s bank opened a dispute. Answer it with your evidence in your Stripe dashboard (Payments, Open Stripe dashboard). The amount is held until it is decided.</div>' : '') +
       '<div class="op-acts" id="op-acts-' + o.id + '"></div><div id="op-form-' + o.id + '"></div>' +
       '<div class="op-hist">' + (o.events || []).map(function (e) { return esc(String(e.kind || '').replace('_', ' ')) + ' ' + when(e.at); }).join(' · ') + '</div>';
     var retry = c.querySelector('#op-lretry-' + o.id);
@@ -259,9 +259,9 @@
     if (!orders.length) {
       var e = el('div', 'op-empty');
       e.innerHTML = '<h3>No orders yet</h3><p>Once shoppers can pay by card on your product pages, every paid order lands here with the shopper\'s details and a button to mark it done.</p>' +
-        '<ol><li>Open <a href="/vendor-dashboard/settings#lokali-checkout" style="color:' + VIOLET + ';font-weight:600;">Settings, Get paid on Lokali</a> and set up payouts with Stripe.</li>' +
-        '<li>Give your products a price and, if you ship, a shipping price.</li><li>Turn on Show Buy on Lokali.</li></ol>' +
-        '<a class="op-btn primary" href="/vendor-dashboard/settings#lokali-checkout">Set up payments</a>';
+        '<ol><li>Open <a href="/vendor-dashboard/payments" style="color:' + VIOLET + ';font-weight:600;">Payments</a> and connect your bank with Stripe.</li>' +
+        '<li>Give your products a price and, if you ship, a shipping price.</li><li>Turn on Show Add to bag on my products.</li></ol>' +
+        '<a class="op-btn primary" href="/vendor-dashboard/payments">Set up card payments</a>';
       mount.appendChild(e); return;
     }
     var now = new Date(), mk = now.getFullYear() + '-' + (now.getMonth() + 1);
@@ -322,8 +322,8 @@
         document.title = 'Orders | Lokali';
         var hs = document.querySelectorAll('h1, h2, .heading, .page-heading');
         for (var i = 0; i < hs.length; i++) { if (/^\s*Leads\s*$/.test(hs[i].textContent || '')) { hs[i].textContent = 'Orders'; break; } }
-        var subs = document.querySelectorAll('p, .paragraph, .subheading, .page-subheading');
-        for (var j = 0; j < subs.length; j++) { if (/leads?|inquir/i.test(subs[j].textContent || '') && (subs[j].textContent || '').length < 180 && subs[j].closest && !subs[j].closest('#lok-orders-page') && !subs[j].closest('nav, aside, .sidebar, .dashboard-sidebar')) { subs[j].textContent = 'Orders paid by card on your Lokali product pages. Mark each one done once it is picked up, delivered or shipped.'; break; } }
+        var subs = document.querySelectorAll('.subheader, p, .paragraph, .subheading, .page-subheading');
+        for (var j = 0; j < subs.length; j++) { if (/reached out|leads?|inquir/i.test(subs[j].textContent || '') && (subs[j].textContent || '').length < 180 && subs[j].closest && !subs[j].closest('#lok-orders-page') && !subs[j].closest('nav, aside, .sidebar, .dashboard-sidebar')) { subs[j].textContent = 'Sales paid by card on Lokali. Mark each one done once it is picked up, delivered or shipped.'; break; } }
       } catch (e) {}
     }
     injectStyles(); load(mount, 0);

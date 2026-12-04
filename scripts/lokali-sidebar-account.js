@@ -588,6 +588,8 @@
       else if (href.indexOf('/vendor-dashboard/marketing') === 0) out.marketing = a;
       else if (href.indexOf('/vendor-dashboard/followers') === 0) out.followers = a;
       else if (href.indexOf('/vendor-dashboard/events') === 0) out.events = a;
+      else if (href.indexOf('/vendor-dashboard/orders') === 0) out.orders = a;
+      else if (href.indexOf('/vendor-dashboard/payments') === 0) out.payments = a;
       else if (href.indexOf('/vendor-dashboard/settings') === 0) out.settings = a;
       else if (a.getAttribute('data-lok-contact')) out.contact = a;
       else if (href.indexOf('/vendor-dashboard/analytics') === 0 || t === 'Analytics') out.analytics = a;
@@ -625,6 +627,27 @@
         '<div class="text-block-17"><strong class="dashboard-menu">Events</strong></div>';
       parent.insertBefore(ev, out.products.nextSibling);
       out.events = ev;
+    }
+    // Orders + Payments (F 2026-12-04: "I want the payments tab and the orders
+    // tab to go live too", the day card payments opened to every storefront).
+    // Built like Events, and only once the site footer sets
+    // window.LOKALI_PAYMENTS_MENU = true (the release that publishes the
+    // Payments page), so a row never points at a page that does not exist.
+    function row(href, text, svgInner) {
+      var a = document.createElement('a');
+      a.href = href;
+      a.className = 'dashboard-btn w-inline-block';
+      var isOn = new RegExp('^' + href.replace(/\//g, '\\/') + '(\\/|$)').test(String(window.location.pathname || ''));
+      if (isOn) { a.className += ' w--current'; a.setAttribute('aria-current', 'page'); }
+      a.innerHTML = '<div class="icon-div"><svg class="dashboard-icon" viewBox="0 0 24 24" fill="none" stroke="' + (isOn ? '#6002EE' : '#1A1829') + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="width:18px;height:18px;display:block;">' +
+        svgInner + '</svg></div><div class="text-block-17"><strong class="dashboard-menu">' + text + '</strong></div>';
+      parent.appendChild(a);
+      return a;
+    }
+    if (window.LOKALI_PAYMENTS_MENU === true) {
+      // Icons: a shopping bag (orders) and a card (payments), plain strokes like Events.
+      if (!out.orders) out.orders = row('/vendor-dashboard/orders', 'Orders', '<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 016 0"/>');
+      if (!out.payments) out.payments = row('/vendor-dashboard/payments', 'Payments', '<rect x="2.5" y="5" width="19" height="14" rx="2"/><line x1="2.5" y1="10" x2="21.5" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/>');
     }
     // Help and guides (2026-09-20): one row that opens the guides landing page in
     // a NEW tab, so a vendor mid-edit never loses unsaved work. Same build-it-here
@@ -694,6 +717,7 @@
     move(r.dashboard);
     label('store', 'Your storefront');
     move(r.profile); move(r.services); move(r.products); move(r.events); move(r.availability); move(r.storefront);
+    if (r.orders || r.payments) { label('sell', 'Selling'); move(r.orders); move(r.payments); }
     label('grow', 'Grow');
     move(r.leads); move(r.followers); move(r.analytics); move(r.marketing);
     if (r.settings) { label('account', 'Your account'); move(r.settings); }

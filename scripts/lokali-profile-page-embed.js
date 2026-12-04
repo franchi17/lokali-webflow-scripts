@@ -598,6 +598,7 @@ var LokaliProfilePage = (function () {
   // live .heading-icon) so it matches their colour exactly; the .heading-icon
   // class gives it the same size + purple badge as the others.
   var _PAY_ICON = '<svg class="heading-icon purple" width="25" height="25" viewBox="0 0 640 640" fill="#6002EE" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M296 88C296 74.7 306.7 64 320 64C333.3 64 344 74.7 344 88L344 128L400 128C417.7 128 432 142.3 432 160C432 177.7 417.7 192 400 192L285.1 192C260.2 192 240 212.2 240 237.1C240 259.6 256.5 278.6 278.7 281.8L370.3 294.9C424.1 302.6 464 348.6 464 402.9C464 463.2 415.1 512 354.9 512L344 512L344 552C344 565.3 333.3 576 320 576C306.7 576 296 565.3 296 552L296 512L224 512C206.3 512 192 497.7 192 480C192 462.3 206.3 448 224 448L354.9 448C379.8 448 400 427.8 400 402.9C400 380.4 383.5 361.4 361.3 358.2L269.7 345.1C215.9 337.5 176 291.4 176 237.1C176 176.9 224.9 128 285.1 128L296 128L296 88z"/></svg>';
+  var _PAY_FIELDS_ON_PROFILE = false; // 2026-12-04: the boxes live on the Payments page now
   function _injectPaymentFields() {
     if (document.getElementById('lok-pay-card')) return; // already injected
     var anchor = document.getElementById('input-instagram') || document.getElementById('website');
@@ -611,7 +612,7 @@ var LokaliProfilePage = (function () {
 
     var head = document.createElement('div');
     head.className = 'form-heading-div';
-    head.innerHTML = _PAY_ICON + '<div class="section-heading">Payment Links</div>';
+    head.innerHTML = _PAY_ICON + '<div class="section-heading">Payments</div>';
     section.appendChild(head);
 
     var grid = document.createElement('div');
@@ -619,15 +620,25 @@ var LokaliProfilePage = (function () {
     var col = document.createElement('div');
     col.className = 'div-block-47';
 
+    // Payments page 2026-12-04 (F: "I want the payments tab ... to go live"):
+    // the Venmo / Cash App / Zelle boxes and card payments moved to
+    // /vendor-dashboard/payments (lokali-payments-page.js). This card stays as a
+    // signpost (the side column, section chips and checkup still count it), and
+    // with no inputs here _getPayload() sends the six payment keys as undefined,
+    // so a Profile save can never blank links saved on the Payments page.
     var sub = document.createElement('div');
     sub.className = 'input-heading';
-    sub.textContent = 'Let customers pay you directly. Enter just your username and we build the link.';
+    sub.textContent = 'Your Venmo, Cash App and Zelle links and card payments on Lokali now have their own page.';
     sub.style.fontWeight = '400';
-    sub.style.opacity = '.7';
-    sub.style.marginBottom = '6px';
+    sub.style.marginBottom = '10px';
     col.appendChild(sub);
+    var go = document.createElement('a');
+    go.href = '/vendor-dashboard/payments';
+    go.textContent = 'Open Payments';
+    go.style.cssText = 'display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:11px;background:#6002EE;color:#fff;font:600 15px "Plus Jakarta Sans",sans-serif;text-decoration:none;align-self:flex-start;';
+    col.appendChild(go);
 
-    _PAY_FIELDS.forEach(function (f) {
+    if (_PAY_FIELDS_ON_PROFILE) _PAY_FIELDS.forEach(function (f) {
       var h = document.createElement('div');
       h.className = 'input-heading';
       h.textContent = f.label;
@@ -2848,13 +2859,10 @@ var LokaliProfilePage = (function () {
         return a + b2;
       }, 'Edit', !!v.owner_bio);
       coll(pay, 'payments', function () {
-        var labels = [];
-        [['input-venmo', 'Venmo'], ['input-cashapp', 'Cash App'], ['input-paypal', 'PayPal'], ['input-zelle', 'Zelle'], ['input-otherpay-url', 'Link']].forEach(function (p) {
-          var el = document.getElementById(p[0]);
-          if (el && el.value && el.value.trim()) labels.push(p[1]);
-        });
-        return labels.length ? labels.join(' · ') + ' linked' : 'Let customers pay you directly';
-      }, 'Edit', _rfPayFilled().length > 0);
+        var names = { venmo_username: 'Venmo', cashapp_cashtag: 'Cash App', paypalme_slug: 'PayPal', zelle_contact: 'Zelle', other_pay_url: 'Link' };
+        var labels = _rfPayFilled().map(function (k) { return names[k]; });
+        return (labels.length ? labels.join(' · ') + ' linked. ' : '') + 'Now on the Payments page';
+      }, 'Open', _rfPayFilled().length > 0);
       _rfInjectCompleteness();
       _refreshNavStates();
       _rfScrollspy();
@@ -3374,12 +3382,12 @@ var LokaliProfilePage = (function () {
       // 2026-10-02 LinkedIn (public). Only sent when the injected field exists,
       // so a stale cached embed can never null out a saved link.
       linkedin_url:         document.getElementById('lok-linkedin-input') ? _getValueByAnyId(['lok-linkedin-input']) : undefined,
-      venmo_username:       _getValueByAnyId(['input-venmo']),
-      cashapp_cashtag:      _getValueByAnyId(['input-cashapp']),
-      paypalme_slug:        _getValueByAnyId(['input-paypal']),
-      zelle_contact:        _getValueByAnyId(['input-zelle']),
-      other_pay_url:        _getValueByAnyId(['input-otherpay-url']),
-      other_pay_label:      _getValueByAnyId(['input-otherpay-label']),
+      venmo_username:       document.getElementById('input-venmo') ? _getValueByAnyId(['input-venmo']) : undefined,
+      cashapp_cashtag:      document.getElementById('input-cashapp') ? _getValueByAnyId(['input-cashapp']) : undefined,
+      paypalme_slug:        document.getElementById('input-paypal') ? _getValueByAnyId(['input-paypal']) : undefined,
+      zelle_contact:        document.getElementById('input-zelle') ? _getValueByAnyId(['input-zelle']) : undefined,
+      other_pay_url:        document.getElementById('input-otherpay-url') ? _getValueByAnyId(['input-otherpay-url']) : undefined,
+      other_pay_label:      document.getElementById('input-otherpay-label') ? _getValueByAnyId(['input-otherpay-label']) : undefined,
       contact_email:        _getValueByAnyId(['input-contact-email', 'contact-email', 'contact_email', 'public_email']),
       phone_number:         phoneNumber,
       address:              addressValue,
@@ -3443,12 +3451,12 @@ var LokaliProfilePage = (function () {
       instagram_handle:     payload.instagram_handle != null ? String(payload.instagram_handle) : '',
       website_url:          payload.website_url != null ? String(payload.website_url) : '',
       linkedin_url:         payload.linkedin_url === undefined ? undefined : String(payload.linkedin_url == null ? '' : payload.linkedin_url), // 2026-10-02
-      venmo_username:       payload.venmo_username != null ? String(payload.venmo_username) : '',
-      cashapp_cashtag:      payload.cashapp_cashtag != null ? String(payload.cashapp_cashtag) : '',
-      paypalme_slug:        payload.paypalme_slug != null ? String(payload.paypalme_slug) : '',
-      zelle_contact:        payload.zelle_contact != null ? String(payload.zelle_contact) : '',
-      other_pay_url:        payload.other_pay_url != null ? String(payload.other_pay_url) : '',
-      other_pay_label:      payload.other_pay_label != null ? String(payload.other_pay_label) : '',
+      venmo_username:       payload.venmo_username === undefined ? undefined : (payload.venmo_username != null ? String(payload.venmo_username) : ''),
+      cashapp_cashtag:      payload.cashapp_cashtag === undefined ? undefined : (payload.cashapp_cashtag != null ? String(payload.cashapp_cashtag) : ''),
+      paypalme_slug:        payload.paypalme_slug === undefined ? undefined : (payload.paypalme_slug != null ? String(payload.paypalme_slug) : ''),
+      zelle_contact:        payload.zelle_contact === undefined ? undefined : (payload.zelle_contact != null ? String(payload.zelle_contact) : ''),
+      other_pay_url:        payload.other_pay_url === undefined ? undefined : (payload.other_pay_url != null ? String(payload.other_pay_url) : ''),
+      other_pay_label:      payload.other_pay_label === undefined ? undefined : (payload.other_pay_label != null ? String(payload.other_pay_label) : ''),
       contact_email:        payload.contact_email != null ? String(payload.contact_email) : '',
       phone_number:         payload.phone_number != null ? String(payload.phone_number) : '',
       address:              payload.address != null ? String(payload.address) : '',
