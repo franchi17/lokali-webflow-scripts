@@ -222,7 +222,7 @@
   function showList(flash) {
     root.innerHTML = ''; root.className = 'lkea-lv';
     var top = document.createElement('div'); top.className = 'lkea-top';
-    top.innerHTML = '<div><h1 class="lkea-h1">Events</h1><p class="lkea-intro">Classes, workshops and openings. Guests sign up or pay by card, and their names land on your guest list.</p></div>' +
+    top.innerHTML = '<div><h1 class="lkea-h1">Events</h1><p class="lkea-intro">For things you host: your own class, workshop, show or market, with a guest list or tickets. Going to a market someone else runs? Tell your followers instead, under Followers, Where I\'ll be.</p></div>' +
       '<button type="button" class="lkea-btn" data-add>Add an event</button>';
     root.appendChild(top);
     top.querySelector('[data-add]').addEventListener('click', function () { showForm(null); });

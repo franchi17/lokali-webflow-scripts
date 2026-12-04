@@ -239,7 +239,8 @@
       html += '</div>';
     } else {
     if (k === 'where') {
-      html += '<div class="lkf-row"><div class="lkf-f wide"><label for="lkf-place">Place</label><input class="lkf-in" id="lkf-place" data-d="place" maxlength="120" placeholder="e.g. Saturday farmers market" value="' + esc(d.place) + '"></div></div>' +
+      html += '<p class="lkf-sub" style="margin:0 0 10px;">For markets and pop-ups you are going to, including ones another vendor on Lokali hosts. Hosting your own, with a guest list or tickets? That is an Event.</p>' +
+        '<div class="lkf-row"><div class="lkf-f wide"><label for="lkf-place">Place</label><input class="lkf-in" id="lkf-place" data-d="place" maxlength="120" placeholder="e.g. Saturday farmers market" value="' + esc(d.place) + '"></div></div>' +
         '<div class="lkf-row">' +
           '<div class="lkf-f"><label for="lkf-date">Date</label><input class="lkf-in" type="date" id="lkf-date" data-d="date" value="' + esc(d.date) + '"></div>' +
           '<div class="lkf-f"><label for="lkf-from">From</label><input class="lkf-in" type="time" id="lkf-from" data-d="from" value="' + esc(d.from) + '"></div>' +
