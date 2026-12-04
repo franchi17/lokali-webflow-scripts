@@ -735,7 +735,7 @@
     '.lok-set-btn[disabled]{opacity:.55;cursor:default;}' +
     '.lok-sf{font-family:' + FONT + ';margin:0 0 8px;scroll-margin-top:84px;}' +
     '.lok-sf-head{font-size:15px;line-height:1.45;font-weight:700;color:#1A1829;margin:22px 0 4px;}' +
-    '.lok-set-other .lok-sf:first-of-type .lok-sf-head{margin-top:4px;}' +
+    '.lok-set-other .lok-set-sub + .lok-sf .lok-sf-head{margin-top:4px;}' +
     '.lok-sf-sub{font-size:13.5px;line-height:1.5;color:#6E6A85;margin:0 0 12px;}' +
     '.lok-sf-list{display:flex;flex-direction:column;gap:8px;margin:0 0 12px;}' +
     '.lok-sf-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 12px 10px 10px;border:1px solid #DEDAEE;border-radius:12px;background:#fff;}' +
@@ -1161,8 +1161,8 @@
     var ADD_ERR = {
       name_required: 'Enter the business name.',
       email_invalid: 'That email does not look right.',
-      email_taken: 'That email already has a Lokali login. Use a different one, or connect that storefront with Connect one that has its own login.',
-      email_not_yours: 'Use a version of your own email with a + in it, like you+shop@yourdomain.com. A business with its own separate inbox signs up on its own, then joins through Connect one that has its own login.', // SEC-105
+      email_taken: 'That email already has a Lokali login. Use a different one, or connect that storefront with the Connect button below.',
+      email_not_yours: 'Use a version of your own email with a + in it, like you+shop@yourdomain.com. A business with its own separate inbox signs up on its own, then joins with the Connect button below.', // SEC-105
       same_name: 'One of your storefronts already has that name.',
       group_full: 'One group can hold 10 storefronts. Disconnect one first.',
       already_sent: 'We sent that email a moment ago. Check the inbox (and spam) before sending another.',
@@ -1577,7 +1577,7 @@
     // F 2026-12-04: reviews always show (the switch is gone; nobody had it off, checked
     // live: 0 of 2 vendor_preferences rows). The column and its save path stay.
     var revRow = $('toggle-visibility-reviews'); revRow = revRow ? revRow.parentNode : null;
-    if (revRow && revRow.parentNode === sStore) revRow.style.setProperty('display', 'none', 'important');
+    if (revRow) revRow.style.setProperty('display', 'none', 'important');
     // F 2026-12-04: the web address is about you, so it lives under You.
     var slug = $('lok-slug-section'); if (slug) sYou.appendChild(slug);
     // The Classic/Gallery look card is gone (F 2026-12-04): every storefront shows the
