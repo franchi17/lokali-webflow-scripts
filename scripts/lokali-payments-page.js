@@ -1,5 +1,5 @@
 /*
- * Lokali — vendor dashboard Payments page (/vendor-dashboard/payments).
+ * Lokali - vendor dashboard Payments page (/vendor-dashboard/payments).
  * F 2026-12-04: "I want the payments tab and the orders tab to go live too."
  * Five-expert review: docs/design/payments-page-2026-12/ in the Lokali repo.
  *
@@ -33,7 +33,7 @@
     { key: 'cashapp_cashtag', id: 'lok-pp-cashapp', label: 'Cash App $Cashtag',            ph: 'For example, yourcashtag (no $)',      kind: 'handle' },
     { key: 'paypalme_slug',   id: 'lok-pp-paypal',  label: 'PayPal.Me',                    ph: 'For example, yourpaypalname',          kind: 'handle' },
     { key: 'zelle_contact',   id: 'lok-pp-zelle',   label: 'Zelle (email or U.S. mobile)', ph: 'For example, you@business.com',        kind: 'zelle' },
-    { key: 'other_pay_url',   id: 'lok-pp-other',   label: 'Other payment link',           ph: 'https://…',                            kind: 'url' },
+    { key: 'other_pay_url',   id: 'lok-pp-other',   label: 'Other payment link',           ph: 'https://\u2026',                            kind: 'url' },
     { key: 'other_pay_label', id: 'lok-pp-olabel',  label: 'Label for that link (optional)', ph: 'For example, Buy Me a Coffee',       kind: 'label' }
   ];
   var NAMES = { venmo_username: 'Venmo username', cashapp_cashtag: 'Cash App cashtag', paypalme_slug: 'PayPal.Me name', zelle_contact: 'Zelle email or phone', other_pay_url: 'Payment link' };
@@ -70,7 +70,7 @@
     '.lok-pp-grid{display:grid;grid-template-columns:1fr;gap:18px;align-items:start;}' +
     '@media (min-width:1100px){.lok-pp-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);}}' +
     '.lok-pp-card{background:#fff;border:1px solid ' + LINE + ';border-radius:16px;padding:22px 22px 20px;}' +
-    '.lok-pp-card.main{border:2px solid ' + VIOLET + ';}' +
+    '.lok-pp-card.lok-pp-lead{border:2px solid ' + VIOLET + ';}' +
     '.lok-pp-chip{display:inline-block;background:#F3F0FF;color:#4B2FB3;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;margin:0 0 10px;}' +
     '.lok-pp-title{font-size:19px;font-weight:700;color:' + INK + ';margin:0 0 6px;}' +
     '.lok-pp-text{font-size:14px;line-height:1.6;color:' + BODY + ';margin:0 0 10px;}' +
@@ -99,7 +99,7 @@
       '<h1 class="lok-pp-h1">Payments</h1>' +
       '<p class="lok-pp-sub">Two ways shoppers can pay you. You can offer both.</p>' +
       '<div class="lok-pp-grid">' +
-        '<section class="lok-pp-card main" aria-labelledby="lok-pp-card-t">' +
+        '<section class="lok-pp-card lok-pp-lead" aria-labelledby="lok-pp-card-t">' +
           '<span class="lok-pp-chip">Tax handled</span>' +
           '<h2 class="lok-pp-title" id="lok-pp-card-t">Card payments on Lokali</h2>' +
           '<p class="lok-pp-text">Shoppers fill a bag and pay by card right on your Lokali pages. The money goes to your bank. For products; services keep Inquire and Book now.</p>' +
@@ -114,7 +114,7 @@
         '<section class="lok-pp-card" aria-labelledby="lok-pp-direct-t">' +
           '<h2 class="lok-pp-title" id="lok-pp-direct-t">Paid straight to you</h2>' +
           '<p class="lok-pp-text">Shoppers pay you directly through Venmo, Cash App, Zelle or PayPal. No Lokali fee.</p>' +
-          '<p class="lok-pp-text">These sales happen outside Lokali, so they won’t show on your Orders page. Any sales tax on them is yours to handle, and you update your stock yourself (the Sold 1 button on Products).</p>' +
+          '<p class="lok-pp-text">These sales happen outside Lokali, so they won\u2019t show on your Orders page. Any sales tax on them is yours to handle, and you update your stock yourself (the Sold 1 button on Products).</p>' +
           '<div class="lok-pp-fields">' + fields + '</div>' +
           '<div class="lok-pp-err" id="lok-pp-err" role="alert"></div>' +
           '<div class="lok-pp-row"><button type="button" class="lok-pp-btn" id="lok-pp-save">Save links</button><span class="lok-pp-ok" id="lok-pp-ok" role="status">Saved</span></div>' +
@@ -158,16 +158,16 @@
     var c = collect();
     if (c.error) { showErr(c.error); var fe = $(c.field); if (fe) fe.focus(); return; }
     var SB = window.LokaliSupabaseAPI;
-    if (!vendorId || !SB || !SB.vendors || !SB.vendors.updateProfile) { showErr('We couldn’t reach Lokali, so nothing changed. Try again in a moment.'); return; }
+    if (!vendorId || !SB || !SB.vendors || !SB.vendors.updateProfile) { showErr('We couldn\u2019t reach Lokali, so nothing changed. Try again in a moment.'); return; }
     btn.disabled = true; btn.textContent = 'Saving';
     SB.vendors.updateProfile(vendorId, c.fields).then(function (res) {
       btn.disabled = false; btn.textContent = 'Save links';
-      if (!res || res.error) { showErr('That didn’t save. Try again in a moment.'); return; }
+      if (!res || res.error) { showErr('That didn\u2019t save. Try again in a moment.'); return; }
       fill(Object.assign({}, c.fields, (res && res.data) || {}));
       dirty = false;
       try { if (window.LokaliAPI && window.LokaliAPI.vendors && window.LokaliAPI.vendors.invalidateMe) window.LokaliAPI.vendors.invalidateMe(); } catch (e) {}
       var ok = $('lok-pp-ok'); if (ok) { ok.style.display = 'inline'; setTimeout(function () { ok.style.display = 'none'; }, 2500); }
-    }, function () { btn.disabled = false; btn.textContent = 'Save links'; showErr('That didn’t save. Try again in a moment.'); });
+    }, function () { btn.disabled = false; btn.textContent = 'Save links'; showErr('That didn\u2019t save. Try again in a moment.'); });
   }
 
   function hideShell(mount) {
