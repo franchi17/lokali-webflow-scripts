@@ -1485,7 +1485,9 @@
     // #253 shopping as yourself) left the You section so 'storefront' means only
     // this business. Placed before Close; Verify and Spotlight stay with the plan.
     var sOther = mk('section', sYou.className.replace(/\blok-set-sec\b/, '').trim() + ' lok-set-other');
-    sOther.innerHTML = '<div class="form-heading-div"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6002EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg><div class="section-heading"></div></div>';
+    // Same icon shape as the native headings (img.heading-icon.purple = the lavender tile).
+    var swapIcon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#6002EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>');
+    sOther.innerHTML = '<div class="form-heading-div"><img src="' + swapIcon + '" alt="" class="heading-icon purple"><div class="section-heading"></div></div>';
     form.insertBefore(sOther, sClose);
     sOther.appendChild(mk('div', 'lok-set-sub', 'Each one shows up in your menu, so you can switch without signing out.'));
     mountStorefrontsCard(sOther); // #215
