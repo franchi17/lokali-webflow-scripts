@@ -55,7 +55,7 @@
       '#lk-bag .lb-name{font-weight:700;font-size:15px;line-height:1.3;}#lk-bag .lb-picks{font-size:13px;color:' + GRAY + ';margin-top:2px;}' +
       '#lk-bag .lb-qty{display:flex;align-items:center;gap:6px;margin-top:8px;}' +
       '#lk-bag .lb-qty button{width:36px;height:36px;border-radius:999px;border:1px solid ' + LINE + ';background:#fff;color:' + V + ';font-size:18px;font-weight:700;cursor:pointer;}' +
-      '#lk-bag .lb-qty span{min-width:22px;text-align:center;font-weight:700;}#lk-bag .lb-rm{margin-left:8px;background:none;border:0;color:' + GRAY + ';font-size:13px;text-decoration:underline;cursor:pointer;}' +
+      '#lk-bag .lb-qty span{min-width:22px;text-align:center;font-weight:700;}#lk-bag .lb-qty .lb-rm{width:auto;height:auto;margin-left:8px;background:none;border:0;font-weight:500;color:' + GRAY + ';font-size:13px;text-decoration:underline;cursor:pointer;}' +
       '#lk-bag .lb-price{margin-left:auto;font-weight:700;font-size:15px;white-space:nowrap;}' +
       '#lk-bag .lb-h3{font-size:14px;font-weight:700;margin:18px 0 6px;}' +
       '#lk-bag .lb-way{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid ' + LINE + ';border-radius:14px;margin:6px 0;cursor:pointer;min-height:48px;font-size:15px;}' +
