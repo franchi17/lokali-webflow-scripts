@@ -1280,6 +1280,7 @@ const LokaliProductsPage = (() => {
     _galDimensions = product.dimensions || null;
     _legacyTurnaroundDays = product.turnaround_days != null ? product.turnaround_days : null;
     _choices = product.choices && Array.isArray(product.choices.groups) ? JSON.parse(JSON.stringify(product.choices)) : null; // Selling 2026-12
+    _taxKind = ['goods', 'food', 'food_taxed'].indexOf(product.tax_kind) >= 0 ? product.tax_kind : null; paintTaxKind(); // FOOD TAX
     if (el.fieldName())        el.fieldName().value        = product.product_name || '';
     if (el.fieldDescription()) el.fieldDescription().value = product.product_description || '';
     if (el.fieldCategory())    el.fieldCategory().value    = product.category_id || '';
@@ -1337,6 +1338,7 @@ const LokaliProductsPage = (() => {
     _leadTime = null;       // #78
     _galArtistId = null; _galMedium = null; _galDimensions = null; _galSel = []; syncGalleryFields(); // GALLERY
     _choices = null; _choicePhotos = []; paintChoices(); // Selling 2026-12
+    _taxKind = null; paintTaxKind(); // FOOD TAX
     _legacyTurnaroundDays = null;
     syncLeadInput(null);
 
@@ -1488,6 +1490,46 @@ const LokaliProductsPage = (() => {
   const CH_PRESETS = ['Color', 'Size', 'Pendant style', 'Clasp', 'Length'];
   const chEsc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+  // ---------------------------------------------------------------------------
+  // FOOD TAX (F 2026-12-04 'Yes, fix food tax', patch_product_tax_kind.sql).
+  // "Is this food or drink?" above Choices, on storefronts that take card
+  // payments. Lokali collects Texas sales tax at checkout and food to take home
+  // is not taxed there, so the answer picks the tax code (lib/tax.ts). Left
+  // unanswered = taxed like any other piece, except on Food storefronts, whose
+  // card checkout waits for the answer.
+  // ---------------------------------------------------------------------------
+  let _taxKind = null;            // 'goods' | 'food' | 'food_taxed' | null (unanswered)
+  const TK_OPTS = [
+    ['goods', 'No', ''],
+    ['food', 'Yes, food or drink to take home', 'Baked goods, snacks, groceries, coffee beans. No sales tax in Texas.'],
+    ['food_taxed', 'Yes, but candy, soft drinks, or food sold hot or ready to eat', 'Texas sales tax applies.']
+  ];
+  const mountTaxKind = (beforeEl) => {
+    if (document.getElementById('lok-product-taxkind')) return;
+    if (!window.LokaliSupabaseAPI?.capabilities?.productTaxKind || !beforeEl) return;
+    const host = document.createElement('div');
+    host.id = 'lok-product-taxkind';
+    host.style.cssText = 'margin-top:14px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;color:#1A1829;';
+    beforeEl.insertAdjacentElement('beforebegin', host);
+    paintTaxKind();
+  };
+  const paintTaxKind = () => {
+    const host = document.getElementById('lok-product-taxkind');
+    if (!host) return;
+    let h = '<div style="font-size:13px;line-height:1.45;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#4A4761;margin-bottom:4px;">Is this food or drink?</div>' +
+      '<div style="font-size:12px;color:#6E6A85;line-height:1.5;margin-bottom:8px;">Lokali adds Texas sales tax when a shopper pays by card. Food to take home has none, so tell us which this is.</div>' +
+      '<div role="radiogroup" aria-label="Is this food or drink?" style="display:flex;flex-direction:column;gap:6px;">';
+    TK_OPTS.forEach(([v, label, hint]) => {
+      const on = _taxKind === v;
+      h += '<label style="display:flex;gap:10px;align-items:flex-start;min-height:44px;box-sizing:border-box;padding:10px 12px;border-radius:12px;cursor:pointer;border:1px solid ' + (on ? '#6002EE' : '#E6E4F0') + ';background:' + (on ? '#F7F3FF' : '#fff') + ';">' +
+        '<input type="radio" name="lok-taxkind" value="' + v + '"' + (on ? ' checked' : '') + ' style="margin:3px 0 0;accent-color:#6002EE;flex:none;">' +
+        '<span style="font-size:14px;line-height:1.45;">' + chEsc(label) + (hint ? '<span style="display:block;font-size:12px;color:#6E6A85;">' + chEsc(hint) + '</span>' : '') + '</span></label>';
+    });
+    h += '</div>';
+    host.innerHTML = h;
+    host.querySelectorAll('input[name="lok-taxkind"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { _taxKind = r.value; paintTaxKind(); } }));
+  };
+
   const choicesHost = () => {
     let host = document.getElementById('lok-product-choices');
     if (host) return host;
@@ -1501,6 +1543,7 @@ const LokaliProductsPage = (() => {
     host.style.cssText = 'margin-top:14px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;color:#1A1829;';
     anchorEl.insertAdjacentElement('afterend', host);
     _choicesUiMounted = true;
+    mountTaxKind(host); // FOOD TAX: the question sits just above Choices
     paintChoices();
     return host;
   };
@@ -2395,6 +2438,9 @@ const LokaliProductsPage = (() => {
     // omitted so background autosaves never fail; explicit Save blocks it.
     // #205 shipping price: '' clears (null), a valid amount sets it, an invalid
     // one is omitted (same autosave-safe shape as the Buy link).
+    // FOOD TAX: sent only once the question is on the page (card storefronts),
+    // so a form that never showed it cannot wipe an earlier answer.
+    if (document.getElementById('lok-product-taxkind')) payload.tax_kind = _taxKind;
     if (shipPriceInput()) {
       const sc = readShipCents();
       if (sc !== undefined) payload.shipping_cents = sc;

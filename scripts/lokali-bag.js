@@ -130,6 +130,7 @@
   function errText(d, b) {
     var code = d.error || '';
     var who = d.products_id ? nameOf(b, d.products_id) : 'One piece';
+    if (code === 'tax_kind_needed') return who + ' cannot be paid by card yet: the shop still has to finish setting it up. Use Inquire on the piece, or remove it to keep going.';
     if (code === 'out_of_stock') return (d.group ? who + ' in ' + d.group : who) + ': only ' + (d.available || 0) + ' left. Lower the number to keep going.';
     if (code === 'choice_needed') return who + ' needs a choice (' + (d.group || 'an option') + '). Remove it and add it again from its page.';
     if (code === 'product_not_available' || code === 'not_priced') return who + ' is no longer for sale. Remove it to keep going.';
