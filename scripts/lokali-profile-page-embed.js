@@ -3413,7 +3413,7 @@ var LokaliProfilePage = (function () {
     if (_vendor && Array.isArray(_vendor.locations_id) && _vendor.locations_id.length && (!payload.locations_id || !payload.locations_id.length)) return 'Keep at least one service area. Without one your storefront drops out of the Market.';
     // #147 (F 2026-08-22): address is required — never public, used to confirm the
     // vendor is in the neighborhood they list under.
-    if (!payload.address || !String(payload.address).trim()) return 'Your business address is required. It’s never shown publicly. We use it only to confirm you’re in the neighborhood you list under.';
+    if (!payload.address || !String(payload.address).trim()) return 'Your business address is required. It’s never shown publicly. We use it to confirm you’re in the neighborhood you list under and, on a paid plan, to fill in your billing address.';
     if (payload.contact_email && payload.contact_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.contact_email)) return 'Please enter a valid email address.';
     if (_phone) {
       var phoneEl = _phone.input || document.getElementById('input-phone') || document.getElementById('phone');
@@ -3483,7 +3483,8 @@ var LokaliProfilePage = (function () {
   // block — see patch_vendor_address_geo.sql / patch_sec050_address_geo_revoke).
   var _addrGeo = null;          // last resolved geo for the address in the field
   var _addrGeoFor = '';         // the address string _addrGeo belongs to
-  var ADDR_WHY = 'Your address is never public. We use it only to confirm you’re actually in the neighborhood you list under. Lokali is local, so it should be within about 50 miles of an area you serve. US addresses only.';
+  // F 2026-12-04: the address also pre-fills the plan sign-up billing address (Texas sales tax on plans, API #347).
+  var ADDR_WHY = 'Your address is never public. We use it for two things: to confirm you’re in the neighborhood you list under (within about 50 miles of an area you serve), and, if you choose a paid plan, to fill in your billing address so the Texas sales tax on your plan is right. US addresses only.';
 
   // SEC-050 (2026-08-24): the address is resolved SERVER-SIDE. The browser
   // sends only the typed text to /address/resolve (Supabase JWT); the route
