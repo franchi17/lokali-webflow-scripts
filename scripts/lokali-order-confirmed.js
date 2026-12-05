@@ -114,6 +114,7 @@
       '<p><strong>' + esc(o.vendor && o.vendor.name || 'The vendor') + '</strong> has your order and ' + how + '. A receipt is on its way to ' + esc(o.shopper_email_masked || 'your email') + '.</p>' +
       itemsHtml(o) +
       '<div class="oc-row"><span>Items</span><span>' + money(o.subtotal_cents) + '</span></div>' +
+      (o.discount_cents > 0 ? '<div class="oc-row"><span>' + esc(o.discount_label || 'Discount') + '</span><span>\u2212' + money(o.discount_cents) + '</span></div>' : '') +
       (o.shipping_cents > 0 ? '<div class="oc-row"><span>Shipping</span><span>' + money(o.shipping_cents) + '</span></div>' : '') +
       (o.tax_cents > 0 ? '<div class="oc-row"><span>' + (o.tax_by_lokali ? 'Texas sales tax (collected by Lokali)' : 'Tax') + '</span><span>' + money(o.tax_cents) + '</span></div>' : '') +
       '<div class="oc-row t"><span>Total</span><span>' + money(o.total_cents) + '</span></div>' +

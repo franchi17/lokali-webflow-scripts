@@ -55,6 +55,7 @@
     e = e || {};
     var c = cleanCode(e.code);
     if (e.reason === 'code_ended') return c + ' ended' + (e.ended_on ? ' on ' + onDate(e.ended_on) : '') + '.';
+    if (e.reason === 'code_wait') return 'Too many codes were tried from this connection. Try ' + c + ' again in an hour.';
     if (e.reason === 'code_min') return 'Add ' + money(e.need_cents) + ' more to use ' + c + '.';
     return "That code isn't one of this shop's. Check the spelling.";
   }
@@ -268,7 +269,8 @@
         h += '<div class="lb-note">Everything ships together in one package' + (sd ? ', within ' + sd + ' day' + (sd === 1 ? '' : 's') : '') + '. You type the full address on the payment page.</div>';
       }
     }
-    if (q.subtotal_cents != null) {
+    // codes_on: the discount part of the database answered. Without it the box stays hidden.
+    if (q.subtotal_cents != null && q.codes_on === true) {
       h += '<div class="lb-h3">Have a code?</div>';
       if (q.code) {
         h += '<div class="lb-coded"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="' + V + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' +
