@@ -2691,6 +2691,7 @@
       appendBlockedSendersSection(grid);           // #201
       appendHolidayGiftsSection(pinned);           // #249 holiday gift page (always open)
       appendInterestSection(pinned);               // Content Day 2027 (always open)
+      appendTakePlaceSection(pinned);              // in-person payments far from the shop (only when there are any)
       appendTagSuggestionsSection(grid, a, null);
       appendSpotlightCreativesSection(grid);
       appendPairingFeedbackSection(grid);
@@ -4034,6 +4035,7 @@
 
     appendReportsSection(zAttn.grid, ov);
     appendAddressFlagsSection(zAttn.grid);   // #147
+    appendTakePlaceSection(zAttn.grid);      // in-person payments far from the shop (only when there are any)
     appendBlockedSendersSection(zAttn.grid);  // #201
     appendHolidayGiftsSection(zAttn.grid);    // #249
     appendSpotlightCreativesSection(zAttn.grid);
@@ -4405,6 +4407,54 @@
       });
     }
     load();
+  }
+
+  // Take a payment, option B (F 2026-12-05 "Build option B for the in-person zip").
+  // On an in-person payment the vendor types the zip of where they are selling and the
+  // Texas sales tax follows it. Nothing changes on their screen; the server stores how far
+  // that zip is from the storefront's own address and listed areas, and this lists PAID
+  // in-person orders taken more than 60 miles away (admin_take_place_flags, its own RPC,
+  // admin_overview() untouched). Informational: nothing is blocked, nothing needs an answer,
+  // so it never counts in "needs you", and with nothing to show the section is not drawn at all.
+  function appendTakePlaceSection(wrap) {
+    // Called on the shared client directly (as admin_board_get is), so the site-wide
+    // lokali-supabase-client.js pin does not have to move for this.
+    var c = window.LokaliSupabase;
+    if (!c || typeof c.rpc !== 'function') return;
+    Promise.resolve(c.rpc('admin_take_place_flags')).then(function (res) {
+      var d = res && res.data;
+      var rows = (d && d.ok === true && d.flags) || [];
+      if (!rows.length) return;
+      var host = el('div', 'lk-admin-section lk-admin-section-info lk-admin-section-wide');
+      var t = el('div', 'lk-admin-qtitle');
+      t.appendChild(document.createTextNode('Payments taken far from the shop'));
+      t.appendChild(el('span', 'lk-admin-qcount', String(rows.length)));
+      host.appendChild(t);
+      host.appendChild(el('p', 'lk-admin-sub',
+        'In-person payments from the last 90 days where the zip the vendor typed is more than ' + (d.miles_limit || 60) +
+        ' miles from their address and every area they list. The sales tax followed that zip. Nothing is blocked. Worth a look if one storefront shows up often.'));
+      var table = el('table', 'lk-ah-table');
+      var thead = document.createElement('thead'), hr = document.createElement('tr');
+      ['Storefront', 'Where they said', 'How far', 'Sale', 'Day'].forEach(function (h) { var th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+      thead.appendChild(hr); table.appendChild(thead);
+      var tb = document.createElement('tbody');
+      var money = function (c) { return '$' + (Math.round(Number(c) || 0) / 100).toFixed(2); };
+      rows.forEach(function (r) {
+        var tr = document.createElement('tr');
+        var who = document.createElement('td');
+        var b = document.createElement('b'); b.textContent = r.business_name || 'Unknown vendor'; who.appendChild(b);
+        var sub = el('div', 'lk-admin-row-l2'); sub.textContent = 'lists: ' + (r.areas || 'no areas'); who.appendChild(sub);
+        tr.appendChild(who);
+        [(r.place_label ? r.place_label + ' · ' : '') + (r.place_zip || ''),
+         '~' + Math.round(Number(r.miles) || 0) + ' mi',
+         money(r.total_cents) + ' (' + money(r.tax_cents) + ' tax)',
+         r.at ? fmtLocalDay(r.at) : ''].forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb); host.appendChild(table);
+      wrap.appendChild(host);
+      if (window.__lokPaintAttn) window.__lokPaintAttn();
+    }).catch(function () {});
   }
 
   function appendAddressFlagsSection(wrap) {
