@@ -1174,6 +1174,7 @@
             'html #vd-lok-buy,html #vd-lok-buy:hover{background:#6002EE !important;background-image:none !important;border-color:#6002EE !important;color:#fff !important;}' +
             'html #vd-lok-buy *{color:#fff !important;}html #vd-lok-buy:hover{background:#4F02C4 !important;}' +
             '#vd2-bar #vd2-bar-lok.vd2-bar-buy{background:#6002EE;color:#fff;}' +
+            '#vd-lok-buy{scroll-margin-top:72px;}' +
             '#vd-lok-sheet .lb-total{display:flex;justify-content:space-between;font-weight:700;font-size:15px;border-top:1px solid #EEEDF6;padding-top:10px;margin-top:10px;}' +
             '#vd-lok-sheet .lb-go{display:block;width:100%;margin-top:12px;min-height:46px;border:0;border-radius:999px;background:#6002EE;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;}#vd-lok-sheet .lb-go[disabled]{opacity:.6;cursor:default;}' +
             '#vd-lok-sheet .lb-note{font-size:12px;color:#6E6A85;margin-top:8px;line-height:1.5;}#vd-lok-sheet .lb-err{font-size:13px;color:#B1006A;margin-top:8px;display:none;}' +
@@ -1209,7 +1210,22 @@
         if (bar && !document.getElementById('vd2-bar-lok')) {
           var mb = document.createElement('button'); mb.type = 'button'; mb.id = 'vd2-bar-lok'; mb.className = 'vd2-bar-buy';
           mb.textContent = 'Buy on Lokali';
-          mb.addEventListener('click', function () { btn.click(); });
+          // Experience test 2026-12-05: the bar only shows while the page's own
+          // button is off screen, so the box opened below that button, out of
+          // sight, and the tap "did nothing". From the bar: open (never close)
+          // the box, then bring the button + box up under the header.
+          mb.addEventListener('click', function () {
+            var s = document.getElementById('vd-lok-sheet');
+            if (!s || s.style.display === 'none') btn.click();
+            s = document.getElementById('vd-lok-sheet');
+            if (!s || s.classList.contains('vd-lok-float')) return;
+            var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            btn.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+            // A glide that never starts (background tab, some in-app browsers) must not leave the box out of sight.
+            if (!calm) setTimeout(function () { var t = btn.getBoundingClientRect().top; if (t < 0 || t > window.innerHeight * 0.6) btn.scrollIntoView({ block: 'start' }); }, 700);
+            var h = s.querySelector('.lb-h');
+            if (h) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) {} }
+          });
           bar.insertBefore(mb, bar.firstChild);
         }
         // Selling 2026-12: the sheet is now choices + quantity + "Add to bag".
