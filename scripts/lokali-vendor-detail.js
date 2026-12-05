@@ -1241,6 +1241,14 @@
           var info = null, picks = {}, firstImg = null;
           function groups() { return (info && info.choices && info.choices.groups) || []; }
           function optOf(g, label) { for (var i = 0; i < g.options.length; i++) if (g.options[i].label === label) return g.options[i]; return null; }
+          // Size-by-color grid (patch_choice_grid.sql): the picked size's option may keep
+          // a count per color in "by". A color missing from it = none left.
+          function pairLeft(o0, label) {
+            if (!o0 || !o0.by || typeof o0.by !== 'object') return null;
+            var want = String(label || '').trim().toLowerCase();
+            for (var k in o0.by) if (Object.prototype.hasOwnProperty.call(o0.by, k) && String(k).trim().toLowerCase() === want) return Number(o0.by[k]) || 0;
+            return 0;
+          }
           function unit() {
             var u = info ? info.unit_amount_cents : (opt.unit_amount_cents || 0);
             groups().forEach(function (g) { var o = optOf(g, picks[g.name]); if (o) u += o.add_cents || 0; });
@@ -1251,6 +1259,8 @@
             if (info && info.stock != null) m = Math.min(m, info.stock);
             var g0 = groups()[0], o0 = g0 && optOf(g0, picks[g0.name]);
             if (o0 && o0.left != null) m = Math.min(m, o0.left);
+            var g1 = groups()[1];
+            if (g1 && picks[g1.name]) { var pl = pairLeft(o0, picks[g1.name]); if (pl != null) m = Math.min(m, pl); }
             return Math.max(0, m);
           }
           function showPhoto(url) {
@@ -1266,8 +1276,16 @@
             for (var i = 1; i <= Math.max(1, m); i++) o += '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + i + '</option>';
             qty.innerHTML = o;
             total.textContent = money(unit() * Number(qty.value || 1));
-            var g0 = groups()[0], o0 = g0 && optOf(g0, picks[g0.name]);
-            left.textContent = o0 && o0.left != null ? (o0.left > 0 ? o0.left + ' left in ' + o0.label.toLowerCase() : 'Sold out in ' + o0.label.toLowerCase())
+            var g0 = groups()[0], o0 = g0 && optOf(g0, picks[g0.name]), g1 = groups()[1];
+            var pl = g1 && picks[g1.name] ? pairLeft(o0, picks[g1.name]) : null;
+            // the second choice's chips: grey out what is gone in the picked size
+            sheet.querySelectorAll('.lb-chip[data-gi="1"]').forEach(function (ch) {
+              var n = pairLeft(o0, ch.getAttribute('data-o'));
+              ch.disabled = n === 0;
+              if (n === 0) ch.setAttribute('aria-label', ch.getAttribute('data-o') + ', sold out'); else ch.removeAttribute('aria-label');
+            });
+            left.textContent = pl != null ? (pl > 0 ? pl + ' left in ' + (o0.label + ', ' + picks[g1.name]).toLowerCase() : 'Sold out in ' + (o0.label + ', ' + picks[g1.name]).toLowerCase())
+              : o0 && o0.left != null ? (o0.left > 0 ? o0.left + ' left in ' + o0.label.toLowerCase() : 'Sold out in ' + o0.label.toLowerCase())
               : (info && info.stock != null && info.stock <= 5 ? (info.stock > 0 ? 'Only ' + info.stock + ' left' : 'Sold out') : '');
             sheet.querySelectorAll('.lb-chip').forEach(function (ch) { ch.classList.toggle('on', picks[ch.getAttribute('data-g')] === ch.getAttribute('data-o')); });
             go.disabled = !info || m < 1;
@@ -1281,7 +1299,7 @@
               return '<div style="font-size:13px;font-weight:600;color:#4A4761;margin-top:6px;">' + escapeText(g.name) + '</div><div class="lb-chips" role="group" aria-label="' + escapeText(g.name) + '">' +
                 g.options.map(function (o) {
                   var out = gi === 0 && o.left === 0;
-                  return '<button type="button" class="lb-chip" data-g="' + escapeText(g.name) + '" data-o="' + escapeText(o.label) + '"' + (out ? ' disabled aria-label="' + escapeText(o.label) + ', sold out"' : '') + '>' +
+                  return '<button type="button" class="lb-chip" data-gi="' + gi + '" data-g="' + escapeText(g.name) + '" data-o="' + escapeText(o.label) + '"' + (out ? ' disabled aria-label="' + escapeText(o.label) + ', sold out"' : '') + '>' +
                     escapeText(o.label) + (o.add_cents ? ' <small>+' + money(o.add_cents) + '</small>' : '') + '</button>';
                 }).join('') + '</div>';
             }).join('');
@@ -1289,6 +1307,9 @@
               ch.addEventListener('click', function () {
                 var g = ch.getAttribute('data-g'), lab = ch.getAttribute('data-o');
                 picks[g] = lab; err.style.display = 'none';
+                // a new size can make the picked color sold out: clear it so the shopper picks again
+                var gz = groups()[0], gy = groups()[1];
+                if (gz && gy && g === gz.name && picks[gy.name] && pairLeft(optOf(gz, lab), picks[gy.name]) === 0) delete picks[gy.name];
                 var grp = null; groups().forEach(function (x) { if (x.name === g) grp = x; });
                 var o = grp && optOf(grp, lab);
                 if (o && o.image) showPhoto(o.image);

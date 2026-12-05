@@ -249,25 +249,82 @@
       if (!list.length) grid.appendChild(el('p', 'sub', st.products.length ? 'No item matches that search.' : 'You have no priced items yet. Type an amount below.'));
     }
 
+    // How many are left for these picks: the size-by-color grid square when the
+    // first choice keeps one ("by", patch_choice_grid.sql), else that option's count.
+    // null = not counted.
+    function sameL(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
+    function leftFor(p, picks, g0label) {
+      var gs = (p.choices && p.choices.groups) || [], g0 = gs[0], g1 = gs[1];
+      if (!g0) return null;
+      var lab = g0label != null ? g0label : picks[g0.name];
+      var o0 = (g0.options || []).filter(function (o) { return sameL(o.label, lab); })[0];
+      if (!o0) return null;
+      if (o0.by && typeof o0.by === 'object' && g1) {
+        if (!picks[g1.name]) return typeof o0.stock === 'number' ? o0.stock : null;
+        var k = Object.keys(o0.by).filter(function (x) { return sameL(x, picks[g1.name]); })[0];
+        return k === undefined ? 0 : (Number(o0.by[k]) || 0);
+      }
+      return typeof o0.stock === 'number' ? o0.stock : null;
+    }
+    function inCart(p, picks) {
+      var n = 0;
+      cartLines().forEach(function (it) {
+        if (it.products_id !== p.id) return;
+        var same = true; Object.keys(picks).forEach(function (g) { if (!sameL(it.picks[g], picks[g])) same = false; });
+        if (same) n += it.quantity;
+      });
+      return n;
+    }
+
     function openChooser(p) {
       chooser.innerHTML = '';
       var box = el('div', 'sheet'); var picks = {};
+      var gs = p.choices.groups || [];
       box.appendChild(el('b', null, p.product_name));
-      (p.choices.groups || []).forEach(function (g) {
+      var rows = [];
+      function paintOpts() {
+        gs.forEach(function (g, gi) {
+          Array.prototype.forEach.call(rows[gi].children, function (b) {
+            var lab = b.getAttribute('data-o');
+            var trial = Object.assign({}, picks); trial[g.name] = lab;
+            var n = gi === 0 ? leftFor(p, {}, lab) : (picks[gs[0].name] ? leftFor(p, trial) : null);
+            var out = n !== null && n !== undefined && n - inCart(p, gi === 0 ? (function () { var q = {}; q[g.name] = lab; return q; })() : trial) < 1;
+            b.disabled = out;
+            b.className = picks[g.name] === lab ? 'on' : '';
+            b.style.opacity = out ? '.45' : '';
+            b.setAttribute('aria-label', lab + (out ? ', none left' : ''));
+          });
+        });
+      }
+      gs.forEach(function (g, gi) {
         box.appendChild(el('label', null, g.name));
-        var row = el('div', 'opts');
+        var row = el('div', 'opts'); rows.push(row);
         (g.options || []).forEach(function (o) {
           var b = el('button', null, o.label + (o.add_cents ? ' (+' + money(o.add_cents) + ')' : '')); b.type = 'button';
-          b.addEventListener('click', function () { picks[g.name] = o.label; Array.prototype.forEach.call(row.children, function (x) { x.className = ''; }); b.className = 'on'; });
+          b.setAttribute('data-o', o.label);
+          b.addEventListener('click', function () {
+            picks[g.name] = o.label; err.textContent = '';
+            // a new size can make the picked color run out: let the vendor pick again
+            if (gi === 0 && gs[1] && picks[gs[1].name]) {
+              var n = leftFor(p, picks);
+              if (n !== null && n - inCart(p, picks) < 1) delete picks[gs[1].name];
+            }
+            paintOpts();
+          });
           row.appendChild(b);
         });
         box.appendChild(row);
       });
       var err = el('div', 'err'); box.appendChild(err);
+      paintOpts();
       var add = el('button', 'btn', 'Add'); add.type = 'button';
       add.addEventListener('click', function () {
-        var miss = (p.choices.groups || []).filter(function (g) { return !picks[g.name]; })[0];
+        var miss = gs.filter(function (g) { return !picks[g.name]; })[0];
         if (miss) { err.textContent = 'Pick a ' + String(miss.name).toLowerCase() + '.'; return; }
+        var n = leftFor(p, picks);
+        if (n !== null && n - inCart(p, picks) < 1) {
+          err.textContent = 'None left in ' + gs.map(function (g) { return picks[g.name]; }).join(', ') + '.'; return;
+        }
         addPiece(p, picks); chooser.innerHTML = ''; drawTiles(); drawBar();
       });
       var cancel = el('button', 'btn alt', 'Cancel'); cancel.type = 'button'; cancel.style.marginLeft = '8px';

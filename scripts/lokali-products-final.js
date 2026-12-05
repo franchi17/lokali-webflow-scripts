@@ -1534,7 +1534,10 @@ const LokaliProductsPage = (() => {
     let host = document.getElementById('lok-product-choices');
     if (host) return host;
     if (!window.LokaliSupabaseAPI?.capabilities?.productChoices) return null;
-    if (!_cardsOk) { cardsOpen(); return null; }
+    // Choice grid 2026-12 (F "Build the grid"): Choices and their counts are for EVERY
+    // storefront now, not only those taking cards. Shoppers see the choices on the
+    // product page once checkout is on; until then they keep the vendor's count.
+    if (!_cardsOk) cardsOpen();
     const stockEl = el.fieldStock();
     const anchorEl = stockEl ? (stockEl.closest('.form-field, .field-group, .w-form-group, div') || stockEl) : null;
     if (!anchorEl) return null;
@@ -1543,21 +1546,38 @@ const LokaliProductsPage = (() => {
     host.style.cssText = 'margin-top:14px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;color:#1A1829;';
     anchorEl.insertAdjacentElement('afterend', host);
     _choicesUiMounted = true;
-    mountTaxKind(host); // FOOD TAX: the question sits just above Choices
+    if (_cardsOk) mountTaxKind(host); // FOOD TAX: the question sits just above Choices (card storefronts only)
     paintChoices();
     return host;
   };
 
-  const chStockTracked = () => !!(_choices && _choices.groups[0] && _choices.groups[0].options.some((o) => o.stock != null && o.stock !== ''));
+  // SIZE-BY-COLOR GRID (patch_choice_grid.sql): with two choices, each first-choice
+  // option keeps a count per second-choice option in "by" ({"White": 4}). The
+  // database adds them up into the option and the piece. Empty square = none.
+  const chHasBy = (o) => !!(o && o.by && typeof o.by === 'object' && Object.keys(o.by).length);
+  const chGridOn = () => !!(_choices && _choices.groups.length === 2 && _choices.groups[0].options.some(chHasBy));
+  const chBySum = (o) => Object.keys(o.by || {}).reduce((t, k) => t + (Number(o.by[k]) || 0), 0);
+  const chSame = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  // One choice left (the second was removed): keep each option's total as its count.
+  const chNormalize = () => {
+    if (!_choices || _choices.groups.length === 2) return;
+    _choices.groups.forEach((g, gi) => g.options.forEach((o) => {
+      if (o.by) { if (gi === 0 && chHasBy(o)) o.stock = chBySum(o); delete o.by; }
+    }));
+  };
+  const chStockTracked = () => chGridOn() || !!(_choices && _choices.groups[0] && _choices.groups[0].options.some((o) => o.stock != null && o.stock !== ''));
 
   const paintChoices = () => {
     const host = document.getElementById('lok-product-choices');
     if (!host) return;
+    chNormalize();
+    if (_cardsOk && !document.getElementById('lok-product-taxkind')) mountTaxKind(host);
     const g = (_choices && _choices.groups) || [];
     const inp = 'box-sizing:border-box;padding:10px 12px;border:1px solid #E6E4F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1A1829;background:#fff;min-height:44px;';
     const pill = 'min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #D9CFFB;background:#fff;color:#6002EE;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;';
     let h = '<div style="font-size:13px;line-height:1.45;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#4A4761;margin-bottom:4px;">Choices <span style="font-weight:500;text-transform:none;color:#6E6A85;">· optional</span></div>' +
-      '<div style="font-size:12px;color:#6E6A85;line-height:1.5;margin-bottom:8px;">Does a shopper pick something before paying, like a color or a pendant style? Add it here. Put how many you have next to each color and Lokali counts them down as they sell.</div>';
+      '<div style="font-size:12px;color:#6E6A85;line-height:1.5;margin-bottom:8px;">Does a shopper pick something before paying, like a color or a pendant style? Add it here. Put how many you have next to each color and Lokali counts them down as they sell.</div>' +
+      (_cardsOk ? '' : '<div style="font-size:12px;color:#4A4761;background:#F7F3FF;border-radius:10px;padding:8px 10px;line-height:1.5;margin-bottom:8px;">Shoppers see these choices on your product page once you take card payments on Lokali. Until then they keep your count.</div>');
     if (!g.length) {
       h += '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + CH_PRESETS.slice(0, 3).map((n) => '<button type="button" data-ch-start="' + chEsc(n) + '" style="' + pill + '">+ ' + chEsc(n) + '</button>').join('') +
         '<button type="button" data-ch-start="" style="' + pill + '">+ Something else</button></div>';
@@ -1571,7 +1591,7 @@ const LokaliProductsPage = (() => {
         h += '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;">' +
           '<input data-ch-lab="' + gi + '.' + oi + '" maxlength="40" value="' + chEsc(o.label) + '" placeholder="' + (gi ? 'Gold' : 'Pink') + '" aria-label="Option name" style="' + inp + 'flex:1 1 120px;min-width:0;">' +
           '<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#6E6A85;">+$<input data-ch-add="' + gi + '.' + oi + '" inputmode="decimal" value="' + (o.add_cents ? (o.add_cents / 100).toFixed(2).replace(/\.00$/, '') : '') + '" placeholder="0" aria-label="Extra price" style="' + inp + 'width:64px;"></label>' +
-          (gi === 0 ? '<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#6E6A85;">How many<input data-ch-stock="' + oi + '" inputmode="numeric" value="' + (o.stock != null ? o.stock : '') + '" placeholder="-" aria-label="How many you have" style="' + inp + 'width:60px;"></label>' : '') +
+          (gi === 0 && g.length < 2 ? '<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#6E6A85;">How many<input data-ch-stock="' + oi + '" inputmode="numeric" value="' + (o.stock != null ? o.stock : '') + '" placeholder="-" aria-label="How many you have" style="' + inp + 'width:60px;"></label>' : '') +
           '<button type="button" data-ch-delo="' + gi + '.' + oi + '" aria-label="Remove this option" style="background:#fff;border:1px solid #E6E4F0;border-radius:999px;width:36px;height:36px;color:#6E6A85;cursor:pointer;">&times;</button></div>';
         if (gi === 0 && _choicePhotos.length) {
           h += '<div style="display:flex;gap:6px;align-items:center;margin:0 0 6px;flex-wrap:wrap;"><span style="font-size:12px;color:#6E6A85;">Its photo:</span>' +
@@ -1581,15 +1601,67 @@ const LokaliProductsPage = (() => {
       if (grp.options.length < 12) h += '<button type="button" data-ch-addo="' + gi + '" style="' + pill + 'margin-top:4px;">+ Add ' + (gi ? 'an option' : 'a ' + chEsc((grp.name || 'color').toLowerCase())) + '</button>';
       h += '</div>';
     });
-    if (g.length < 2) h += '<button type="button" data-ch-start="" data-ch-second="1" style="' + pill + '">+ A second choice (like clasp)</button>';
+    if (g.length < 2) h += '<button type="button" data-ch-start="" data-ch-second="1" style="' + pill + '">+ A second choice (like color or clasp)</button>';
+    if (g.length === 2) h += '<div id="lok-ch-grid"></div>';
     if (chStockTracked()) h += '<div style="font-size:12px;color:#4A4761;margin-top:8px;">Your stock is the colors added up. It goes down by itself when someone buys, and you can tap Sold 1 on the list when you sell in person.</div>';
     host.innerHTML = h;
+    paintGrid();
     wireChoices();
     const st = el.fieldStock();
     if (st) { st.readOnly = chStockTracked(); st.style.background = chStockTracked() ? '#F7F5FA' : ''; if (chStockTracked()) st.value = String(chStockSum()); }
   };
 
-  const chStockSum = () => (_choices?.groups[0]?.options || []).reduce((s, o) => s + (Number(o.stock) || 0), 0);
+  const paintGrid = () => {
+    const box = document.getElementById('lok-ch-grid');
+    if (!box || !_choices || _choices.groups.length !== 2) return;
+    const [g0, g1] = _choices.groups;
+    const rows = g0.options.map((o, oi) => ({ o, oi })).filter((r) => String(r.o.label || '').trim());
+    const cols = g1.options.map((o, ci) => ({ o, ci })).filter((c) => String(c.o.label || '').trim());
+    const head = 'font-size:12px;font-weight:700;color:#6E6A85;padding:2px 4px;';
+    const cell = 'box-sizing:border-box;width:100%;min-width:48px;min-height:44px;padding:8px 4px;text-align:center;border:1px solid #E6E4F0;border-radius:10px;font-size:16px;font-weight:700;font-family:inherit;color:#1A1829;background:#fff;font-variant-numeric:tabular-nums;';
+    let h = '<div style="background:#F7F5FA;border-radius:14px;padding:12px;margin:8px 0;">' +
+      '<div style="font-size:13px;font-weight:700;color:#1A1829;margin-bottom:2px;">How many of each? <span style="font-weight:500;color:#6E6A85;">· optional</span></div>' +
+      '<div style="font-size:12px;color:#6E6A85;line-height:1.5;margin-bottom:8px;">Type how many you have of every ' + chEsc((g0.name || 'size').toLowerCase()) + ' and ' + chEsc((g1.name || 'color').toLowerCase()) + '. Leave all of it empty if you don\'t keep count. Once you fill in one square, empty squares count as none left.</div>';
+    if (!rows.length || !cols.length) {
+      h += '<div style="font-size:12px;color:#6E6A85;">Name the options above first.</div></div>';
+      box.innerHTML = h; return;
+    }
+    h += '<div style="overflow-x:auto;"><table style="border-collapse:separate;border-spacing:4px;width:100%;"><thead><tr><th></th>' +
+      cols.map((c) => '<th scope="col" style="' + head + 'text-align:center;">' + chEsc(c.o.label) + '</th>').join('') + '</tr></thead><tbody>' +
+      rows.map((r) => '<tr><th scope="row" style="' + head + 'text-align:left;white-space:nowrap;">' + chEsc(r.o.label) + '</th>' +
+        cols.map((c) => {
+          const k = Object.keys(r.o.by || {}).find((x) => chSame(x, c.o.label));
+          const v = k !== undefined ? r.o.by[k] : '';
+          const zero = chGridOn() && (v === '' || Number(v) === 0);
+          return '<td><input data-ch-cell="' + r.oi + '.' + c.ci + '" inputmode="numeric" value="' + (v === '' ? '' : chEsc(v)) + '" placeholder="' + (chGridOn() ? '0' : '-') + '" aria-label="How many ' + chEsc(r.o.label) + ', ' + chEsc(c.o.label) + '" style="' + cell + (zero ? 'background:#F7F3FF;color:#6E6A85;' : '') + '"></td>';
+        }).join('') + '</tr>').join('') +
+      '</tbody></table></div>';
+    h += '<div id="lok-ch-grid-total" style="font-size:12px;color:#4A4761;margin-top:6px;"></div>';
+    h += '</div>';
+    box.innerHTML = h;
+    const total = () => {
+      const t = document.getElementById('lok-ch-grid-total');
+      if (t) t.innerHTML = chGridOn() ? 'Total: <b>' + chStockSum() + '</b>. Each square goes down by itself when someone buys that one.' : '';
+      box.querySelectorAll('[data-ch-cell]').forEach((x) => { const z = chGridOn() && (x.value === '' || Number(x.value) === 0); x.style.background = z ? '#F7F3FF' : '#fff'; x.style.color = z ? '#6E6A85' : '#1A1829'; x.placeholder = chGridOn() ? '0' : '-'; });
+    };
+    total();
+    box.querySelectorAll('[data-ch-cell]').forEach((i) => i.addEventListener('input', () => {
+      const [oi, ci] = i.getAttribute('data-ch-cell').split('.').map(Number);
+      const o = _choices.groups[0].options[oi], col = _choices.groups[1].options[ci];
+      const v = String(i.value).replace(/\D/g, '');
+      if (i.value !== v) i.value = v;
+      o.by = o.by || {};
+      Object.keys(o.by).forEach((k) => { if (chSame(k, col.label)) delete o.by[k]; });
+      if (v !== '') o.by[String(col.label).trim()] = Math.min(9999, parseInt(v, 10));
+      if (!Object.keys(o.by).length) delete o.by;
+      const st = el.fieldStock();
+      if (st) { st.readOnly = chStockTracked(); st.style.background = chStockTracked() ? '#F7F5FA' : ''; if (chStockTracked()) st.value = String(chStockSum()); }
+      total();
+    }));
+    // the total updates in place (no repaint, so typing and Tab keep their place)
+  };
+
+  const chStockSum = () => (_choices?.groups[0]?.options || []).reduce((s, o) => s + (chGridOn() ? chBySum(o) : (Number(o.stock) || 0)), 0);
   const chAt = (path) => { const [a, b] = String(path).split('.').map(Number); return _choices.groups[a].options[b]; };
 
   const wireChoices = () => {
@@ -1604,7 +1676,21 @@ const LokaliProductsPage = (() => {
       const f = host.querySelector('[data-ch-lab="' + (_choices.groups.length - 1) + '.0"]'); if (f) f.focus();
     }));
     q('[data-ch-gname]').forEach((i) => i.addEventListener('input', () => { _choices.groups[Number(i.getAttribute('data-ch-gname'))].name = i.value; }));
-    q('[data-ch-lab]').forEach((i) => i.addEventListener('input', () => { chAt(i.getAttribute('data-ch-lab')).label = i.value; }));
+    q('[data-ch-lab]').forEach((i) => i.addEventListener('input', () => {
+      const path = i.getAttribute('data-ch-lab'), o = chAt(path), was = o.label;
+      o.label = i.value;
+      if (path.split('.')[0] === '1' && _choices.groups.length === 2) {   // keep the grid's squares on the renamed color
+        _choices.groups[0].options.forEach((r) => {
+          if (!r.by) return;
+          const k = Object.keys(r.by).find((x) => chSame(x, was));
+          if (k === undefined) return;
+          const n = r.by[k]; delete r.by[k];
+          if (String(i.value).trim()) r.by[String(i.value).trim()] = n;
+          if (!Object.keys(r.by).length) delete r.by;
+        });
+      }
+      if (_choices.groups.length === 2) paintGrid();
+    }));
     q('[data-ch-add]').forEach((i) => i.addEventListener('input', () => {
       const v = parseFloat(String(i.value).replace(/[^0-9.]/g, ''));
       chAt(i.getAttribute('data-ch-add')).add_cents = isNaN(v) ? 0 : Math.round(v * 100);
@@ -1630,13 +1716,19 @@ const LokaliProductsPage = (() => {
     }));
     q('[data-ch-delo]').forEach((b) => b.addEventListener('click', () => {
       const [gi, oi] = b.getAttribute('data-ch-delo').split('.').map(Number);
+      if (gi === 1) {
+        const gone = _choices.groups[1].options[oi].label;
+        _choices.groups[0].options.forEach((r) => { if (!r.by) return; Object.keys(r.by).forEach((k) => { if (chSame(k, gone)) delete r.by[k]; }); if (!Object.keys(r.by).length) delete r.by; });
+      }
       _choices.groups[gi].options.splice(oi, 1);
       if (!_choices.groups[gi].options.length) _choices.groups.splice(gi, 1);
       if (!_choices.groups.length) _choices = null;
       paintChoices();
     }));
     q('[data-ch-delg]').forEach((b) => b.addEventListener('click', () => {
-      _choices.groups.splice(Number(b.getAttribute('data-ch-delg')), 1);
+      const dg = Number(b.getAttribute('data-ch-delg'));
+      if (dg === 0) _choices.groups[0].options.forEach((o) => { delete o.by; });
+      _choices.groups.splice(dg, 1);
       if (!_choices.groups.length) _choices = null;
       paintChoices();
     }));
@@ -1645,11 +1737,21 @@ const LokaliProductsPage = (() => {
   // What is saved: empty rows dropped, names trimmed. null = no choices.
   const cleanChoices = () => {
     if (!_choices) return null;
+    chNormalize();
+    const grid = chGridOn();
+    const subs = _choices.groups.length === 2 ? _choices.groups[1].options.map((o) => String(o.label || '').trim().slice(0, 40)).filter(Boolean) : [];
     const groups = _choices.groups.map((g, gi) => ({
       name: String(g.name || '').trim().slice(0, 30),
       options: g.options.filter((o) => String(o.label || '').trim()).map((o) => {
         const out = { label: String(o.label).trim().slice(0, 40), add_cents: Math.max(0, Math.min(100000, Math.round(Number(o.add_cents) || 0))) };
-        if (gi === 0 && o.stock != null && o.stock !== '') out.stock = Math.max(0, Math.min(99999, parseInt(o.stock, 10) || 0));
+        if (gi === 0 && grid) {
+          // every row of the grid is saved; a square left empty = none left
+          out.by = {};
+          subs.forEach((lab) => {
+            const k = Object.keys(o.by || {}).find((x) => chSame(x, lab));
+            if (k !== undefined) out.by[lab] = Math.max(0, Math.min(9999, parseInt(o.by[k], 10) || 0));
+          });
+        } else if (gi === 0 && o.stock != null && o.stock !== '') out.stock = Math.max(0, Math.min(99999, parseInt(o.stock, 10) || 0));
         if (gi === 0 && o.image && /^https:\/\//.test(o.image)) out.image = o.image;
         return out;
       }),
@@ -1706,7 +1808,11 @@ const LokaliProductsPage = (() => {
       while (q.length) {
         const t = q[0];
         let r;
-        try { r = await c.rpc('vendor_adjust_stock', { p_products_id: t.products_id, p_label: t.label || null, p_delta: t.delta, p_client_id: t.id, p_reason: t.reason }); }
+        try {
+          r = t.sub
+            ? await c.rpc('vendor_adjust_pair_stock', { p_products_id: t.products_id, p_label: t.label, p_sublabel: t.sub, p_delta: t.delta, p_client_id: t.id, p_reason: t.reason })
+            : await c.rpc('vendor_adjust_stock', { p_products_id: t.products_id, p_label: t.label || null, p_delta: t.delta, p_client_id: t.id, p_reason: t.reason });
+        }
         catch (e) { break; }                      // offline: keep it for later
         if (r && r.error && /fetch|network|Failed/i.test(String(r.error.message || ''))) break;
         q = stockQueue().filter((x) => x.id !== t.id);
@@ -1720,11 +1826,12 @@ const LokaliProductsPage = (() => {
   };
   window.addEventListener('online', flushStock);
 
-  const pendingFor = (pid, label) => stockQueue().filter((t) => t.products_id === pid && (label == null || String(t.label || '') === String(label))).reduce((s, t) => s + t.delta, 0);
+  const pendingFor = (pid, label, sub) => stockQueue().filter((t) => t.products_id === pid && (label == null || String(t.label || '') === String(label))
+    && (sub == null || chSame(t.sub, sub))).reduce((s, t) => s + t.delta, 0);
 
-  const tapStock = (product, label, delta) => {
+  const tapStock = (product, label, delta, sub) => {
     const q = stockQueue();
-    q.push({ id: uuid(), products_id: product.id, label: label || null, delta, reason: delta < 0 ? 'in_person' : 'made_more', at: Date.now() });
+    q.push({ id: uuid(), products_id: product.id, label: label || null, sub: sub || null, delta, reason: delta < 0 ? 'in_person' : 'made_more', at: Date.now() });
     stockQueueSet(q);
     paintStockBadges();
     flushStock();
@@ -1734,9 +1841,16 @@ const LokaliProductsPage = (() => {
     const g0 = p.choices && p.choices.groups && p.choices.groups[0];
     const tracked = g0 && g0.options.some((o) => typeof o.stock === 'number');
     if (tracked) {
+      const g1 = p.choices.groups[1];
       return g0.options.filter((o) => typeof o.stock === 'number').map((o) => {
         const n = Math.max(0, o.stock + pendingFor(p.id, o.label));
-        return { label: o.label, n };
+        if (!(g1 && o.by && typeof o.by === 'object')) return { label: o.label, n };
+        // size-by-color grid: the row opens the colors so the vendor taps the right square
+        const sub = (g1.options || []).map((c) => {
+          const k = Object.keys(o.by).find((x) => chSame(x, c.label));
+          return { label: c.label, n: Math.max(0, (k !== undefined ? Number(o.by[k]) || 0 : 0) + pendingFor(p.id, o.label, c.label)) };
+        });
+        return { label: o.label, n, sub, subName: g1.name };
       });
     }
     if (p.stock_quantity == null) return null;
@@ -1759,7 +1873,7 @@ const LokaliProductsPage = (() => {
   };
 
   const paintStockBox = (box, p) => {
-    const rows = _cardsOk ? stockLine(p) : null; // card-payment storefronts only (cardsOpen)
+    const rows = stockLine(p); // every storefront (Choice grid 2026-12; was card-payment storefronts only)
     if (!rows) { box.innerHTML = ''; box.style.display = 'none'; return; }
     box.style.display = 'flex';
     const btn = 'min-height:40px;padding:0 12px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;';
@@ -1769,13 +1883,32 @@ const LokaliProductsPage = (() => {
         '<span style="font-size:14px;color:#1A1829;min-width:84px;"><b>' + r.n + '</b> ' + (r.label ? chEsc(r.label) : 'in stock') + '</span>' +
         '<button type="button" data-st="-1" data-i="' + i + '"' + (r.n < 1 ? ' disabled' : '') + ' style="' + btn + 'border:0;background:#6002EE;color:#fff;' + (r.n < 1 ? 'opacity:.45;cursor:default;' : '') + '">Sold 1</button>' +
         '<button type="button" data-st="1" data-i="' + i + '" style="' + btn + 'border:1px solid #D9CFFB;background:#fff;color:#6002EE;">Made 1 more</button>' +
-      '</div>').join('') +
+      '</div>' +
+      (r.sub && box._open && box._open.i === i
+        ? '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0 4px;">' +
+            '<span style="font-size:12px;color:#6E6A85;width:100%;">' + (box._open.d < 0 ? 'Sold which ' : 'Made which ') + chEsc(String(r.subName || 'one').toLowerCase()) + '?</span>' +
+            r.sub.map((c, ci) => {
+              const off = box._open.d < 0 && c.n < 1;
+              return '<button type="button" data-sq="' + ci + '"' + (off ? ' disabled' : '') + ' style="' + btn + 'border:1px solid #D9CFFB;background:#F7F3FF;color:#1A1829;' + (off ? 'opacity:.45;cursor:default;' : '') + '">' + chEsc(c.label) + ' · ' + c.n + '</button>';
+            }).join('') +
+            '<button type="button" data-sq-x="1" style="' + btn + 'border:0;background:none;color:#6E6A85;text-decoration:underline;">Cancel</button>' +
+          '</div>'
+        : '')).join('') +
       (waiting ? '<div style="font-size:12px;color:#6E6A85;">Saved on this phone. It updates your page when the signal is back.</div>' : '');
     box.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
-      const r = rows[Number(b.getAttribute('data-i'))];
-      tapStock(p, r.label, Number(b.getAttribute('data-st')));
+      const i = Number(b.getAttribute('data-i')), r = rows[i], d = Number(b.getAttribute('data-st'));
+      if (r.sub) { box._open = (box._open && box._open.i === i && box._open.d === d) ? null : { i, d }; paintStockBox(box, p); return; }
+      tapStock(p, r.label, d);
     }));
+    box.querySelectorAll('[data-sq]').forEach((b) => b.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const o = box._open; if (!o) return;
+      const r = rows[o.i], c = r.sub[Number(b.getAttribute('data-sq'))];
+      box._open = null;
+      tapStock(p, r.label, o.d, c.label);
+    }));
+    box.querySelectorAll('[data-sq-x]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); box._open = null; paintStockBox(box, p); }));
   };
 
   const paintStockBadges = () => {
