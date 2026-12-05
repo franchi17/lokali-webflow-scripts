@@ -106,7 +106,7 @@
     if (o.fulfilment === 'in_person') how = 'took your payment in person, so there is nothing more to arrange';
     var vname = esc(o.vendor && o.vendor.name || 'this vendor');
     // Selling 2026-12: a paid bag empties the bag kept in this browser.
-    try { localStorage.removeItem('lokali_bag_v1'); } catch (e) {}
+    if (o.fulfilment !== 'in_person') { try { localStorage.removeItem('lokali_bag_v1'); } catch (e) {} } // in person: not this browser's bag
     // Ask for the relationship AFTER the order, never before it (Baymard 2026 #1).
     // The box is filled by fillFollow() once we know whether they are signed in.
     var follow = (o.vendor && o.vendor.id != null) ? '<div class="oc-follow" id="oc-follow"></div>' : '';

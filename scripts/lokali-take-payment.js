@@ -59,7 +59,7 @@
       '.lkt .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;}' +
       '.lkt h2{font-size:22px;line-height:1.2;font-weight:800;margin:0;}' +
       '.lkt .x{min-width:44px;min-height:44px;border:0;background:' + LAV + ';color:' + VIOLET + ';border-radius:12px;font:700 14px ' + FONT + ';cursor:pointer;padding:0 14px;}' +
-      '.lkt .chip{display:inline-flex;align-items:center;gap:6px;background:' + LAV + ';color:' + VIOLET + ';font-weight:700;font-size:13px;padding:8px 12px;border-radius:999px;border:0;cursor:pointer;min-height:36px;}' +
+      '.lkt .chip{display:inline-flex;align-items:center;gap:6px;background:' + LAV + ';color:' + VIOLET + ';font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;border:0;cursor:pointer;min-height:44px;}' +
       '.lkt .sub{font-size:13.5px;color:' + GRAY + ';margin:4px 0 12px;}' +
       '.lkt input[type=text],.lkt input[type=search],.lkt input[inputmode]{width:100%;height:48px;border:1px solid ' + LAV2 + ';border-radius:12px;padding:0 14px;font:500 16px ' + FONT + ';color:' + INK + ';background:#fff;}' +
       '.lkt input:focus{outline:none;border-color:' + VIOLET + ';box-shadow:0 0 0 3px rgba(96,2,238,.15);}' +
@@ -70,11 +70,11 @@
       '.lkt .tile .ph{display:block;width:100%;aspect-ratio:4/3;border-radius:10px;background:' + LAV + ' center/cover no-repeat;margin:0 0 6px;}' +
       '.lkt .tile .pr{display:block;color:' + DUSK + ';font-weight:500;}' +
       '.lkt .tile .n{position:absolute;top:6px;right:6px;min-width:28px;height:28px;border-radius:999px;background:' + VIOLET + ';color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;padding:0 8px;}' +
-      '.lkt .tile .minus{position:absolute;top:6px;left:6px;width:32px;height:32px;border-radius:999px;border:0;background:#fff;color:' + VIOLET + ';font:800 18px/1 ' + FONT + ';box-shadow:0 1px 3px rgba(0,0,0,.15);cursor:pointer;}' +
+      '.lkt .tile .minus{position:absolute;top:4px;left:4px;width:44px;height:44px;border-radius:999px;border:0;background:#fff;color:' + VIOLET + ';font:800 18px/1 ' + FONT + ';box-shadow:0 1px 3px rgba(0,0,0,.15);cursor:pointer;}' +
       '.lkt .typed{border:1px dashed ' + LAV2 + ';border-radius:14px;padding:12px;margin:12px 0;}' +
       '.lkt .two{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;}' +
-      '.lkt .tl{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid ' + LINE + ';font-size:14px;}' +
-      '.lkt .tl button{border:0;background:none;color:' + VIOLET + ';font:600 13px ' + FONT + ';cursor:pointer;min-height:32px;}' +
+      '.lkt .tl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0;border-bottom:1px solid ' + LINE + ';font-size:14px;}' +
+      '.lkt .tl button{border:0;background:none;color:' + VIOLET + ';font:600 13px ' + FONT + ';cursor:pointer;min-height:44px;padding:0 8px;}' +
       '.lkt .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid ' + LINE + ';padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));}' +
       '.lkt .bar .in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px;}' +
       '.lkt .bar .sum{flex:1;font-size:13px;color:' + GRAY + ';}' +
@@ -100,7 +100,7 @@
       '.lkt .note{background:' + LAV + ';border-radius:14px;padding:14px;font-size:14px;color:' + DUSK + ';}' +
       '.lkt .sheet{background:#fff;border:1px solid ' + LINE + ';border-radius:14px;padding:12px;margin:10px 0;}' +
       '.lkt .opts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;}' +
-      '.lkt .opts button{min-height:40px;border:1px solid ' + LAV2 + ';background:#fff;color:' + INK + ';border-radius:999px;padding:0 14px;font:600 14px ' + FONT + ';cursor:pointer;}' +
+      '.lkt .opts button{min-height:44px;border:1px solid ' + LAV2 + ';background:#fff;color:' + INK + ';border-radius:999px;padding:0 14px;font:600 14px ' + FONT + ';cursor:pointer;}' +
       '.lkt .opts button.on{border-color:' + VIOLET + ';background:' + LAV + ';color:' + VIOLET + ';}' +
       '.lkt-open{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;border-radius:999px;background:' + VIOLET + ';color:#fff;font:800 15px ' + FONT + ';padding:0 20px;cursor:pointer;margin:0 0 14px;}';
     document.head.appendChild(s);
@@ -153,12 +153,19 @@
     name.value = (st.place && st.place.label) || ''; w.appendChild(name);
     var l2 = el('label', null, 'Zip code where you are'); w.appendChild(l2);
     var zip = el('input'); zip.setAttribute('inputmode', 'numeric'); zip.maxLength = 5; zip.placeholder = '77380'; zip.id = 'lkt-place-zip';
-    zip.value = (st.place && st.place.zip) || st.homeZip || ''; w.appendChild(zip);
+    zip.value = (st.place && st.place.zip) || ''; w.appendChild(zip);
+    if (st.homeZip && !(st.place && st.place.zip)) {
+      var home = el('button', 'link', 'I\u2019m at my own shop (' + st.homeZip + ')'); home.type = 'button'; home.style.paddingLeft = '0';
+      home.addEventListener('click', function () { zip.value = st.homeZip; if (!name.value) name.value = 'My shop'; });
+      w.appendChild(home);
+    }
     var err = el('div', 'err'); w.appendChild(err);
     var go = el('button', 'btn', 'Use this place'); go.type = 'button'; go.style.marginTop = '14px';
     go.addEventListener('click', function () {
       var z = String(zip.value || '').trim();
       if (!/^\d{5}$/.test(z)) { err.textContent = 'Enter the 5-digit zip code of where you are.'; zip.focus(); return; }
+      var p3 = Number(z.slice(0, 3));
+      if (!((p3 >= 750 && p3 <= 799) || p3 === 733 || p3 === 885)) { err.textContent = 'That zip is not in Texas. Lokali can only take payments in Texas for now.'; zip.focus(); return; }
       savePlace({ zip: z, label: String(name.value || '').trim().slice(0, 120) });
       next();
     });
@@ -272,11 +279,12 @@
 
     // typed amounts
     var ty = el('div', 'typed');
-    ty.appendChild(el('b', null, 'Something not listed? Type an amount'));
+    ty.appendChild(el('b', null, 'An item that isn\u2019t listed? Type an amount'));
+    ty.appendChild(el('p', 'sub', 'For things you sell. Payments for services are coming soon.'));
     var list = el('div'); ty.appendChild(list);
     var two = el('div', 'two');
     var amt = el('input'); amt.setAttribute('inputmode', 'decimal'); amt.placeholder = '$0.00'; amt.id = 'lkt-amt'; amt.setAttribute('aria-label', 'Amount');
-    var what = el('input'); what.type = 'text'; what.maxLength = 80; what.placeholder = 'What it is for'; what.id = 'lkt-what'; what.setAttribute('aria-label', 'What it is for');
+    var what = el('input'); what.type = 'text'; what.maxLength = 80; what.placeholder = 'What the item is'; what.id = 'lkt-what'; what.setAttribute('aria-label', 'What the item is');
     two.appendChild(amt); two.appendChild(what); ty.appendChild(two);
     var terr = el('div', 'err'); ty.appendChild(terr);
     var addT = el('button', 'btn alt', 'Add amount'); addT.type = 'button'; addT.style.marginTop = '8px';
@@ -284,7 +292,7 @@
       var c = toCents(amt.value), label = String(what.value || '').replace(/\s+/g, ' ').trim();
       if (!(c >= 50)) { terr.textContent = 'Enter an amount of at least $0.50.'; amt.focus(); return; }
       if (c > 500000) { terr.textContent = 'Amounts over $5,000 can\u2019t be taken here.'; return; }
-      if (label.length < 2) { terr.textContent = 'Say what it is for, so the customer\u2019s receipt makes sense.'; what.focus(); return; }
+      if (label.length < 2) { terr.textContent = 'Say what the item is, so the customer\u2019s receipt makes sense.'; what.focus(); return; }
       if (st.typed.length >= 5) { terr.textContent = 'Up to 5 typed amounts per sale.'; return; }
       st.typed.push({ label: label, cents: c }); amt.value = ''; what.value = ''; terr.textContent = '';
       drawTyped(); drawBar();
@@ -324,6 +332,8 @@
     tax_unavailable: 'The sales tax service did not answer. Try again in a moment.',
     checkout_unavailable: 'Stripe did not answer. Try again in a moment.',
     bad_zip: 'Check the zip code of where you are.',
+    not_texas: 'That zip is not in Texas. Lokali can only take payments in Texas for now.',
+    order_canceled: 'That code was closed. Make a new one.',
     prices_changed: 'A price just changed. Try again.'
   };
 
@@ -349,13 +359,13 @@
     var o = st.order;
     var w = frame('Scan to pay', function () { cancelOrder(function () { screenPick(); }); });
     var box = el('div', 'qr');
-    if (window.LokaliQR && typeof window.LokaliQR.toSvg === 'function') box.innerHTML = window.LokaliQR.toSvg(o.url, { px: 600 });
+    if (window.LokaliQR && typeof window.LokaliQR.toSvg === 'function') box.innerHTML = window.LokaliQR.toSvg(o.url, { px: 600, logo: false });
     else box.appendChild(el('p', 'sub', 'The code could not load. Use "Send a link instead".'));
     w.appendChild(box);
     w.appendChild(el('div', 'big', money(o.total_cents)));
     var rows = el('div', 'rows');
     rows.innerHTML = '<div><span>Items</span><span>' + money(o.subtotal_cents) + '</span></div>' +
-      '<div><span>Texas sales tax</span><span>' + money(o.tax_cents) + '</span></div>';
+      (o.tax_cents > 0 ? '<div><span>Texas sales tax, collected by Lokali</span><span>' + money(o.tax_cents) + '</span></div>' : '');
     w.appendChild(rows);
     var wait = el('div', 'wait'); wait.appendChild(el('span', 'dot')); wait.appendChild(el('span', null, 'Waiting for the customer to pay')); w.appendChild(wait);
     w.appendChild(el('p', 'sub c', 'The customer scans this with their phone camera and pays with Apple Pay, Google Pay or a card.'));
@@ -364,6 +374,7 @@
     var send = el('button', 'link', 'Send a link instead'); send.type = 'button';
     var over = el('button', 'link', 'Start over'); over.type = 'button';
     acts.appendChild(send); acts.appendChild(over); w.appendChild(acts);
+    var cerr = el('div', 'err c'); cerr.id = 'lkt-cerr'; w.appendChild(cerr);
     var sendBox = el('div'); w.appendChild(sendBox);
     send.addEventListener('click', function () {
       sendBox.innerHTML = '';
@@ -403,14 +414,22 @@
     })();
   }
 
+  // The code is only dropped once Lokali confirms it is closed, so a customer can
+  // never pay an old code while a new one is showing (second-opinion review 12-04).
   function cancelOrder(then) {
     var o = st.order; stopPoll();
     if (!o) { then(); return; }
     call('PATCH', '/checkout/take', { orders_id: o.orders_id, action: 'cancel' }).then(function (r) {
-      if (!r.ok && r.data.error === 'not_pending') { screenPaid(); return; }
-      if (!r.ok && r.data.error === 'could_not_close') { screenPaid(true); return; }
-      st.order = null; then();
-    }).catch(function () { st.order = null; then(); });
+      if (r.ok) { st.order = null; then(); return; }
+      if (r.data.error === 'not_pending') { screenPaid(r.data.status === 'canceled' ? 'gone' : null); return; }
+      if (r.data.error === 'could_not_close') { screenPaid('maybe'); return; }
+      cancelFailed();
+    }).catch(cancelFailed);
+  }
+  function cancelFailed() {
+    startPoll();
+    var e = document.getElementById('lkt-cerr');
+    if (e) e.textContent = 'Could not close this code. Check your signal and try again. Until then the customer can still pay it.';
   }
 
   function screenExpired() {
@@ -421,13 +440,17 @@
     b.addEventListener('click', screenPick); w.appendChild(b);
   }
 
-  function screenPaid(maybe) {
+  function screenPaid(state) {
+    var maybe = state === 'maybe';
     var o = st.order; st.order = null; stopPoll();
+    if (state === 'gone') { screenExpired(); return; }
     var w = frame('Take a payment');
-    var ok = el('div', 'ok'); ok.innerHTML = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    var ok = el('div', 'ok');
+    if (maybe) ok.style.cssText = 'background:' + LAV + ';color:' + VIOLET + ';';
+    ok.innerHTML = maybe ? '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' : '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     w.appendChild(ok);
     w.appendChild(el('div', 'big', maybe ? 'Checking payment' : 'Paid \u00b7 ' + money(o && o.total_cents)));
-    w.appendChild(el('p', 'sub c', maybe ? 'The customer may have just paid. Check your Orders page in a minute.' : 'Hand over the items. The order is marked done for you.'));
+    w.appendChild(el('p', 'sub c', maybe ? 'The customer may have just paid. Check your Orders page in a minute before taking another payment for the same items.' : 'Hand over the items. The order is marked done for you.'));
     var pill = el('div', 'c'); pill.appendChild(el('span', 'pill', 'They\u2019ll get a receipt and, in a few days, a review invite'));
     if (!maybe) w.appendChild(pill);
     var next = el('button', 'btn', 'Next sale'); next.type = 'button';
@@ -458,8 +481,10 @@
     if (st.order) { cancelOrder(function () { finish(); }); return; }
     finish();
   }
+  // Leaving the page while a code shows: warn, since the code stays payable for 30 minutes.
+  window.addEventListener('beforeunload', function (e) { if (st.order) { e.preventDefault(); e.returnValue = ''; } });
   function finish() {
-    stopPoll();
+    stopPoll(); st.cart = {}; st.typed = []; st.q = '';
     if (root && root.parentNode) root.parentNode.removeChild(root);
     document.documentElement.style.overflow = '';
     try { if (window.LokaliOrders && typeof window.LokaliOrders.reload === 'function') window.LokaliOrders.reload(); } catch (e) {}
