@@ -86,7 +86,7 @@
         '<label class="pp-agree"><input type="checkbox" id="pp-ok"><span>I agree to this cancellation rule.</span></label>' +
         '<button type="button" class="pp-pay" id="pp-pay" disabled>Pay ' + money(v.amount_cents) + ' deposit</button>' +
         '<div class="pp-err" id="pp-err" role="alert"></div>' +
-        '<p class="pp-fine">Card payment secured by Stripe. Your deposit goes straight to ' + esc(name) + '. If anything goes wrong, Lokali helps: <a href="mailto:hello@golokali.com">hello@golokali.com</a>. Not expecting this? Don’t pay.</p>' +
+        '<p class="pp-fine">Card payment secured by Stripe. Your deposit goes straight to ' + esc(name) + '. If anything goes wrong, Lokali helps: <a href="mailto:support@golokali.com">support@golokali.com</a>. Not expecting this? Don’t pay.</p>' +
       '</div>';
     var ok = document.getElementById('pp-ok'), pay = document.getElementById('pp-pay'), err = document.getElementById('pp-err');
     ok.addEventListener('change', function () { pay.disabled = !ok.checked; });
