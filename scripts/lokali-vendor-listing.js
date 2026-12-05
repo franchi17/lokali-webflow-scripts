@@ -4175,7 +4175,7 @@
   // the Scout badge glyph on /account.
   var EARLY_ICO = '<svg width="9" height="9" viewBox="0 0 640 640" fill="currentColor" aria-hidden="true"><path d="M528 320C528 205.1 434.9 112 320 112C205.1 112 112 205.1 112 320C112 434.9 205.1 528 320 528C434.9 528 528 434.9 528 320zM64 320C64 178.6 178.6 64 320 64C461.4 64 576 178.6 576 320C576 461.4 461.4 576 320 576C178.6 576 64 461.4 64 320zM370.7 389.1L226.4 444.6C207 452.1 187.9 433 195.4 413.6L250.9 269.3C254.2 260.8 260.8 254.2 269.3 250.9L413.6 195.4C433 187.9 452.1 207 444.6 226.4L389.1 370.7C385.8 379.2 379.2 385.8 370.7 389.1zM352 320C352 302.3 337.7 288 320 288C302.3 288 288 302.3 288 320C288 337.7 302.3 352 320 352C337.7 352 352 337.7 352 320z"/></svg>';
 
-  // Shopping bag with a tick: the "Bought through Lokali" line (2026-12-04).
+  // Shopping bag with a tick: the "Verified buyer" line (2026-12-04; renamed from "Bought through Lokali" by F 2026-12-05).
   var BAG_ICO = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/><polyline points="9.5 13.5 11.5 15.5 15 12"/></svg>';
 
   function reviewCard(r) {
@@ -4203,7 +4203,7 @@
     }
     who.appendChild(nameRow);
     // ONE "how they know this vendor" line, strongest first (F 2026-12-04):
-    // founder (FTC 16 CFR 465 label on F's own reviews) > Bought through Lokali
+    // founder (FTC 16 CFR 465 label on F's own reviews) > Verified buyer (was "Bought through Lokali", F 2026-12-05)
     // (paid, unrefunded order: patch_bought_through_lokali.sql) > Messaged
     // through Lokali (inquiry) > Invited by the vendor (review link) > Reached
     // out through Lokali (call/text/email tap). Only "Bought" is green.
@@ -4213,7 +4213,7 @@
     } else if (r.is_buyer === true) {
       ver.className = 'vl-rev-verified vl-rev-buyer';
       ver.innerHTML = BAG_ICO;
-      ver.appendChild(document.createTextNode(' Bought through Lokali'));
+      ver.appendChild(document.createTextNode(' Verified buyer'));
     } else if (r.is_verified_contact === true) {
       ver.textContent = 'Messaged through Lokali';
     } else if (r.is_invited === true) {
@@ -4639,7 +4639,7 @@
       var ta = ce('textarea', 'vl-inv-ta'); ta.id = 'vl-inv-comment'; ta.maxLength = 1880;
       ta.setAttribute('aria-label', 'Your review'); ta.placeholder = 'How was your experience? (optional)';
       var foot = ce('div', 'vl-inv-foot');
-      var note = ce('span', 'vl-inv-note'); note.textContent = FROM_ORDER ? 'Sign in with the email you paid with and it shows as "Bought through Lokali".' : 'Shown as "Invited by the vendor".';
+      var note = ce('span', 'vl-inv-note'); note.textContent = FROM_ORDER ? 'Sign in with the email you paid with and it shows as "Verified buyer".' : 'Shown as "Invited by the vendor".';
       var post = ce('button', 'vl-inv-btn'); post.type = 'button'; post.textContent = 'Post review';
       var msg = ce('p', 'vl-inv-msg'); msg.setAttribute('role', 'status'); msg.style.display = 'none';
       foot.appendChild(note); foot.appendChild(post);
