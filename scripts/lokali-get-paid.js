@@ -196,7 +196,7 @@
     // The terms tick is sent together with the switch (server records it then),
     // so step 3 opens as soon as the rule is saved.
     var s3cls = on ? 'done' : (!bank || !rule) ? 'later' : 'now';
-    var s3 = step(3, s3cls, on ? 'Card payments are on' : 'Turn on card payments', on ? 'Priced, in-stock products show Add to bag. Quote-based items keep Inquire. Reviews from orders show Bought through Lokali.' : (s3cls === 'later' ? 'Last step, after the two above.' : 'Your priced, in-stock products get an Add to bag button above Inquire. Every order can become a review marked Bought through Lokali, and we ask the shopper for you.'),
+    var s3 = step(3, s3cls, on ? 'Card payments are on' : 'Turn on card payments', on ? 'Priced, in-stock products show Add to bag. Quote-based items keep Inquire. Reviews from orders show Verified buyer.' : (s3cls === 'later' ? 'Last step, after the two above.' : 'Your priced, in-stock products get an Add to bag button above Inquire. Every order can become a review marked Bought through Lokali, and we ask the shopper for you.'),
       bank ? '<div class="gp-switch"><div><strong>Show Add to bag on my products</strong><span>You can switch it off any time.</span></div>' +
         '<button type="button" class="gp-tog" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="Show Add to bag on my products" data-gp="toggle"></button></div>' : '');
 
