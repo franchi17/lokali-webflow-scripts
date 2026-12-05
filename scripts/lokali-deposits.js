@@ -39,7 +39,15 @@
   function dollarsToCents(v) { var t = String(v || '').replace(/[$,\s]/g, ''); if (!/^\d+(\.\d{0,2})?$/.test(t)) return NaN; return Math.round(parseFloat(t) * 100); }
   function shortDate(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
   function dayText(ymd) { var d = new Date(ymd + 'T12:00:00'); return isNaN(d) ? ymd : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
-  function firstName(n) { var f = String(n || '').trim().split(/\s+/)[0]; return (!f || f === 'Someone' || f.indexOf('@') > -1) ? '' : f; }
+  // SEC-152: the name is typed by the shopper on the public inquiry form and is placed into
+  // innerHTML below, so keep only letters, numbers, apostrophes, hyphens and dots (no markup).
+  function firstName(n) {
+    var f = String(n || '').trim().split(/\s+/)[0] || '';
+    if (f === 'Someone' || f.indexOf('@') > -1) return '';
+    try { f = f.replace(new RegExp('[^\\p{L}\\p{M}\\p{N}\u2019\'.-]', 'gu'), ''); }
+    catch (e) { f = f.replace(/[^A-Za-z0-9\u00C0-\u024F\u2019'.-]/g, ''); }
+    return f.slice(0, 40);
+  }
   function todayYmd(plus) { var d = new Date(Date.now() + (plus || 0) * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
   function client() { return window.LokaliSupabase; }
