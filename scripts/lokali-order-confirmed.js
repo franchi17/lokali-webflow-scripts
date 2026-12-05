@@ -179,13 +179,13 @@
   function waiting(mount, final) {
     mount.innerHTML = '<div class="oc-card" style="text-align:center;">' + (final ? '' : '<div class="oc-spin"></div>') +
       '<h1 style="font-size:20px;">' + (final ? 'Your payment went through' : 'Confirming your payment') + '</h1>' +
-      '<p>' + (final ? 'The order is being recorded. Your receipt will arrive by email within a few minutes; if it does not, write to hello@golokali.com with the time of your purchase.' : 'One moment while Stripe confirms it.') + '</p>' +
+      '<p>' + (final ? 'The order is being recorded. Your receipt will arrive by email within a few minutes; if it does not, write to support@golokali.com with the time of your purchase.' : 'One moment while Stripe confirms it.') + '</p>' +
       '<a class="oc-btn ghost" href="/the-market" style="margin-left:0;">Keep browsing</a></div>';
   }
   // The server never confirmed anything (bad session id, rate limit, outage): say so, never "went through".
   function unsure(mount) {
     mount.innerHTML = '<div class="oc-card" style="text-align:center;"><h1 style="font-size:20px;">We could not confirm your payment yet</h1>' +
-      '<p>If your card was charged, your receipt email from Stripe has the details and the vendor has your order. If you are not sure, write to hello@golokali.com with the time of your purchase.</p>' +
+      '<p>If your card was charged, your receipt email from Stripe has the details and the vendor has your order. If you are not sure, write to support@golokali.com with the time of your purchase.</p>' +
       '<a class="oc-btn ghost" href="/the-market" style="margin-left:0;">Keep browsing</a></div>';
   }
   function bad(mount) {
