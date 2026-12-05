@@ -291,7 +291,7 @@
     addT.addEventListener('click', function () {
       var c = toCents(amt.value), label = String(what.value || '').replace(/\s+/g, ' ').trim();
       if (!(c >= 50)) { terr.textContent = 'Enter an amount of at least $0.50.'; amt.focus(); return; }
-      if (c > 500000) { terr.textContent = 'Amounts over $5,000 can\u2019t be taken here.'; return; }
+      if (c > 99999999) { terr.textContent = 'Amounts over $999,999.99 can\u2019t be taken by card.'; return; }
       if (label.length < 2) { terr.textContent = 'Say what the item is, so the customer\u2019s receipt makes sense.'; what.focus(); return; }
       if (st.typed.length >= 5) { terr.textContent = 'Up to 5 typed amounts per sale.'; return; }
       st.typed.push({ label: label, cents: c }); amt.value = ''; what.value = ''; terr.textContent = '';
