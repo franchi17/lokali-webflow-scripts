@@ -90,7 +90,7 @@
     if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1);
     return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : String(p || '');
   }
-  function fulfilLabel(o) { return o.fulfilment === 'deposit' ? 'Deposit' : o.fulfilment === 'event' ? 'Tickets' : o.fulfilment === 'pickup' ? 'Pickup' : o.fulfilment === 'delivery' ? 'Local delivery' : 'Shipping'; }
+  function fulfilLabel(o) { return o.fulfilment === 'in_person' ? 'In person' : o.fulfilment === 'deposit' ? 'Deposit' : o.fulfilment === 'event' ? 'Tickets' : o.fulfilment === 'pickup' ? 'Pickup' : o.fulfilment === 'delivery' ? 'Local delivery' : 'Shipping'; }
   function statusLabel(o) {
     return { paid: 'Paid, waiting on you', fulfilled: 'Done', refunded: 'Refunded', partially_refunded: 'Partly refunded', disputed: 'Disputed', canceled: 'Canceled' }[o.status] || o.status;
   }
@@ -98,7 +98,7 @@
   // within N days" (Payments page). Uses today's setting.
   var _promise = { pickup: null, ship: null };
   function duePill(o) {
-    if (o.fulfilment === 'event' || o.fulfilment === 'deposit' || (o.status !== 'paid' && o.status !== 'partially_refunded')) return '';
+    if (o.fulfilment === 'event' || o.fulfilment === 'deposit' || o.fulfilment === 'in_person' || (o.status !== 'paid' && o.status !== 'partially_refunded')) return '';
     var n = Number(o.fulfilment === 'shipping' ? _promise.ship : _promise.pickup);
     var start = new Date(o.paid_at || o.created_at);
     if (!(n >= 1) || isNaN(start)) return '';
@@ -186,7 +186,7 @@
       var g = el('a', 'op-btn primary', 'Open the guest list'); g.href = '/vendor-dashboard/events';
       acts.appendChild(g);
     } else if (o.status === 'paid' || o.status === 'partially_refunded') {
-      var f = el('button', 'op-btn primary', o.fulfilment === 'deposit' ? 'Mark finished' : o.fulfilment === 'shipping' ? 'Mark shipped' : o.fulfilment === 'delivery' ? 'Mark delivered' : 'Mark picked up');
+      var f = el('button', 'op-btn primary', o.fulfilment === 'deposit' ? 'Mark finished' : o.fulfilment === 'in_person' ? 'Mark handed over' : o.fulfilment === 'shipping' ? 'Mark shipped' : o.fulfilment === 'delivery' ? 'Mark delivered' : 'Mark picked up');
       f.addEventListener('click', function () { openFulfil(o, c); });
       acts.appendChild(f);
     }
@@ -279,6 +279,8 @@
   function render(mount, orders) {
     _orders = orders;
     mount.innerHTML = '';
+    // Take a payment (in person): only when lokali-take-payment.js is on the page.
+    if (window.LokaliTake && typeof window.LokaliTake.button === 'function') mount.appendChild(window.LokaliTake.button('Take a payment'));
     if (!orders.length) {
       var e = el('div', 'op-empty');
       e.innerHTML = '<h3>No orders yet</h3><p>Once shoppers can pay by card on your product pages, every paid order lands here with the shopper\'s details and a button to mark it done.</p>' +
@@ -360,6 +362,6 @@
     }
     injectStyles(); load(mount, 0);
   }
-  try { window.LokaliOrders = { render: render, injectStyles: injectStyles }; } catch (e) {}
+  try { window.LokaliOrders = { render: render, injectStyles: injectStyles, reload: function () { var m = $('lok-orders-page'); if (m) load(m, 0); } }; } catch (e) {}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

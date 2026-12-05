@@ -102,6 +102,8 @@
     if (within) how = o.fulfilment === 'pickup' ? 'will have it ready for pickup ' + within + ', and will be in touch about when and where'
       : o.fulfilment === 'delivery' ? 'will have it ready ' + within + ', and will be in touch to arrange local delivery'
       : 'will ship it ' + within + ' to the address you gave';
+    // Take a payment (in person): paid at the counter, nothing to arrange.
+    if (o.fulfilment === 'in_person') how = 'took your payment in person, so there is nothing more to arrange';
     var vname = esc(o.vendor && o.vendor.name || 'this vendor');
     // Selling 2026-12: a paid bag empties the bag kept in this browser.
     try { localStorage.removeItem('lokali_bag_v1'); } catch (e) {}
