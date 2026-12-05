@@ -1196,6 +1196,7 @@
             'html #vd-lok-buy,html #vd-lok-buy:hover{background:#6002EE !important;background-image:none !important;border-color:#6002EE !important;color:#fff !important;}' +
             'html #vd-lok-buy *{color:#fff !important;}html #vd-lok-buy:hover{background:#4F02C4 !important;}' +
             '#vd2-bar #vd2-bar-lok.vd2-bar-buy{background:#6002EE;color:#fff;}' +
+            '#vd-lok-buy{scroll-margin-top:72px;}' +
             '#vd-lok-sheet .lb-total{display:flex;justify-content:space-between;font-weight:700;font-size:15px;border-top:1px solid #EEEDF6;padding-top:10px;margin-top:10px;}' +
             '#vd-lok-sheet .lb-go{display:block;width:100%;margin-top:12px;min-height:46px;border:0;border-radius:999px;background:#6002EE;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;}#vd-lok-sheet .lb-go[disabled]{opacity:.6;cursor:default;}' +
             '#vd-lok-sheet .lb-note{font-size:12px;color:#6E6A85;margin-top:8px;line-height:1.5;}#vd-lok-sheet .lb-err{font-size:13px;color:#B1006A;margin-top:8px;display:none;}' +
@@ -1231,7 +1232,22 @@
         if (bar && !document.getElementById('vd2-bar-lok')) {
           var mb = document.createElement('button'); mb.type = 'button'; mb.id = 'vd2-bar-lok'; mb.className = 'vd2-bar-buy';
           mb.textContent = 'Buy on Lokali';
-          mb.addEventListener('click', function () { btn.click(); });
+          // Experience test 2026-12-05: the bar only shows while the page's own
+          // button is off screen, so the box opened below that button, out of
+          // sight, and the tap "did nothing". From the bar: open (never close)
+          // the box, then bring the button + box up under the header.
+          mb.addEventListener('click', function () {
+            var s = document.getElementById('vd-lok-sheet');
+            if (!s || s.style.display === 'none') btn.click();
+            s = document.getElementById('vd-lok-sheet');
+            if (!s || s.classList.contains('vd-lok-float')) return;
+            var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            btn.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+            // A glide that never starts (background tab, some in-app browsers) must not leave the box out of sight.
+            if (!calm) setTimeout(function () { var t = btn.getBoundingClientRect().top; if (t < 0 || t > window.innerHeight * 0.6) btn.scrollIntoView({ block: 'start' }); }, 700);
+            var h = s.querySelector('.lb-h');
+            if (h) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) {} }
+          });
           bar.insertBefore(mb, bar.firstChild);
         }
         // Selling 2026-12: the sheet is now choices + quantity + "Add to bag".
@@ -1264,6 +1280,14 @@
           if (p.vendors_id != null) loadSale(p.vendors_id).then(function (sale) { sheetSale = sale; if (info) paint(); });
           function groups() { return (info && info.choices && info.choices.groups) || []; }
           function optOf(g, label) { for (var i = 0; i < g.options.length; i++) if (g.options[i].label === label) return g.options[i]; return null; }
+          // Size-by-color grid (patch_choice_grid.sql): the picked size's option may keep
+          // a count per color in "by". A color missing from it = none left.
+          function pairLeft(o0, label) {
+            if (!o0 || !o0.by || typeof o0.by !== 'object') return null;
+            var want = String(label || '').trim().toLowerCase();
+            for (var k in o0.by) if (Object.prototype.hasOwnProperty.call(o0.by, k) && String(k).trim().toLowerCase() === want) return Number(o0.by[k]) || 0;
+            return 0;
+          }
           function unit() {
             var u = info ? info.unit_amount_cents : (opt.unit_amount_cents || 0);
             groups().forEach(function (g) { var o = optOf(g, picks[g.name]); if (o) u += o.add_cents || 0; });
@@ -1274,6 +1298,8 @@
             if (info && info.stock != null) m = Math.min(m, info.stock);
             var g0 = groups()[0], o0 = g0 && optOf(g0, picks[g0.name]);
             if (o0 && o0.left != null) m = Math.min(m, o0.left);
+            var g1 = groups()[1];
+            if (g1 && picks[g1.name]) { var pl = pairLeft(o0, picks[g1.name]); if (pl != null) m = Math.min(m, pl); }
             return Math.max(0, m);
           }
           function showPhoto(url) {
@@ -1291,8 +1317,16 @@
             var full = unit() * Number(qty.value || 1), now = saleCents(sheetSale, p.id, full);
             total.textContent = money(now);
             if (now < full) { var ws = document.createElement('s'); ws.textContent = money(full); ws.style.cssText = 'font-weight:500;color:#6E6A85;margin-left:8px;'; total.appendChild(ws); }
-            var g0 = groups()[0], o0 = g0 && optOf(g0, picks[g0.name]);
-            left.textContent = o0 && o0.left != null ? (o0.left > 0 ? o0.left + ' left in ' + o0.label.toLowerCase() : 'Sold out in ' + o0.label.toLowerCase())
+            var g0 = groups()[0], o0 = g0 && optOf(g0, picks[g0.name]), g1 = groups()[1];
+            var pl = g1 && picks[g1.name] ? pairLeft(o0, picks[g1.name]) : null;
+            // the second choice's chips: grey out what is gone in the picked size
+            sheet.querySelectorAll('.lb-chip[data-gi="1"]').forEach(function (ch) {
+              var n = pairLeft(o0, ch.getAttribute('data-o'));
+              ch.disabled = n === 0;
+              if (n === 0) ch.setAttribute('aria-label', ch.getAttribute('data-o') + ', sold out'); else ch.removeAttribute('aria-label');
+            });
+            left.textContent = pl != null ? (pl > 0 ? pl + ' left in ' + (o0.label + ', ' + picks[g1.name]).toLowerCase() : 'Sold out in ' + (o0.label + ', ' + picks[g1.name]).toLowerCase())
+              : o0 && o0.left != null ? (o0.left > 0 ? o0.left + ' left in ' + o0.label.toLowerCase() : 'Sold out in ' + o0.label.toLowerCase())
               : (info && info.stock != null && info.stock <= 5 ? (info.stock > 0 ? 'Only ' + info.stock + ' left' : 'Sold out') : '');
             sheet.querySelectorAll('.lb-chip').forEach(function (ch) { ch.classList.toggle('on', picks[ch.getAttribute('data-g')] === ch.getAttribute('data-o')); });
             go.disabled = !info || m < 1;
@@ -1306,7 +1340,7 @@
               return '<div style="font-size:13px;font-weight:600;color:#4A4761;margin-top:6px;">' + escapeText(g.name) + '</div><div class="lb-chips" role="group" aria-label="' + escapeText(g.name) + '">' +
                 g.options.map(function (o) {
                   var out = gi === 0 && o.left === 0;
-                  return '<button type="button" class="lb-chip" data-g="' + escapeText(g.name) + '" data-o="' + escapeText(o.label) + '"' + (out ? ' disabled aria-label="' + escapeText(o.label) + ', sold out"' : '') + '>' +
+                  return '<button type="button" class="lb-chip" data-gi="' + gi + '" data-g="' + escapeText(g.name) + '" data-o="' + escapeText(o.label) + '"' + (out ? ' disabled aria-label="' + escapeText(o.label) + ', sold out"' : '') + '>' +
                     escapeText(o.label) + (o.add_cents ? ' <small>+' + money(o.add_cents) + '</small>' : '') + '</button>';
                 }).join('') + '</div>';
             }).join('');
@@ -1314,6 +1348,9 @@
               ch.addEventListener('click', function () {
                 var g = ch.getAttribute('data-g'), lab = ch.getAttribute('data-o');
                 picks[g] = lab; err.style.display = 'none';
+                // a new size can make the picked color sold out: clear it so the shopper picks again
+                var gz = groups()[0], gy = groups()[1];
+                if (gz && gy && g === gz.name && picks[gy.name] && pairLeft(optOf(gz, lab), picks[gy.name]) === 0) delete picks[gy.name];
                 var grp = null; groups().forEach(function (x) { if (x.name === g) grp = x; });
                 var o = grp && optOf(grp, lab);
                 if (o && o.image) showPhoto(o.image);
