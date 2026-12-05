@@ -207,7 +207,7 @@
         (bank ? '<button type="button" class="gp-btn ghost" data-gp="status">Refresh</button>' : '') + '</div>' +
         '<div class="gp-fine">Refunds and disputes are handled from your Orders page and your Stripe dashboard.</div>';
     } else {
-      html += '<div class="gp-fine">For products. Services keep Inquire and Book now.</div>';
+      html += '<div class="gp-fine">For products. For services, ask a lead for a deposit from your Leads page.</div>';
     }
     html += '<div class="gp-msg" id="lk-gp-msg" role="status"></div>';
     body.innerHTML = html;

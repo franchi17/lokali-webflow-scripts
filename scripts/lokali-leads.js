@@ -783,6 +783,8 @@
       row.appendChild(step);
       if (l.status === 'won' && worthEnabled()) row.appendChild(worthLine(l));
       if (l.status === 'won') row.appendChild(askLine(l)); // one-page changes 2026-11-23
+      // #231 deposits: "Ask for payment" / link status, from lokali-deposits.js (loaded before this file).
+      if ((l.status === 'replied' || l.status === 'won') && window.LokaliDeposits) row.appendChild(window.LokaliDeposits.rowBlock(l));
       if ((inClosed || inSpam) && window.LokaliAPI && window.LokaliAPI.leads && typeof window.LokaliAPI.leads.deleteInquiry === 'function') {
         row.style.gridTemplateColumns = '28px minmax(0,1fr) auto auto auto';
         var d = el('button', 'lq-del', 'Delete'); d.type = 'button'; d.setAttribute('aria-label', 'Delete this lead for good');
