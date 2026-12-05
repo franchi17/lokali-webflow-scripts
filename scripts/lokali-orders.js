@@ -143,7 +143,7 @@
   function reviewLine(o) {
     if (o.fulfilment === 'event' || ['paid', 'fulfilled', 'partially_refunded'].indexOf(o.status) < 0) return '';
     var first = String(o.shopper_name || '').trim().split(/\s+/)[0] || 'the shopper';
-    return '<div class="op-note" style="background:#EAFAF2;color:#1D6A45;">Lokali will ask ' + esc(first) + ' for a review a few days after they have their order. Reviews from orders show <b>Bought through Lokali</b> on your storefront.</div>';
+    return '<div class="op-note" style="background:#EAFAF2;color:#1D6A45;">Lokali will ask ' + esc(first) + ' for a review a few days after they have their order. Reviews from orders show <b>Verified buyer</b> on your storefront.</div>';
   }
 
   function card(o) {
