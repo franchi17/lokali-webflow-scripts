@@ -67,6 +67,7 @@
     return w;
   }
   var IC = {
+    saleTag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>', // Lucide 'tag'
     text: '<path d="M4 5h16v11H8l-4 4z"/>',
     wa: '<path d="M5 19l1.3-3.6A8 8 0 1 1 9.6 18.6z"/><path d="M9.5 9.5c.5 2 2 3.5 4 4"/>',
     call: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
@@ -166,6 +167,9 @@
     '.lkp-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:6px;}',
     '.lkp-pr{font:700 15px ' + F + ';color:#1A1829;}',
     '.lkp-pr.q{font-weight:600;color:#6002EE;}',
+    '.lkp-pr.sale{color:#6002EE;}.lkp-was{font:500 14px ' + F + ';color:#6E6A85;margin-left:6px;}',
+    '.lkp-tg.sale{background:#6002EE;color:#fff;}',
+    '.lkp-salebar{display:flex;align-items:center;gap:10px;background:#F3EBFF;color:#1A1829;border-radius:14px;padding:14px 16px;margin:0 0 18px;font:600 15px/1.45 ' + F + ';}.lkp-salebar svg{flex:none;color:#6002EE;}',
     '.lkp-sz{font:500 12.5px ' + F + ';color:#6B6880;text-align:right;}',
     '.lkp-more{display:block;width:100%;text-align:center;font:600 14px ' + F + ';color:#6002EE;background:#F3EBFF;border:0;border-radius:12px;padding:14px;margin-top:36px;}',
     '.lkp-none{font:500 15px ' + F + ';color:#6B6880;padding:30px 0;}',
@@ -775,8 +779,9 @@
         if (p.image_focus_x != null && p.image_focus_y != null) i.style.objectPosition = Number(p.image_focus_x) + '% ' + Number(p.image_focus_y) + '%';
         im.appendChild(i);
       }
-      var tag = sold ? 'Sold' : (gallery && stock === 1 ? 'One of a kind' : (p.is_featured_pick === true ? 'Our pick' : ''));
-      if (tag) im.appendChild(ce('span', 'lkp-tg', tag));
+      var sp = sold ? null : salePrice(p);
+      var tag = sold ? 'Sold' : (sp ? 'Sale' : (gallery && stock === 1 ? 'One of a kind' : (p.is_featured_pick === true ? 'Our pick' : '')));
+      if (tag) im.appendChild(ce('span', 'lkp-tg' + (sp ? ' sale' : ''), tag));
       a.appendChild(im);
       a.appendChild(ce('h3', null, p.product_name || 'Untitled'));
       if (gallery) {
@@ -786,6 +791,7 @@
       var row = ce('div', 'lkp-row');
       var n = Number(p.price), pr;
       if (sold) pr = ce('span', 'lkp-pr q', 'Found a home');
+      else if (sp) { pr = ce('span', 'lkp-pr sale', fmtDollars(sp.now)); var was = ce('s', 'lkp-was', fmtDollars(n)); was.setAttribute('aria-label', 'Usual price ' + fmtDollars(n)); pr.appendChild(was); }
       else if (!p.is_quote_based && p.price != null && p.price !== '' && isFinite(n)) pr = ce('span', 'lkp-pr', fmtDollars(n));
       else pr = ce('span', 'lkp-pr q', p.price_note ? String(p.price_note) : 'Ask for a quote');
       row.appendChild(pr);
@@ -814,6 +820,34 @@
       moreBtn.textContent = 'Show ' + Math.min(left, PAGE_MORE) + ' more (' + end + ' of ' + list.length + ' shown)';
     }
     moreBtn.addEventListener('click', function () { render(false); });
+
+    // Storefront sale (patch_discounts.sql storefront_sale): the vendor's own price
+    // crossed out beside the sale price, plus one line above the grid. Same sum as
+    // bag_discount_calc for one piece: price minus round(price x percent), and never
+    // under 50 cents. No sale, or the database part not there yet = nothing changes.
+    var sale = null;
+    function salePrice(p) {
+      if (!sale || p.is_quote_based || p.price == null || p.price === '') return null;
+      var c = Math.round(Number(p.price) * 100); if (!isFinite(c) || c <= 0) return null;
+      if (sale.product_ids && sale.product_ids.length && sale.product_ids.indexOf(Number(p.id)) < 0) return null;
+      var cut = Math.round(c * sale.percent_off / 100); if (cut < 1 || c - cut < 50) return null;
+      return { now: (c - cut) / 100, was: c / 100 };
+    }
+    Promise.resolve(window.LokaliSupabaseReady || window.LokaliSupabase).then(function (c) {
+      if (!c || typeof c.rpc !== 'function') return;
+      return c.rpc('storefront_sale', { p_vendors_id: Number(v.id) }).then(function (r) {
+        var d = r && !r.error && r.data;
+        if (!d || !(Number(d.percent_off) >= 1)) return;
+        sale = { name: String(d.name || 'Sale'), percent_off: Number(d.percent_off), ends_on: d.ends_on, product_ids: (d.product_ids || []).map(Number) };
+        if (!products.some(function (p) { return salePrice(p); })) { sale = null; return; }
+        var end = sale.ends_on ? new Date(String(sale.ends_on).slice(0, 10) + 'T12:00:00') : null;
+        var bar = ce('div', 'lkp-salebar'); bar.appendChild(svg(IC.saleTag, 20));
+        bar.appendChild(ce('span', null, sale.name + ': ' + sale.percent_off + '% off' + (sale.product_ids.length ? ' selected pieces' : '') +
+          (end && !isNaN(end) ? ' through ' + end.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '')));
+        work.insertBefore(bar, work.firstChild);
+        render(true);
+      });
+    }).catch(function () {});
 
     // phone filter sheet
     var sheetBg = null;

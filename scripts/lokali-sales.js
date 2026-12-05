@@ -18,6 +18,8 @@
 (function () {
   'use strict';
 
+  var SELF_SRC = (function () { try { return (document.currentScript && document.currentScript.src) || ''; } catch (e) { return ''; } })();
+
   var INK = '#1A1829', DUSK = '#4A4761', GRAY = '#6E6A85', VIOLET = '#6002EE', VIOLET_L = '#F3EBFF', VIOLET_B = '#E5D4FD',
       GREEN = '#1D6A45', GREEN_L = '#EAFAF2', PINK = '#B1006A', SNOW = '#F7F6FC', LINE = '#DEDAEE';
   var FONT = '"Plus Jakarta Sans",-apple-system,sans-serif';
@@ -92,6 +94,9 @@
       '.sp-prev{background:' + SNOW + ';border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.5;margin-top:8px;}.sp-prev s{color:' + GRAY + ';margin-left:6px;}.sp-prev b{color:' + VIOLET + ';}' +
       '.sp-hint{font-size:13px;line-height:1.5;color:' + GRAY + ';margin-top:10px;}' +
       '.sp-empty{background:#fff;border:1px solid ' + LINE + ';border-radius:16px;padding:22px 18px;}.sp-empty h3{margin:0 0 6px;font-size:17px;}.sp-empty p{margin:0 0 8px;font-size:15px;color:' + DUSK + ';line-height:1.55;}' +
+      '.sp-print{margin-top:14px;padding-top:14px;border-top:1px solid #EFEDF7;}.sp-print img{display:block;width:100%;max-width:280px;border-radius:12px;border:1px solid ' + LINE + ';}' +
+      '#sp-print-sheet{display:none;}' +
+      '@media print{@page{size:4in 6in;margin:0;}body.sp-printing>*:not(#sp-print-sheet){display:none!important;}body.sp-printing #sp-print-sheet{display:block!important;}body.sp-printing #sp-print-sheet img{width:100%;height:auto;display:block;}}' +
       '.sp-how{font-size:13px;line-height:1.6;color:' + GRAY + ';margin:18px 0 0;}' +
       '@media(max-width:480px){.sp-head .sp-btn{flex:1;padding:0 12px;}.sp-two{grid-template-columns:1fr;}}';
     document.head.appendChild(s);
@@ -158,12 +163,101 @@
       }).catch(function () { sw.disabled = false; err.textContent = 'Could not save. Try again.'; err.hidden = false; });
     });
     if (r.kind === 'code' && r.state === 'on') {
-      var p = el('a', 'sp-btn small'); p.href = '/vendor-dashboard/marketing?code=' + encodeURIComponent(r.code); p.innerHTML = icon('printer') + 'Print a card with this code'; acts.appendChild(p);
+      var p = el('button', 'sp-btn small'); p.type = 'button'; p.innerHTML = icon('printer') + 'Print a card with this code';
+      p.addEventListener('click', function () { openCard(r, c, p); });
+      acts.appendChild(p);
     }
     var e = el('button', 'sp-btn small'); e.type = 'button'; e.innerHTML = icon('pencil') + (r.state === 'ended' ? 'Run it again' : 'Edit');
     e.addEventListener('click', function () { openForm(r.kind, r); });
     acts.appendChild(e);
     return c;
+  }
+
+  // ---- The printed card: shop name, what the code takes off, the code, and a QR
+  // that opens the storefront with the code already added (lokali-heart-nav.js
+  // keeps ?code= for the bag). 4 x 6 inches at 300 dots per inch. The QR drawing
+  // comes from lokali-qr-kit.js, a sibling of this file (same pinned version).
+  function loadQr() {
+    if (window.LokaliQR) return Promise.resolve(window.LokaliQR);
+    return new Promise(function (res, rej) {
+      var src = SELF_SRC ? SELF_SRC.replace(/lokali-sales(\.min)?\.js.*$/, 'lokali-qr-kit.js') : '';
+      if (!src || src === SELF_SRC) { rej(new Error('no qr')); return; }
+      var sc = document.createElement('script'); sc.src = src; sc.async = true;
+      sc.onload = function () { if (window.LokaliQR) res(window.LokaliQR); else rej(new Error('no qr')); };
+      sc.onerror = function () { rej(new Error('no qr')); };
+      document.head.appendChild(sc);
+    });
+  }
+  function loadVendor() {
+    if (S.vendor) return Promise.resolve(S.vendor);
+    var c = window.LokaliSupabase;
+    return rpc('current_vendor_id').then(function (vid) {
+      if (vid == null || typeof vid === 'object') throw new Error('no vendor');
+      return c.from('vendors').select('id, slug, business_name').eq('id', vid).maybeSingle();
+    }).then(function (q) { if (!q || q.error || !q.data || !q.data.slug) throw new Error('no vendor'); S.vendor = q.data; return q.data; });
+  }
+  function cardUrl(v, r) { return 'https://www.golokali.com/' + v.slug + '?code=' + encodeURIComponent(r.code) + '&utm_source=qr&utm_medium=print&utm_campaign=code&lkv=' + v.id; }
+  function offLine(r) { return (r.percent_off ? r.percent_off + '% off' : shortMoney(r.amount_off_cents) + ' off') + (r.min_subtotal_cents ? ' orders of ' + shortMoney(r.min_subtotal_cents) + ' or more' : ' your order'); }
+  function drawCard(v, r, QR) {
+    var W = 1200, H = 1800, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var x = cv.getContext('2d');
+    function font(wt, px) { x.font = wt + ' ' + px + 'px "Plus Jakarta Sans", Arial, sans-serif'; }
+    // Centered text that wraps and shrinks to fit; returns the y under the last line.
+    function text(str, y, wt, px, color, maxW, maxLines) {
+      x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'top';
+      var lines;
+      for (;;) {
+        font(wt, px); lines = ['']; var words = String(str).split(/\s+/);
+        for (var i = 0; i < words.length; i++) { var t = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + words[i] : words[i]; if (x.measureText(t).width <= maxW || !lines[lines.length - 1]) lines[lines.length - 1] = t; else lines.push(words[i]); }
+        var wide = lines.some(function (l) { return x.measureText(l).width > maxW; });
+        if ((lines.length <= maxLines && !wide) || px <= 28) break; px -= 4;
+      }
+      for (var k = 0; k < lines.length; k++) x.fillText(lines[k], W / 2, y + k * px * 1.2);
+      return y + lines.length * px * 1.2;
+    }
+    function rr(px, py, w, h, r0) { x.beginPath(); x.moveTo(px + r0, py); x.arcTo(px + w, py, px + w, py + h, r0); x.arcTo(px + w, py + h, px, py + h, r0); x.arcTo(px, py + h, px, py, r0); x.arcTo(px, py, px + w, py, r0); x.closePath(); }
+    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
+    x.fillStyle = VIOLET_L; rr(60, 60, W - 120, H - 120, 56); x.fill();
+    var y = text(v.business_name || '', 150, 700, 64, INK, W - 280, 2);
+    y = text(offLine(r), y + 50, 800, 104, VIOLET, W - 280, 2);
+    font(800, 96); var cw = Math.min(W - 280, Math.max(420, x.measureText(r.code).width + 140));
+    x.fillStyle = '#FFFFFF'; rr((W - cw) / 2, y + 50, cw, 170, 36); x.fill();
+    x.setLineDash([18, 14]); x.lineWidth = 5; x.strokeStyle = VIOLET; rr((W - cw) / 2, y + 50, cw, 170, 36); x.stroke(); x.setLineDash([]);
+    text(r.code, y + 50 + 38, 800, 96, INK, cw - 60, 1);
+    y += 50 + 170;
+    var q = 600, qy = Math.max(y + 60, H - 60 - 70 - 230 - q);
+    x.fillStyle = '#FFFFFF'; rr((W - q - 60) / 2, qy - 30, q + 60, q + 60, 40); x.fill();
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.onload = function () {
+        x.imageSmoothingEnabled = false; x.drawImage(img, (W - q) / 2, qy, q, q);
+        var ty = text('Scan to shop on Lokali. Your code is added for you.', qy + q + 60, 600, 42, DUSK, W - 300, 2);
+        if (r.ends_on) text('Good through ' + day(r.ends_on) + '.', ty + 8, 500, 34, GRAY, W - 300, 1);
+        res(cv.toDataURL('image/png'));
+      };
+      img.onerror = function () { rej(new Error('qr')); };
+      img.src = QR.toPngDataUrl(cardUrl(v, r), 1024);
+    });
+  }
+  function openCard(r, cardEl, btn) {
+    var old = cardEl.querySelector('.sp-print'); if (old) { old.parentNode.removeChild(old); return; }
+    var box = el('div', 'sp-print'); box.innerHTML = '<div class="sp-hint">Making your card</div>'; cardEl.appendChild(box);
+    btn.disabled = true;
+    var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 96px "Plus Jakarta Sans"'), document.fonts.load('600 42px "Plus Jakarta Sans"')]).catch(function () {}) : Promise.resolve();
+    Promise.all([loadVendor(), loadQr(), fonts]).then(function (a) { return drawCard(a[0], r, a[1]); }).then(function (url) {
+      btn.disabled = false;
+      box.innerHTML = '<img alt="Card for the code ' + esc(r.code) + ' with a QR to scan" src="' + url + '">' +
+        '<div class="sp-acts"><button type="button" class="sp-btn primary small" data-a="print">' + icon('printer') + 'Print</button>' +
+        '<a class="sp-btn small" download="lokali-code-' + esc(r.code.toLowerCase()) + '.png" href="' + url + '">Save the picture</a></div>' +
+        '<div class="sp-hint">It prints as a 4 by 6 inch card. A shopper who scans it lands on your storefront with ' + esc(r.code) + ' already in their bag.</div>';
+      box.querySelector('[data-a="print"]').addEventListener('click', function () {
+        var holder = $('sp-print-sheet') || el('div'); holder.id = 'sp-print-sheet'; holder.innerHTML = '<img alt="" src="' + url + '">';
+        document.body.appendChild(holder); document.body.classList.add('sp-printing');
+        var done = function () { document.body.classList.remove('sp-printing'); window.removeEventListener('afterprint', done); };
+        window.addEventListener('afterprint', done);
+        setTimeout(function () { try { window.print(); } catch (e) { done(); } }, 50);
+      });
+    }).catch(function () { btn.disabled = false; box.innerHTML = '<div class="sp-err">The card could not be made. Reload the page and try again.</div>'; });
   }
 
   function render(mount) {
