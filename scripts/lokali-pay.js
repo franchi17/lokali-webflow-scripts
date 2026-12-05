@@ -62,7 +62,7 @@
     var back = v.vendor_url ? { href: v.vendor_url, label: name + ' on Lokali' } : null;
     if (v.state === 'paid') {
       m.innerHTML = '<div class="pp-card"><span class="pp-chip">Deposit paid</span><h1>You’re booked with ' + esc(name) + '</h1>' +
-        '<p class="pp-what">' + esc(v.covers) + '</p><p class="pp-when">' + esc(v.service_date_text) + '</p>' +
+        '<p class="pp-what">' + esc(v.covers) + '</p>' + (v.holds ? '<p class="pp-when">' + esc(v.holds.charAt(0).toUpperCase() + v.holds.slice(1)) + '</p>' : '') + '<p class="pp-when">' + esc(v.service_date_text) + '</p>' +
         (v.later_cents > 0 ? '<p class="pp-later">' + money(v.later_cents) + ' is still to pay ' + esc(name) + ' directly.</p>' : '') +
         '<p class="pp-fine">Your receipt is in your email. ' + (back ? '<a href="' + esc(back.href) + '">' + esc(back.label) + '</a>' : '') + '</p></div>';
       return;
@@ -78,7 +78,7 @@
         '<p class="pp-eyebrow">A deposit for ' + esc(name) + '</p>' +
         '<h1>' + first + ' deposit</h1>' +
         (v.request_message ? '<div class="pp-quote">“' + esc(v.request_message) + '”</div>' : '') +
-        '<p class="pp-what">' + esc(v.covers) + '</p><p class="pp-when">' + esc(v.service_date_text) + '</p>' +
+        '<p class="pp-what">' + esc(v.covers) + '</p>' + (v.holds ? '<p class="pp-when">' + esc(v.holds.charAt(0).toUpperCase() + v.holds.slice(1)) + '</p>' : '') + '<p class="pp-when">' + esc(v.service_date_text) + '</p>' +
         '<table><tr><td>Total agreed with ' + esc(name) + '</td><td>' + money(v.agreed_cents) + '</td></tr>' +
           '<tr class="tot"><td>Deposit today</td><td>' + money(v.amount_cents) + '</td></tr></table>' +
         (v.later_cents > 0 ? '<p class="pp-later">Later: ' + money(v.later_cents) + ' paid to ' + esc(name) + ' directly, not through Lokali.</p>' : '') +

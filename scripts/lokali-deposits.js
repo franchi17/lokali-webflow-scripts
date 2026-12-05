@@ -104,7 +104,7 @@
         c.rpc('vendor_checkout_live', { p_vendors_id: vid }).then(function (x) { state.live = x && x.data === true; }, function () {}),
         c.from('vendor_deposit_rules').select('kind, days').eq('vendors_id', vid).maybeSingle().then(function (x) { state.rule = (x && x.data) || null; }, function () {}),
         c.from('services').select('id, service_name, subcategory, price_cents, is_active').eq('vendors_id', vid).order('id').then(function (x) { state.services = (x && x.data) || []; }, function () {}),
-        c.from('payment_requests').select('id, inquiries_id, services_id, service_name, covers, service_date, agreed_cents, amount_cents, status, expires_at, sent_email_at, paid_at, created_at')
+        c.from('payment_requests').select('id, inquiries_id, services_id, service_name, covers, holds, service_date, agreed_cents, amount_cents, rule_kind, status, expires_at, sent_email_at, paid_at, created_at')
           .eq('vendors_id', vid).order('created_at', { ascending: false }).limit(300).then(function (x) {
             state.byInquiry = {};
             ((x && x.data) || []).forEach(function (q) { if (q.inquiries_id && !state.byInquiry[q.inquiries_id]) state.byInquiry[q.inquiries_id] = q; });
@@ -190,13 +190,18 @@
     p.querySelector('.go').addEventListener('click', function () {
       var ag = dollarsToCents(p.querySelector('.ag').value), am = dollarsToCents(p.querySelector('.am').value);
       if (!(ag >= 50) || !(am >= 50) || am > ag) { err.textContent = 'The deposit must be at least $0.50 and no more than the agreed price.'; err.style.display = 'block'; return; }
+      if (q.rule_kind === 'none' && am * 2 > ag) { err.textContent = HALF_MSG + ' Here that is up to ' + money(Math.floor(ag / 2)) + '.'; err.style.display = 'block'; return; }
       var go = this; go.disabled = true; go.textContent = 'Saving';
       call('PATCH', '/deposit/request', { id: q.id, action: 'change', agreed_cents: ag, amount_cents: am }).then(function (r) {
         if (r.ok && r.data.request) { state.byInquiry[q.inquiries_id] = Object.assign({}, q, r.data.request); paint(box); return; }
-        go.disabled = false; go.textContent = 'Save'; err.textContent = 'That didn’t save. Try again in a minute.'; err.style.display = 'block';
+        go.disabled = false; go.textContent = 'Save'; err.textContent = r.data && r.data.error === 'over_half' ? HALF_MSG : 'That didn’t save. Try again in a minute.'; err.style.display = 'block';
       }, function () { go.disabled = false; go.textContent = 'Save'; err.textContent = 'That didn’t save. Try again in a minute.'; err.style.display = 'block'; });
     });
   }
+
+  // Legal review 12-04: a not-refundable deposit is at most half the agreed price
+  // (the database refuses more: reason over_half).
+  var HALF_MSG = 'A deposit that is not refundable can be up to half the agreed price.';
 
   function ruleOpts(rule) {
     var k = rule ? rule.kind : 'full', d = rule && rule.days ? rule.days : 7, nm = 'dp-rk-' + Math.random().toString(36).slice(2);
@@ -234,10 +239,11 @@
       '<div class="dp-sub">They pay by card on Lokali. The rest of the price they pay you directly.</div>' +
       '<label>Service</label><select class="sv">' + opts + '</select>' +
       '<label>What it covers</label><input type="text" class="cv" maxlength="300" placeholder="For example, two-hour lash full set">' +
+      '<label>What the deposit holds <span style="font-weight:400;color:' + GRAY + ';">(optional, ' + who + ' sees it)</span></label><input type="text" class="hd" maxlength="140" placeholder="For example, holds your date and buys the materials">' +
       '<label>Date of the job</label><input type="date" class="dt" min="' + todayYmd(0) + '" max="' + todayYmd(730) + '">' +
       '<div class="dp-two"><div><label>Agreed price</label><input type="text" inputmode="decimal" class="ag" placeholder="$"></div>' +
       '<div><label>Deposit now</label><input type="text" inputmode="decimal" class="am" placeholder="$"></div></div>' +
-      '<div class="dp-quick"><button type="button" data-f=".3">30%</button><button type="button" data-f=".5">50%</button><button type="button" data-f="1">Full</button></div>' +
+      '<div class="dp-quick"><button type="button" data-f=".3">30%</button><button type="button" data-f=".5">50%</button><button type="button" data-f="1" class="full">Full</button></div>' +
       '<div class="dp-sum"></div>' +
       '<div class="dp-rule"></div>' +
       '<div class="dp-err" role="alert"></div>' +
@@ -247,6 +253,7 @@
       '<div class="dp-fine">The link works for 7 days. If you cancel the job, ' + who + ' gets the whole deposit back. Lokali’s usual card fee comes out of the deposit, as on any card sale.</div>';
     var $ = function (s) { return p.querySelector(s); };
     $('.cv').value = old ? old.covers : String(first.service_name || '');
+    if (old && old.holds) $('.hd').value = old.holds;
     if (old && old.service_date && old.service_date >= todayYmd(0)) $('.dt').value = old.service_date;
     $('.ag').value = agreed0 === '' ? '' : String(agreed0);
     if (old) $('.am').value = String(old.amount_cents / 100);
@@ -268,21 +275,32 @@
       var ag = dollarsToCents($('.ag').value), am = dollarsToCents($('.am').value), box2 = $('.dp-sum');
       if (!(ag >= 50) || !(am >= 50)) { box2.innerHTML = 'Fill in the agreed price and the deposit.'; return; }
       if (am > ag) { box2.innerHTML = 'The deposit can’t be more than the agreed price.'; return; }
+      if (curKind() === 'none' && am * 2 > ag) { box2.innerHTML = HALF_MSG + ' Here that is up to <b>' + money(Math.floor(ag / 2)) + '</b>.'; return; }
       box2.innerHTML = '<b>' + who + ' pays ' + money(am) + ' now</b>' + (ag > am ? ', then ' + money(ag - am) + ' to you directly.' : ', the whole price.');
     }
-    sum();
     // The cancellation rule: asked here the first time, remembered after (editable on Payments).
     var ruleBox = $('.dp-rule'), editing = !state.rule;
+    function curKind() {
+      if (!editing) return state.rule ? state.rule.kind : 'full';
+      var r = ruleBox.querySelector('input[type=radio]:checked');
+      return r ? r.value : 'full';
+    }
+    function applyCap() {
+      $('.dp-quick .full').style.display = curKind() === 'none' ? 'none' : '';
+      sum();
+    }
+    ruleBox.addEventListener('change', applyCap);
     function paintRule() {
       if (!editing && state.rule) {
         ruleBox.innerHTML = '<b style="color:' + INK + ';">If ' + who + ' cancels:</b> ' + ruleText(state.rule) + ' <button type="button" class="dp-lnk">Change</button>';
-        ruleBox.querySelector('button').addEventListener('click', function () { editing = true; paintRule(); });
+        ruleBox.querySelector('button').addEventListener('click', function () { editing = true; paintRule(); applyCap(); });
       } else {
         ruleBox.innerHTML = '<b style="color:' + INK + ';">If ' + who + ' cancels, what happens to the deposit?</b>' + ruleOpts(state.rule) +
           '<div style="font-size:12.5px;color:' + GRAY + ';">We remember this for next time. You can change it on Payments.</div>';
       }
     }
     paintRule();
+    applyCap();
     function readRule() {
       if (!editing) return state.rule;
       var r = ruleBox.querySelector('input[type=radio]:checked');
@@ -298,21 +316,24 @@
         : !/^\d{4}-\d{2}-\d{2}$/.test(dt) || dt < todayYmd(0) ? 'Pick the date of the job.'
         : !(ag >= 50) ? 'Fill in the agreed price.'
         : !(am >= 50) || am > ag ? 'The deposit must be at least $0.50 and no more than the agreed price.' : '';
-      var rule = readRule();
+      var rule = readRule(), hd = $('.hd').value.trim();
       if (!bad && !rule) bad = 'Pick what happens if they cancel (days between 1 and 90).';
+      if (!bad && rule.kind === 'none' && am * 2 > ag) bad = HALF_MSG + ' Here that is up to ' + money(Math.floor(ag / 2)) + '.';
+      if (!bad && hd && hd.length < 3) bad = 'Write a few words about what the deposit holds, or leave it empty.';
       if (bad) { err.textContent = bad; err.style.display = 'block'; return; }
       var label = btn.textContent; btn.disabled = true; btn.textContent = 'Working';
       var ruleP = editing
         ? call('POST', '/deposit/rule', { vendors_id: state.vendorId, kind: rule.kind, days: rule.days }).then(function (r) { if (!r.ok) throw new Error('rule'); state.rule = r.data.rule; editing = false; })
         : Promise.resolve();
       ruleP.then(function () {
-        return call('POST', '/deposit/request', { inquiries_id: l.id, services_id: Number($('.sv').value), covers: cv, service_date: dt, agreed_cents: ag, amount_cents: am, send_email: !!sendEmail });
+        return call('POST', '/deposit/request', { inquiries_id: l.id, services_id: Number($('.sv').value), covers: cv, holds: hd, service_date: dt, agreed_cents: ag, amount_cents: am, send_email: !!sendEmail });
       }).then(function (r) {
         btn.disabled = false; btn.textContent = label;
         if (!r.ok || !r.data.request) {
           var why = { service_taxed: 'This service type can’t take deposits yet (Texas may tax it). We’re checking with our accountant.',
             checkout_not_available: 'Card payments aren’t ready on your storefront yet. Open Payments to finish.',
-            bad_date: 'Pick a date from today on.', bad_amount: 'Check the two amounts.', covers_needed: 'Say what the deposit covers.' }[r.data.error];
+            bad_date: 'Pick a date from today on.', bad_amount: 'Check the two amounts.', covers_needed: 'Say what the deposit covers.',
+            over_half: HALF_MSG, holds_length: 'Keep “what the deposit holds” between 3 and 140 characters.' }[r.data.error];
           err.textContent = why || 'That didn’t work. Try again in a minute.'; err.style.display = 'block'; return;
         }
         state.byInquiry[l.id] = r.data.request;
