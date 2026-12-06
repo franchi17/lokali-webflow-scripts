@@ -29,6 +29,22 @@
       GREEN = '#1D6A45', GREEN_L = '#E3F5EA', RED = '#B42318';
   var SELF = (document.currentScript && document.currentScript.src) || '';
   var KIT = SELF ? SELF.replace(/lokali-take-payment(\.min)?\.js(\?.*)?$/, 'lokali-qr-kit.js') : '';
+  // 2026-12 "A service" tab: the shared screens in lokali-service-pay.js (same folder), loaded
+  // the first time Take a payment opens. Answers the module, or null (database change not in yet).
+  var SP_SRC = SELF ? SELF.replace(/lokali-take-payment(\.min)?\.js(\?.*)?$/, 'lokali-service-pay.js') : '';
+  var spLoading = null;
+  function servicePay() {
+    if (!SP_SRC || SP_SRC === SELF) return Promise.resolve(null);
+    if (!spLoading) spLoading = new Promise(function (ok) {
+      if (window.LokaliServicePay) return ok();
+      var sc = document.createElement('script'); sc.src = SP_SRC; sc.async = true; sc.onload = ok; sc.onerror = ok; document.head.appendChild(sc);
+    }).then(function () {
+      var M = window.LokaliServicePay;
+      if (!M) { spLoading = null; return null; }
+      return M.ready().then(function (on) { return on ? M : null; });
+    });
+    return spLoading;
+  }
   var PLACE_KEY = 'lokTakePlace';
 
   var st = { vid: null, live: false, products: [], cart: {}, typed: [], place: null, order: null, poll: null, q: '' };
@@ -59,6 +75,9 @@
       '.lkt .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;}' +
       '.lkt h2{font-size:22px;line-height:1.2;font-weight:800;margin:0;}' +
       '.lkt .x{min-width:44px;min-height:44px;border:0;background:' + LAV + ';color:' + VIOLET + ';border-radius:12px;font:700 14px ' + FONT + ';cursor:pointer;padding:0 14px;}' +
+      '.lkt .tabs{display:flex;gap:6px;background:' + LAV + ';border-radius:14px;padding:4px;margin:0 0 12px;}' +
+      '.lkt .tabs button{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;color:' + DUSK + ';font:700 14px ' + FONT + ';cursor:pointer;}' +
+      '.lkt .tabs button.on{background:#fff;color:' + VIOLET + ';box-shadow:0 1px 3px rgba(26,24,41,.12);cursor:default;}' +
       '.lkt .chip{display:inline-flex;align-items:center;gap:6px;background:' + LAV + ';color:' + VIOLET + ';font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;border:0;cursor:pointer;min-height:44px;}' +
       '.lkt .sub{font-size:13.5px;color:' + GRAY + ';margin:4px 0 12px;}' +
       '.lkt input[type=text],.lkt input[type=search],.lkt input[inputmode]{width:100%;height:48px;border:1px solid ' + LAV2 + ';border-radius:12px;padding:0 14px;font:500 16px ' + FONT + ';color:' + INK + ';background:#fff;}' +
@@ -126,6 +145,7 @@
 
   // ── screens ──
   function frame(title, back) {
+    if (spView) { try { spView.close(); } catch (e) {} spView = null; }   // stop a service pay code that was watching
     root.innerHTML = '';
     var w = el('div', 'w'), top = el('div', 'top');
     top.appendChild(el('h2', null, title));
@@ -207,8 +227,35 @@
     if (keys.length) { var it = st.cart[keys[keys.length - 1]]; it.quantity -= 1; if (!it.quantity) delete st.cart[keys[keys.length - 1]]; }
   }
 
+  // "Things I sell" | "A service". Drawn only once the service screens can be used.
+  function tabs(w, on) {
+    var t = el('div', 'tabs'); t.setAttribute('role', 'tablist'); t.style.display = 'none';
+    [['sell', 'Things I sell', screenPick], ['service', 'A service', screenService]].forEach(function (d) {
+      var b = el('button', d[0] === on ? 'on' : null, d[1]); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', d[0] === on ? 'true' : 'false');
+      if (d[0] !== on) b.addEventListener('click', d[2]);
+      t.appendChild(b);
+    });
+    w.appendChild(t);
+    servicePay().then(function (M) { if (M) { t.style.display = 'flex'; var c = w.querySelector('.soon'); if (c) c.textContent = 'For things you sell. For a lesson, a session or a job, use the “A service” tab at the top.'; } });
+    return t;
+  }
+
+  var spView = null;
+  function screenService() {
+    var w = frame('Take a payment');
+    tabs(w, 'service');
+    var host = el('div'); host.style.marginTop = '4px'; w.appendChild(host);
+    servicePay().then(function (M) {
+      if (!root || !host.isConnected) return;
+      if (!M) { screenPick(); return; }
+      if (spView) { try { spView.close(); } catch (e) {} }
+      M.ready(true).then(function () { if (host.isConnected) spView = M.mount(host, { view: 'home', onClose: screenService }); });
+    });
+  }
+
   function screenPick() {
     var w = frame('Take a payment');
+    tabs(w, 'sell');
     var where = el('button', 'chip'); where.type = 'button';
     where.textContent = (st.place.label ? st.place.label + ' \u00b7 ' : 'Selling in ') + st.place.zip + '  \u00b7 Change';
     where.addEventListener('click', function () { screenPlace(screenPick); });
@@ -337,7 +384,7 @@
     // typed amounts
     var ty = el('div', 'typed');
     ty.appendChild(el('b', null, 'An item that isn\u2019t listed? Type an amount'));
-    ty.appendChild(el('p', 'sub', 'For things you sell. Payments for services are coming soon.'));
+    ty.appendChild(el('p', 'sub soon', 'For things you sell. Payments for services are coming soon.'));
     var list = el('div'); ty.appendChild(list);
     var two = el('div', 'two');
     var amt = el('input'); amt.setAttribute('inputmode', 'decimal'); amt.placeholder = '$0.00'; amt.id = 'lkt-amt'; amt.setAttribute('aria-label', 'Amount');

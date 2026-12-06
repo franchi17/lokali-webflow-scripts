@@ -101,11 +101,27 @@
     var day = new Date(d.service_date + 'T12:00:00');
     var dayText = isNaN(day) ? d.service_date : day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     var follow = (o.vendor && o.vendor.id != null) ? '<div class="oc-follow" id="oc-follow"></div>' : '';
+    // 2026-12 the rest of a job ("balance") or a whole service price ("full"): paid, nothing left.
+    if (d.kind === 'balance' || d.kind === 'full') {
+      var dep = Number(d.deposit_cents) || 0;
+      mount.innerHTML = '<div class="oc-card"><div class="oc-ok">' + (d.kind === 'balance' ? 'Paid in full' : 'Paid') + '</div><h1>Thank you' + (o.shopper_first_name ? ', ' + esc(o.shopper_first_name) : '') + '</h1>' +
+        '<p><strong>' + esc(name) + '</strong> has your payment for ' + esc(d.covers) + '. A receipt is on its way to ' + esc(o.shopper_email_masked || 'your email') + '.</p>' +
+        (d.kind === 'balance' && dep > 0
+          ? '<div class="oc-row"><span>Deposit paid earlier</span><span>' + money(dep) + '</span></div>' +
+            '<div class="oc-row"><span>Paid today</span><span>' + money(o.total_cents) + '</span></div>' +
+            '<div class="oc-row t"><span>Total paid</span><span>' + money(d.agreed_cents) + '</span></div>'
+          : '<div class="oc-row t"><span>Paid today</span><span>' + money(o.total_cents) + '</span></div>') +
+        follow +
+        '<a class="oc-btn ghost" href="' + esc(vendorHref) + '" style="margin-left:0;">Back to ' + esc(name) + '</a>' +
+        '<small>Order ' + esc(o.id) + '. Questions: reply to your receipt email and it reaches ' + esc(name) + ' directly.</small></div>';
+      fillFollow(o);
+      return;
+    }
     mount.innerHTML = '<div class="oc-card"><div class="oc-ok">Deposit paid</div><h1>You\'re booked' + (o.shopper_first_name ? ', ' + esc(o.shopper_first_name) : '') + '</h1>' +
       '<p><strong>' + esc(name) + '</strong> has your deposit for ' + esc(d.covers) + ' on ' + esc(dayText) + '. A receipt is on its way to ' + esc(o.shopper_email_masked || 'your email') + '.</p>' +
       '<div class="oc-row"><span>Total agreed</span><span>' + money(d.agreed_cents) + '</span></div>' +
       '<div class="oc-row t"><span>Deposit paid</span><span>' + money(o.total_cents) + '</span></div>' +
-      (d.later_cents > 0 ? '<p style="margin-top:10px;">' + money(d.later_cents) + ' is still to pay ' + esc(name) + ' directly.</p>' : '') +
+      (d.later_cents > 0 ? '<p style="margin-top:10px;">' + money(d.later_cents) + ' is still to pay ' + esc(name) + ' later.</p>' : '') +
       follow +
       '<a class="oc-btn ghost" href="' + esc(vendorHref) + '" style="margin-left:0;">Back to ' + esc(name) + '</a>' +
       '<small>Order ' + esc(o.id) + '. Questions: reply to your receipt email and it reaches ' + esc(name) + ' directly.</small></div>';
@@ -135,6 +151,7 @@
       '<p><strong>' + esc(o.vendor && o.vendor.name || 'The vendor') + '</strong> has your order and ' + how + '. A receipt is on its way to ' + esc(o.shopper_email_masked || 'your email') + '.</p>' +
       itemsHtml(o) +
       '<div class="oc-row"><span>Items</span><span>' + money(o.subtotal_cents) + '</span></div>' +
+      (o.discount_cents > 0 ? '<div class="oc-row"><span>' + esc(o.discount_label || 'Discount') + '</span><span>\u2212' + money(o.discount_cents) + '</span></div>' : '') +
       (o.shipping_cents > 0 ? '<div class="oc-row"><span>Shipping</span><span>' + money(o.shipping_cents) + '</span></div>' : '') +
       (o.tax_cents > 0 ? '<div class="oc-row"><span>' + (o.tax_by_lokali ? 'Texas sales tax (collected by Lokali)' : 'Tax') + '</span><span>' + money(o.tax_cents) + '</span></div>' : '') +
       '<div class="oc-row t"><span>Total</span><span>' + money(o.total_cents) + '</span></div>' +

@@ -1132,6 +1132,28 @@
   // hosted page. Card details are never typed on golokali.com.
   var CHECKOUT_BASE = ((typeof window !== 'undefined' && window.LOKALI_BILLING_BASE)
     ? String(window.LOKALI_BILLING_BASE) : 'https://lokali-api.vercel.app/api/lokali').replace(/\/$/, '');
+  // Storefront sale (patch_discounts.sql storefront_sale): one lookup per vendor,
+  // shared by the price line and the Add to bag sheet. Same sum as
+  // bag_discount_calc for a line: cents minus round(cents x percent), never
+  // under 50 cents. No sale, or the database part missing = prices unchanged.
+  var _saleP = {};
+  function loadSale(vendorsId) {
+    var k = String(vendorsId);
+    if (_saleP[k]) return _saleP[k];
+    return (_saleP[k] = Promise.resolve(window.LokaliSupabaseReady || window.LokaliSupabase).then(function (c) {
+      if (!c || typeof c.rpc !== 'function') return null;
+      return c.rpc('storefront_sale', { p_vendors_id: Number(vendorsId) }).then(function (r) {
+        var d = r && !r.error && r.data;
+        return d && Number(d.percent_off) >= 1 ? { name: String(d.name || 'Sale'), percent_off: Number(d.percent_off), ends_on: d.ends_on, product_ids: (d.product_ids || []).map(Number) } : null;
+      });
+    }).catch(function () { return null; }));
+  }
+  function saleCents(sale, productId, cents) {
+    if (!sale || !(cents > 0)) return cents;
+    if (sale.product_ids.length && sale.product_ids.indexOf(Number(productId)) < 0) return cents;
+    var cut = Math.round(cents * sale.percent_off / 100);
+    return (cut < 1 || cents - cut < 50) ? cents : cents - cut;
+  }
   function money(cents) { var d = (cents || 0) / 100; return '$' + d.toLocaleString('en-US', { minimumFractionDigits: (d % 1) ? 2 : 0, maximumFractionDigits: 2 }); }
   // Dollars: whole amounts as "$1,250", cents kept at two places ("$12.50", never "$12.5").
   function fmtDollars(n) { return '$' + (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }
@@ -1254,7 +1276,8 @@
           var qty = sheet.querySelector('#vd-lok-qty'), total = sheet.querySelector('#vd-lok-total'), go = sheet.querySelector('#vd-lok-go'),
             err = sheet.querySelector('#vd-lok-err'), left = sheet.querySelector('#vd-lok-left'), chBox = sheet.querySelector('#vd-lok-ch');
           sheet.querySelector('#vd-lok-x').addEventListener('click', function () { sheet.style.display = 'none'; });
-          var info = null, picks = {}, firstImg = null;
+          var info = null, picks = {}, firstImg = null, sheetSale = null;
+          if (p.vendors_id != null) loadSale(p.vendors_id).then(function (sale) { sheetSale = sale; if (info) paint(); });
           function groups() { return (info && info.choices && info.choices.groups) || []; }
           function optOf(g, label) { for (var i = 0; i < g.options.length; i++) if (g.options[i].label === label) return g.options[i]; return null; }
           // Size-by-color grid (patch_choice_grid.sql): the picked size's option may keep
@@ -1291,7 +1314,9 @@
             var m = maxQty(), cur = Math.min(Number(qty.value || 1), Math.max(1, m)), o = '';
             for (var i = 1; i <= Math.max(1, m); i++) o += '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + i + '</option>';
             qty.innerHTML = o;
-            total.textContent = money(unit() * Number(qty.value || 1));
+            var full = unit() * Number(qty.value || 1), now = saleCents(sheetSale, p.id, full);
+            total.textContent = money(now);
+            if (now < full) { var ws = document.createElement('s'); ws.textContent = money(full); ws.style.cssText = 'font-weight:500;color:#6E6A85;margin-left:8px;'; total.appendChild(ws); }
             var g0 = groups()[0], o0 = g0 && optOf(g0, picks[g0.name]), g1 = groups()[1];
             var pl = g1 && picks[g1.name] ? pairLeft(o0, picks[g1.name]) : null;
             // the second choice's chips: grey out what is gone in the picked size
@@ -1888,7 +1913,22 @@
       var priceEl = $('vd-price');
       if (priceEl) {
         if (p.is_quote_based) { priceEl.textContent = 'Get a quote'; priceEl.classList.add('vd-price-quote'); }
-        else if (p.price != null && p.price !== '') { var n = Number(p.price); priceEl.textContent = isFinite(n) ? fmtDollars(n) : String(p.price); }
+        else if (p.price != null && p.price !== '') {
+          var n = Number(p.price); priceEl.textContent = isFinite(n) ? fmtDollars(n) : String(p.price);
+          if (isFinite(n) && n > 0 && p.vendors_id != null) loadSale(p.vendors_id).then(function (sale) {
+            var full = Math.round(n * 100), now = saleCents(sale, p.id, full);
+            if (!sale || now >= full) return;
+            var end = sale.ends_on ? new Date(String(sale.ends_on).slice(0, 10) + 'T12:00:00') : null;
+            priceEl.textContent = money(now);
+            var was = document.createElement('s'); was.textContent = money(full); was.setAttribute('aria-label', 'Usual price ' + money(full));
+            was.style.cssText = 'font-size:.7em;font-weight:500;color:#6E6A85;margin-left:8px;';
+            priceEl.appendChild(was);
+            var line = document.createElement('div'); line.id = 'vd-sale-line';
+            line.style.cssText = 'font:600 14px/1.45 "Plus Jakarta Sans",sans-serif;color:#6002EE;margin-top:4px;';
+            line.textContent = sale.name + ': ' + sale.percent_off + '% off' + (end && !isNaN(end) ? ' through ' + end.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '');
+            if (!document.getElementById('vd-sale-line')) priceEl.insertAdjacentElement('afterend', line);
+          });
+        }
         else if (p.price_note) { priceEl.textContent = p.price_note; priceEl.classList.add('vd-price-quote'); }
       }
       show($('vd-tag-custom'), !!p.is_custom);

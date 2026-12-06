@@ -8,6 +8,11 @@
  * cancellation rule as a DATE. She ticks "I agree" and Pay opens Stripe
  * (/deposit/session), where the vendor is paid directly. Lokali's fee is never
  * shown to the shopper. Mounts in #lok-pay, or at the top of <main>/<body>.
+ *
+ * 2026-12 "Ask for the rest" / "Charge for a service": the same page also shows
+ * the rest of a job (kind "balance": total, deposit already paid, pay now) and a
+ * whole service price (kind "full"). Those two have no cancellation rule and no
+ * tick box. A request with no kind is a deposit, as before.
  */
 (function () {
   'use strict';
@@ -60,10 +65,19 @@
   function render(m, v, token) {
     var name = v.vendor_name || 'the vendor';
     var back = v.vendor_url ? { href: v.vendor_url, label: name + ' on Lokali' } : null;
+    var kind = v.kind === 'balance' || v.kind === 'full' ? v.kind : 'deposit';
+    try { document.title = (kind === 'deposit' ? 'Pay your deposit' : 'Pay ' + name) + ' | Lokali'; } catch (e) {}
+    if (v.state === 'paid' && kind !== 'deposit') {
+      m.innerHTML = '<div class="pp-card"><span class="pp-chip">' + (kind === 'balance' ? 'Paid in full' : 'Paid') + '</span><h1>Thank you. ' + esc(name) + ' has your payment</h1>' +
+        '<p class="pp-what">' + esc(v.covers) + '</p>' +
+        (kind === 'balance' && v.service_date_text ? '<p class="pp-when">' + esc(v.service_date_text) + '</p>' : '') +
+        '<p class="pp-fine">Your receipt is in your email. ' + (back ? '<a href="' + esc(back.href) + '">' + esc(back.label) + '</a>' : '') + '</p></div>';
+      return;
+    }
     if (v.state === 'paid') {
       m.innerHTML = '<div class="pp-card"><span class="pp-chip">Deposit paid</span><h1>You’re booked with ' + esc(name) + '</h1>' +
         '<p class="pp-what">' + esc(v.covers) + '</p>' + (v.holds ? '<p class="pp-when">' + esc(v.holds.charAt(0).toUpperCase() + v.holds.slice(1)) + '</p>' : '') + '<p class="pp-when">' + esc(v.service_date_text) + '</p>' +
-        (v.later_cents > 0 ? '<p class="pp-later">' + money(v.later_cents) + ' is still to pay ' + esc(name) + ' directly.</p>' : '') +
+        (v.later_cents > 0 ? '<p class="pp-later">' + money(v.later_cents) + ' is still to pay ' + esc(name) + ' later.</p>' : '') +
         '<p class="pp-fine">Your receipt is in your email. ' + (back ? '<a href="' + esc(back.href) + '">' + esc(back.label) + '</a>' : '') + '</p></div>';
       return;
     }
@@ -73,6 +87,27 @@
     if (v.state !== 'open') return simple(m, 'Card payments are paused', esc(name) + ' can’t take card payments on Lokali right now. Ask them how they’d like to be paid.', back);
 
     var first = v.shopper_first ? esc(v.shopper_first) + ', your' : 'Your';
+    if (kind !== 'deposit') {
+      var dep = Number(v.deposit_cents) || 0;
+      m.innerHTML =
+        '<div class="pp-card">' +
+          '<p class="pp-eyebrow">A payment for ' + esc(name) + '</p>' +
+          '<h1>' + first + (kind === 'balance' ? ' last payment' : ' payment') + '</h1>' +
+          '<p class="pp-what">' + esc(v.covers) + '</p>' +
+          (kind === 'balance' && v.service_date_text ? '<p class="pp-when">' + esc(v.service_date_text) + '</p>' : '') +
+          (kind === 'balance'
+            ? '<table><tr><td>Total price</td><td>' + money(v.agreed_cents) + '</td></tr>' +
+              '<tr><td>Deposit you paid</td><td>' + money(dep) + '</td></tr>' +
+              '<tr class="tot"><td>To pay now</td><td>' + money(v.amount_cents) + '</td></tr></table>'
+            : '<table><tr class="tot"><td style="border-top:0;">To pay now</td><td style="border-top:0;">' + money(v.amount_cents) + '</td></tr></table>') +
+          '<p class="pp-later">No sales tax is added to this service.</p>' +
+          '<button type="button" class="pp-pay" id="pp-pay">Pay ' + money(v.amount_cents) + '</button>' +
+          '<div class="pp-err" id="pp-err" role="alert"></div>' +
+          '<p class="pp-fine">Card payment secured by Stripe. Your payment goes straight to ' + esc(name) + '. If anything goes wrong, Lokali helps: <a href="mailto:support@golokali.com">support@golokali.com</a>. Not expecting this, or the amount looks wrong? Don’t pay, and ask ' + esc(name) + '.</p>' +
+        '</div>';
+      wire(m, v, token, null, 'Pay ' + money(v.amount_cents));
+      return;
+    }
     m.innerHTML =
       '<div class="pp-card">' +
         '<p class="pp-eyebrow">A deposit for ' + esc(name) + '</p>' +
@@ -81,36 +116,42 @@
         '<p class="pp-what">' + esc(v.covers) + '</p>' + (v.holds ? '<p class="pp-when">' + esc(v.holds.charAt(0).toUpperCase() + v.holds.slice(1)) + '</p>' : '') + '<p class="pp-when">' + esc(v.service_date_text) + '</p>' +
         '<table><tr><td>Total agreed with ' + esc(name) + '</td><td>' + money(v.agreed_cents) + '</td></tr>' +
           '<tr class="tot"><td>Deposit today</td><td>' + money(v.amount_cents) + '</td></tr></table>' +
-        (v.later_cents > 0 ? '<p class="pp-later">Later: ' + money(v.later_cents) + ' paid to ' + esc(name) + ' directly, not through Lokali.</p>' : '') +
+        (v.later_cents > 0 ? '<p class="pp-later">Later: ' + money(v.later_cents) + ' to pay ' + esc(name) + ' for the rest. This page takes only the deposit.</p>' : '') +
         '<div class="pp-rule">' + esc(v.rule_text) + '</div>' +
         '<label class="pp-agree"><input type="checkbox" id="pp-ok"><span>I agree to this cancellation rule.</span></label>' +
         '<button type="button" class="pp-pay" id="pp-pay" disabled>Pay ' + money(v.amount_cents) + ' deposit</button>' +
         '<div class="pp-err" id="pp-err" role="alert"></div>' +
         '<p class="pp-fine">Card payment secured by Stripe. Your deposit goes straight to ' + esc(name) + '. If anything goes wrong, Lokali helps: <a href="mailto:support@golokali.com">support@golokali.com</a>. Not expecting this? Don’t pay.</p>' +
       '</div>';
-    var ok = document.getElementById('pp-ok'), pay = document.getElementById('pp-pay'), err = document.getElementById('pp-err');
-    ok.addEventListener('change', function () { pay.disabled = !ok.checked; });
+    wire(m, v, token, document.getElementById('pp-ok'), 'Pay ' + money(v.amount_cents) + ' deposit');
+  }
+
+  // The Pay button. `ok` is the "I agree" tick box (deposits only).
+  function wire(m, v, token, ok, label) {
+    var pay = document.getElementById('pp-pay'), err = document.getElementById('pp-err');
+    if (ok) ok.addEventListener('change', function () { pay.disabled = !ok.checked; });
     pay.addEventListener('click', function () {
-      if (!ok.checked) return;
+      if (ok && !ok.checked) return;
       pay.disabled = true; pay.textContent = 'Opening secure payment';
       err.style.display = 'none';
-      fetch(BASE + '/deposit/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: token, agree: true }) })
+      fetch(BASE + '/deposit/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ok ? { t: token, agree: true } : { t: token }) })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d || {} }; }); })
         .then(function (r) {
           if (r.ok && r.d.url) { window.location.href = r.d.url; return; }
           if (r.d.error === 'not_open' || r.d.error === 'expired') { load(m, token); return; }
-          pay.disabled = false; pay.textContent = 'Pay ' + money(v.amount_cents) + ' deposit';
+          pay.disabled = false; pay.textContent = label;
           err.textContent = 'We couldn’t open the payment page. Try again in a minute.'; err.style.display = 'block';
         }, function () {
-          pay.disabled = false; pay.textContent = 'Pay ' + money(v.amount_cents) + ' deposit';
+          pay.disabled = false; pay.textContent = label;
           err.textContent = 'We couldn’t reach Lokali. Check your connection and try again.'; err.style.display = 'block';
         });
     });
   }
 
   function load(m, token) {
-    m.innerHTML = '<div class="pp-card"><p style="margin:0;color:' + GRAY + ';">Loading your deposit</p></div>';
-    fetch(BASE + '/deposit/view?t=' + encodeURIComponent(token))
+    m.innerHTML = '<div class="pp-card"><p style="margin:0;color:' + GRAY + ';">Loading your payment</p></div>';
+    // SEC-157: the link key goes in the request body, never in an address (addresses are logged).
+    fetch(BASE + '/deposit/view', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: token }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d || {} }; }); })
       .then(function (r) {
         if (!r.ok) return simple(m, 'We can’t find this payment link', 'Check that you opened the whole link from the email or message. If it still doesn’t work, ask the vendor to send a new one.');
@@ -121,9 +162,20 @@
   function init() {
     if (!document.getElementById('lok-pay-css')) { var s = document.createElement('style'); s.id = 'lok-pay-css'; s.textContent = CSS; document.head.appendChild(s); }
     var m = mount();
-    try { document.title = 'Pay your deposit | Lokali'; } catch (e) {}
+    try { document.title = 'Pay | Lokali'; } catch (e) {}
+    // SEC-157: the page's head code moves the link key out of the address bar into this tab's
+    // session storage (LOKALI_PAY_T) before Google Analytics records the address. Read the
+    // address first (head code missing or storage blocked), then the stash, and clean the
+    // address here too so the key is not left in the bar or in the browser history.
     var token = '';
     try { token = new URLSearchParams(window.location.search).get('t') || ''; } catch (e) {}
+    var OK = /^[A-Za-z0-9_-]{32}$/;
+    if (OK.test(token)) {
+      try { sessionStorage.setItem('LOKALI_PAY_T', token); } catch (e1) {}
+      try { if (window.history && history.replaceState) history.replaceState(null, '', window.location.pathname); } catch (e2) {}
+    } else {
+      try { token = sessionStorage.getItem('LOKALI_PAY_T') || ''; } catch (e3) { token = ''; }
+    }
     if (!/^[A-Za-z0-9_-]{32}$/.test(token)) return simple(m, 'We can’t find this payment link', 'Check that you opened the whole link from the email or message.');
     load(m, token);
   }

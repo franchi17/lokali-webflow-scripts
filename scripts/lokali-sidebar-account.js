@@ -590,6 +590,7 @@
       else if (href.indexOf('/vendor-dashboard/events') === 0) out.events = a;
       else if (href.indexOf('/vendor-dashboard/orders') === 0) out.orders = a;
       else if (href.indexOf('/vendor-dashboard/payments') === 0) out.payments = a;
+      else if (href.indexOf('/vendor-dashboard/sales') === 0) out.sales = a;
       else if (href.indexOf('/vendor-dashboard/settings') === 0) out.settings = a;
       else if (a.getAttribute('data-lok-contact')) out.contact = a;
       else if (href.indexOf('/vendor-dashboard/analytics') === 0 || t === 'Analytics') out.analytics = a;
@@ -648,6 +649,9 @@
       // Icons: a shopping bag (orders) and a card (payments), plain strokes like Events.
       if (!out.orders) out.orders = row('/vendor-dashboard/orders', 'Orders', '<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 016 0"/>');
       if (!out.payments) out.payments = row('/vendor-dashboard/payments', 'Payments', '<rect x="2.5" y="5" width="19" height="14" rx="2"/><line x1="2.5" y1="10" x2="21.5" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/>');
+      // Sales and codes (discount codes + storefront sales). Icon: Lucide 'tag'. Off until
+      // the page exists: window.LOKALI_SALES_MENU === true (set with the release).
+      if (window.LOKALI_SALES_MENU === true && !out.sales) out.sales = row('/vendor-dashboard/sales', 'Sales and codes', '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>');
     }
     // Help and guides (2026-09-20): one row that opens the guides landing page in
     // a NEW tab, so a vendor mid-edit never loses unsaved work. Same build-it-here
@@ -717,7 +721,7 @@
     move(r.dashboard);
     label('store', 'Your storefront');
     move(r.profile); move(r.services); move(r.products); move(r.events); move(r.availability); move(r.storefront);
-    if (r.orders || r.payments) { label('sell', 'Selling'); move(r.orders); move(r.payments); }
+    if (r.orders || r.payments) { label('sell', 'Selling'); move(r.orders); move(r.payments); move(r.sales); }
     label('grow', 'Grow');
     move(r.leads); move(r.followers); move(r.analytics); move(r.marketing);
     if (r.settings) { label('account', 'Your account'); move(r.settings); }

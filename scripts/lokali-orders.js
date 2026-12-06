@@ -100,7 +100,7 @@
     if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1);
     return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : String(p || '');
   }
-  function fulfilLabel(o) { return o.fulfilment === 'in_person' ? 'In person' : o.fulfilment === 'deposit' ? 'Deposit' : o.fulfilment === 'event' ? 'Tickets' : o.fulfilment === 'pickup' ? 'Pickup' : o.fulfilment === 'delivery' ? 'Local delivery' : 'Shipping'; }
+  function fulfilLabel(o) { return o.fulfilment === 'in_person' ? 'In person' : o.fulfilment === 'deposit' ? (o.deposit && o.deposit.kind === 'balance' ? 'Rest of payment' : o.deposit && o.deposit.kind === 'full' ? 'Service' : 'Deposit') : o.fulfilment === 'event' ? 'Tickets' : o.fulfilment === 'pickup' ? 'Pickup' : o.fulfilment === 'delivery' ? 'Local delivery' : 'Shipping'; }
   function statusLabel(o) {
     return { paid: 'Paid, waiting on you', fulfilled: 'Done', refunded: 'Refunded', partially_refunded: 'Partly refunded', disputed: 'Disputed', canceled: 'Canceled' }[o.status] || o.status;
   }
@@ -135,6 +135,11 @@
         var picks = (it.picks || []).map(function (p) { return p && p.label; }).filter(Boolean).join(', ');
         return esc(it.product_name) + (picks ? ' (' + esc(picks) + ')' : '') + ' x ' + esc(it.quantity);
       }).join('<br>') + '</div>';
+  }
+  // Discount codes and sales: what the vendor gave on this order (already taken off the total).
+  function discountLine(o) {
+    if (!(Number(o.discount_cents) > 0)) return '';
+    return '<div class="op-note"><b>' + esc(o.discount_label || 'Discount') + '</b> · ' + money(o.discount_cents) + ' off, already taken off the total</div>';
   }
   function loadItems(c, rows) {
     var ids = rows.filter(function (o) { return o.item_count; }).map(function (o) { return o.id; });
@@ -252,6 +257,7 @@
         (o.fulfilment === 'shipping' && o.shipping_address ? '<br>' + addr(o.shipping_address) : '') + '</div>' +
       helpBlock(o) +
       packList(o) +
+      discountLine(o) +
       depositBlock(o) +
       labelBlock(o) +
       (o.shopper_note ? '<div class="op-note">Their note: ' + esc(o.shopper_note) + '</div>' : '') +
@@ -295,6 +301,16 @@
     if (o.fulfilment !== 'deposit' || !r) return '';
     var later = (Number(r.agreed_cents) || 0) - (Number(r.amount_cents) || 0);
     var d = r.service_date ? new Date(r.service_date + 'T12:00:00') : null;
+    var boxCss = 'margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#E0F5EB;color:#17634A;font-size:13px;line-height:1.5;';
+    var when = d && !isNaN(d) ? ' · ' + d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+    // 2026-12 the rest of a job: agreed_cents is the whole total, amount_cents what was paid now.
+    if (r.kind === 'balance') return '<div style="' + boxCss + '"><b>' + esc(r.covers || '') + '</b>' + when +
+      '<br>Deposit ' + money(later) + ' + this payment ' + money(r.amount_cents) + ' · <b>Paid in full ' + money(r.agreed_cents) + '</b></div>';
+    if (r.kind === 'full') return '<div style="' + boxCss + '"><b>' + esc(r.covers || '') + '</b><br>Whole price, paid in full</div>';
+    if (later > 0 && r.rest) return '<div style="' + boxCss + '"><b>' + esc(r.covers || '') + '</b>' + when +
+      '<br>Agreed price ' + money(r.agreed_cents) + ' · <b>the rest (' + money(r.rest.amount_cents) + ') is paid too</b></div>';
+    if (later > 0 && r.kinds) return '<div style="' + boxCss + '"><b>' + esc(r.covers || '') + '</b>' + when +
+      '<br>Agreed price ' + money(r.agreed_cents) + ' · <b>' + money(later) + ' left to pay</b> · <a href="/vendor-dashboard/leads" style="color:#17634A;font-weight:700;">Ask for the rest in Leads</a></div>';
     return '<div style="margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#E0F5EB;color:#17634A;font-size:13px;line-height:1.5;">' +
       '<b>' + esc(r.covers || '') + '</b>' + (d && !isNaN(d) ? ' · ' + d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '') +
       '<br>Agreed price ' + money(r.agreed_cents) + (later > 0 ? ' · <b>' + money(later) + ' to collect yourself</b>' : ' · paid in full') + '</div>';
@@ -425,8 +441,18 @@
       rows = rows.filter(function (o) { return !(o.fulfilment === 'deposit' && o.status === 'canceled' && !o.paid_at); });
       var depIds = rows.filter(function (o) { return o.payment_requests_id; }).map(function (o) { return o.payment_requests_id; });
       var depP = depIds.length
-        ? c.from('payment_requests').select('id, covers, service_date, agreed_cents, amount_cents').in('id', depIds).then(function (dr) {
+        ? c.from('payment_requests').select('id, covers, service_date, agreed_cents, amount_cents, kind, parent_id').in('id', depIds).then(function (dr) {
+            // No kind column yet (database change not in): read the old columns, everything is a deposit.
+            if (dr && dr.error) return c.from('payment_requests').select('id, covers, service_date, agreed_cents, amount_cents').in('id', depIds);
+            ((dr && dr.data) || []).forEach(function (x) { x.kinds = true; });
+            return dr;
+          }).then(function (dr) {
             var m = {}; ((dr && dr.data) || []).forEach(function (x) { m[x.id] = x; });
+            // A paid "rest" points at its deposit: note it there, so the deposit order stops saying "left to pay".
+            rows.forEach(function (o) {
+              var x = o.payment_requests_id && m[o.payment_requests_id];
+              if (x && x.kind === 'balance' && x.parent_id && m[x.parent_id] && ['paid', 'fulfilled'].indexOf(o.status) >= 0) m[x.parent_id].rest = x;
+            });
             rows.forEach(function (o) { if (o.payment_requests_id && m[o.payment_requests_id]) o.deposit = m[o.payment_requests_id]; });
           }, function () {})
         : Promise.resolve();
