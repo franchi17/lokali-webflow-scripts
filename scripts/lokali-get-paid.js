@@ -1,5 +1,6 @@
 /**
- * Lokali — "Card payments" card (#205 on-site checkout; selling 2026-12: lives on Profile under Payment Links, three numbered steps; Settings keeps a pointer).
+ * Lokali — "Card payments" card (#205 on-site checkout). Lives on /vendor-dashboard/payments (Settings keeps a pointer).
+ * 2026-12-05 redesign: status first once on, one open step while setting up, one fees + tax fold.
  *
  * Load with ONE <script defer src> tag on /vendor-dashboard/settings after the
  * sitewide bundle (needs window.LokaliAuth for the token, window.LokaliSupabase
@@ -97,24 +98,39 @@
     '#lokali-checkout .gp-terms input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:#6002EE;cursor:pointer;}' +
     '#lokali-checkout .gp-terms a{color:#6002EE;font-weight:600;}' +
     '#lokali-checkout .gp-agreed{font-size:12px;line-height:1.45;color:#1D6A45;margin-top:10px;}' +
-    '#lokali-checkout .gp-steps{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:12px;}' +
-    '#lokali-checkout .gp-step{display:flex;gap:14px;align-items:flex-start;border:1px solid #E4DFF6;border-radius:16px;padding:16px;background:#fff;}' +
-    '#lokali-checkout .gp-step.now{border-color:#6002EE;box-shadow:0 0 0 3px rgba(96,2,238,.10);}' +
-    '#lokali-checkout .gp-step.later{background:#FAF9FE;}#lokali-checkout .gp-step.later .gp-sbody>*:not(.gp-stitle):not(.gp-ssub){opacity:.55;pointer-events:none;}' +
-    '#lokali-checkout .gp-num{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;background:#F1EDFB;color:#6002EE;}' +
-    '#lokali-checkout .gp-step.now .gp-num{background:#6002EE;color:#fff;}#lokali-checkout .gp-step.done .gp-num{background:#EAFAF2;color:#1D6A45;}' +
-    '#lokali-checkout .gp-sbody{flex:1;min-width:0;}#lokali-checkout .gp-stitle{font-size:15px;font-weight:700;color:#1A1829;line-height:1.35;}' +
-    '#lokali-checkout .gp-ssub{font-size:13px;line-height:1.5;color:#6E6A85;margin-top:2px;}' +
-    '#lokali-checkout .gp-step .gp-set,#lokali-checkout .gp-step .gp-switch,#lokali-checkout .gp-step .gp-terms{margin-top:12px;}' +
-    '#lokali-checkout .gp-step .gp-set{border:0;padding:0;}#lokali-checkout .gp-step .gp-set>label:first-child{display:none;}' +
-    '#lokali-checkout .gp-tax{display:flex;gap:10px;align-items:flex-start;background:#EAFAF2;border-radius:14px;padding:12px 14px;margin:14px 0 0;font-size:13px;line-height:1.5;color:#1D6A45;}' +
-    '#lokali-checkout .gp-tax strong{display:block;font-size:14px;}' +
-    '#lokali-checkout .gp-more{margin-top:14px;font-size:13px;color:#4A4761;}#lokali-checkout .gp-more summary{cursor:pointer;font-weight:600;color:#6002EE;}' +
-    '#lokali-checkout .gp-more[open] summary{margin-bottom:10px;}' +
+    // Payments page 2026-12-05 redesign: one card level, rows split by fine lines, violet = done.
+    '#lokali-checkout .pp-h2{font-size:20px;line-height:1.25;font-weight:700;color:#1A1829;margin:0 0 6px;}' +
+    '#lokali-checkout .pp-h3{font-size:15px;font-weight:700;color:#1A1829;margin:22px 0 2px;}' +
+    '#lokali-checkout .pp-p{font-size:14px;line-height:1.55;color:#4A4761;margin:6px 0 0;}#lokali-checkout .pp-p a{color:#6002EE;font-weight:600;}' +
+    '#lokali-checkout .pp-sub{font-weight:400;color:#6E6A85;}' +
+    '#lokali-checkout .pp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px;}#lokali-checkout .pp-chips span{font-size:13px;font-weight:600;background:#F1EDFB;color:#4B2FB3;padding:5px 11px;border-radius:999px;}' +
+    '#lokali-checkout .pp-list{list-style:none;margin:14px 0 0;padding:0;}' +
+    '#lokali-checkout .pp-item{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-top:1px solid #ECE8F8;}#lokali-checkout .pp-item:first-child{border-top:0;}' +
+    '#lokali-checkout .pp-num{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:1px solid #E4DFF6;color:#6E6A85;background:#fff;}' +
+    '#lokali-checkout .pp-item.now .pp-num{background:#6002EE;border-color:#6002EE;color:#fff;}#lokali-checkout .pp-item.done .pp-num{background:#F1EDFB;border-color:#F1EDFB;color:#6002EE;}' +
+    '#lokali-checkout .pp-ib{flex:1;min-width:0;}#lokali-checkout .pp-it{font-size:15px;font-weight:700;color:#1A1829;line-height:1.4;padding-top:2px;}' +
+    '#lokali-checkout .pp-item.later .pp-it{font-weight:600;color:#8A86A0;}' +
+    '#lokali-checkout .pp-item .gp-terms{border:0;padding:4px 0 0;margin-top:8px;}#lokali-checkout .pp-item .gp-set{border:0;padding:0;margin-top:8px;}#lokali-checkout .pp-item .gp-set>label:first-child{display:none;}' +
+    '#lokali-checkout .pp-link{background:none;border:0;padding:0 2px;font:inherit;font-size:14px;font-weight:700;color:#6002EE;cursor:pointer;text-decoration:underline;text-underline-offset:2px;min-height:32px;}' +
+    '#lokali-checkout .pp-switch,#lokali-checkout .pp-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid #ECE8F8;}' +
+    '#lokali-checkout .pp-switch{margin-top:10px;}#lokali-checkout .pp-rows .pp-row:first-child{border-top:0;}' +
+    '#lokali-checkout .pp-switch b,#lokali-checkout .pp-row b{display:block;font-size:14px;color:#1A1829;}#lokali-checkout .pp-switch span,#lokali-checkout .pp-row span{display:block;font-size:13px;line-height:1.5;color:#6E6A85;overflow-wrap:anywhere;}' +
+    '#lokali-checkout .pp-row.pp-open{display:block;}#lokali-checkout .pp-row .gp-set{border:0;padding:0;margin:0;}' +
+    '#lokali-checkout .pp-status{background:#F6F2FF;border-radius:14px;padding:16px;}' +
+    '#lokali-checkout .pp-sh{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;color:#1A1829;}' +
+    '#lokali-checkout .pp-tick{flex:none;width:28px;height:28px;border-radius:50%;background:#6002EE;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;}' +
+    '#lokali-checkout .pp-note{background:#FDE6F2;color:#7A1550;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;margin:12px 0 0;}#lokali-checkout .pp-note a{color:#6002EE;font-weight:600;}' +
+    '#lokali-checkout .pp-fold{margin-top:16px;border-top:1px solid #ECE8F8;padding-top:12px;}' +
+    '#lokali-checkout .pp-fold summary{cursor:pointer;font-size:14px;font-weight:700;color:#6002EE;min-height:32px;display:flex;align-items:center;gap:8px;list-style:none;}#lokali-checkout .pp-fold summary::-webkit-details-marker{display:none;}' +
+    '#lokali-checkout .pp-fold summary::after{content:"";width:7px;height:7px;border-right:2px solid #6002EE;border-bottom:2px solid #6002EE;transform:rotate(45deg) translateY(-2px);transition:transform .15s;}#lokali-checkout .pp-fold[open] summary::after{transform:rotate(-135deg) translateY(-2px);}' +
+    '#lokali-checkout .pp-foldin{padding:4px 0 0;}' +
+    '#lokali-checkout .pp-tbl div{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#4A4761;padding:6px 0;border-top:1px solid #F0EDF8;}#lokali-checkout .pp-tbl div:first-child{border-top:0;}#lokali-checkout .pp-tbl span:last-child{text-align:right;white-space:nowrap;}' +
+    '#lokali-checkout .pp-days{margin-top:10px;}#lokali-checkout .pp-days summary{cursor:pointer;font-size:13px;font-weight:600;color:#6002EE;}' +
+    '#lokali-checkout .pp-fine{font-size:13px;line-height:1.55;color:#6E6A85;margin:14px 0 0;}#lokali-checkout .pp-fine a{color:#6002EE;font-weight:600;}#lokali-checkout .pp-fine .pp-link{font-size:13px;min-height:0;}' +
     '#lokali-checkout .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}' +
     '#lokali-pay-moved{font-family:"Plus Jakarta Sans",system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;}' +
     '#lokali-pay-moved p{margin:0;font-size:14px;line-height:1.5;color:#4A4761;}#lokali-pay-moved a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:#6002EE;color:#fff;font-weight:700;font-size:14px;text-decoration:none;}' +
-    '@media(max-width:480px){#lokali-checkout .gp-days{grid-template-columns:1fr;}#lokali-checkout .gp-step{padding:14px 12px;gap:10px;}}';
+    '@media(max-width:480px){#lokali-checkout .gp-days{grid-template-columns:1fr;}#lokali-checkout .gp-row .gp-btn{flex:1 1 100%;}}';
 
   var state = { plan: 'free', fees: FEES_DEFAULT, st: null, fee: null };
 
@@ -127,91 +143,126 @@
     return f[p] != null ? Number(f[p]) : Number(f.free);
   }
   function usd(n) { return '$' + (Math.round(n * 100) / 100).toFixed(2); }
-  function feeLine() {
+  // Payments page redesign 2026-12-05 (F: "not well designed. Check with the
+  // experts" -> 4-expert review, docs/design/payments-page-2026-12/review-1205;
+  // F: "Yes, build it"). Status first once card payments are on; while setting
+  // up, ONE open step at a time, finished steps shrink to a line. Fees and tax
+  // live in ONE fold whose title is the take-home line. One main button per view.
+  // Money facts checked 12-05: Lokali hands back the card fee on the tax part
+  // (lib/tax.ts cardFeeOnTaxCents), so "about $X of every $100" holds; refunds
+  // return Lokali's fee (refund_application_fee); Stripe keeps its card fee;
+  // disputes are answered on the vendor's Express page (Stripe covers losses,
+  // so Manage disputes is always on there) and we email the vendor.
+  function feeFold(st) {
     var f = state.fees, p = state.plan, rate = myRate();
-    var lokali = rate, stripeFee = 3.20, keep = 100 - lokali - stripeFee;
-    var html = '<div class="gp-ex"><strong>On a $100 sale you keep ' + usd(keep) + '</strong>' +
-      '<div><span>Lokali (' + fmtPct(rate) + ')</span><span>' + usd(lokali) + '</span></div>' +
-      '<div><span>Card fee from Stripe, our payment partner (2.9% + 30 cents)</span><span>' + usd(stripeFee) + '</span></div></div>';
-    if (state.fee && state.fee.needs_card) {
-      html += '<div class="gp-card">Your plan\'s ' + fmtPct(state.fee.with_card_percent) + ' rate starts once your card is on file. Until then, Lokali\'s fee is ' + fmtPct(state.fee.percent) + ' per order. ' +
-        '<a href="/vendor-dashboard/settings#settings-current-plan">Add a card under Your plan</a></div>';
+    var stripeFee = 3.20, keep = 100 - rate - stripeFee;
+    var tax = st.tax_by_lokali
+      ? 'Texas sales tax: Lokali works it out at checkout, collects it from the shopper and sends it to the state. Nothing to set up. You still list these sales on your own sales tax return as marketplace sales.'
+      : (st.tax_active ? 'Texas sales tax: Stripe adds the right sales tax at checkout.' : 'Texas sales tax: prices are charged as listed for now. Lokali will collect Texas sales tax at checkout soon; nothing for you to set up.');
+    var agreed = '';
+    if (st.terms_agreed_at) {
+      var d = new Date(st.terms_agreed_at);
+      agreed = '<p class="pp-p">You agreed to the card payment terms' + (isNaN(d) ? '' : ' on ' + esc(d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }))) + '. <a href="/terms" target="_blank" rel="noopener">Read them</a></p>';
     }
-    html += '<details class="gp-more"><summary>What each plan pays</summary><div class="gp-fee">' +
-      chip('free', 'No monthly fee', f.free) + chip('pro', 'Pro', f.pro) + chip('featured', 'Featured', f.featured) + '</div>' +
-      '<div class="gp-intro">Fees come out on their own. The rest goes to your bank on Stripe\'s usual payout schedule.</div></details>';
-    return html;
-    function chip(code, label, pct) { return '<span class="gp-chip' + (code === p ? ' you' : '') + '">' + label + ': ' + fmtPct(pct) + (code === p ? ' (you)' : '') + '</span>'; }
+    return '<details class="pp-fold"><summary>You keep about ' + usd(keep) + ' of every $100 sale</summary><div class="pp-foldin">' +
+      '<div class="pp-tbl"><div><span>Lokali (' + fmtPct(rate) + ')</span><span>' + usd(rate) + '</span></div>' +
+      '<div><span>Stripe card fee (2.9% + 30 cents)</span><span>' + usd(stripeFee) + '</span></div>' +
+      '<div><span>Sales tax</span><span>Added on top, paid by the shopper</span></div></div>' +
+      '<p class="pp-p">Fees come out by themselves before the money reaches your bank. There is no bill.</p>' +
+      '<p class="pp-p">' + tax + '</p>' +
+      '<p class="pp-p"><b>Fees on each plan:</b> ' + ['free', 'pro', 'featured'].map(function (c) { return (c === 'free' ? 'Free' : c === 'pro' ? 'Pro' : 'Featured') + ' ' + fmtPct(f[c]) + (c === p ? ' (yours)' : ''); }).join(' · ') + '</p>' +
+      agreed + '</div></details>';
+  }
+  function cardNote() {
+    if (!(state.fee && state.fee.needs_card)) return '';
+    return '<div class="pp-note">Your plan\'s ' + fmtPct(state.fee.with_card_percent) + ' rate starts once your card is on file. Until then, Lokali\'s fee is ' + fmtPct(state.fee.percent) + ' per sale. <a href="/vendor-dashboard/settings#settings-current-plan">Add a card under Your plan</a></div>';
   }
   function fmtPct(n) { var v = Number(n); return (isFinite(v) ? (Math.round(v * 100) / 100) : 5) + '%'; }
-
-  // Three numbered steps (selling 2026-12, F: "max UX/UI"). The step that
-  // needs the vendor next is outlined; finished steps show a tick; a step that
-  // cannot start yet is greyed but still readable, so the whole road is visible.
-  function step(n, cls, title, sub, inner) {
-    return '<li class="gp-step ' + cls + '"><div class="gp-num" aria-hidden="true">' + (cls === 'done' ? '&#10003;' : n) + '</div>' +
-      '<div class="gp-sbody"><div class="gp-stitle">' + (cls === 'done' ? '<span class="sr">Done: </span>' : '') + title + '</div>' +
-      (sub ? '<div class="gp-ssub">' + sub + '</div>' : '') + (inner || '') + '</div></li>';
+  function readyWords(st) {
+    var a = [];
+    if (st.pickup_days != null) a.push('Pickup or delivery in ' + st.pickup_days + ' day' + (Number(st.pickup_days) === 1 ? '' : 's'));
+    if (st.ship_days != null) a.push('ships in ' + st.ship_days + ' day' + (Number(st.ship_days) === 1 ? '' : 's'));
+    return a.length ? a.join(', ') : 'Not set. Shoppers read “the vendor will be in touch”.';
   }
-  function taxNote(st) {
-    if (st.tax_by_lokali) {
-      // Experts 2026-12-04: never "pays it for you" (sounds like Lokali covers the
-      // cost; Texas Tax Code 151.704) and never "nothing to file" (the vendor
-      // still reports these as marketplace sales on their own return).
-      return '<div class="gp-tax"><span aria-hidden="true" style="font-size:18px;line-height:1">&#10003;</span><div><strong>Texas sales tax is handled at checkout</strong>' +
-        'Lokali works out the Texas sales tax at checkout, collects it from the shopper and sends it to the state. Nothing to set up. You still list these sales on your own sales tax return as marketplace sales.</div></div>';
+  function toggleHtml(on) {
+    return '<button type="button" class="gp-tog" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="Show Add to bag on my products" data-gp="toggle"></button>';
+  }
+  function helpLine() {
+    return '<p class="pp-fine">Refund a sale from your <a href="/vendor-dashboard/orders">Orders</a> page: Lokali\'s fee comes back to you, Stripe keeps its card fee. If a shopper disputes a charge with their bank, we email you and you answer it on your <button type="button" class="pp-link" data-gp="dashboard">Stripe page</button>, which also shows your payouts and bank.</p>';
+  }
+
+  function statusView(st) {
+    var html = '<div class="pp-status"><div class="pp-sh"><span class="pp-tick" aria-hidden="true">&#10003;</span>Card payments are on</div>' +
+      '<p class="pp-p">' + (st.payouts_enabled ? 'Stripe sends your money to your bank by itself. Your Stripe page shows the date of the next payout.' : 'Shoppers can pay you now. Stripe is still checking your bank, so payouts start once that’s done (it usually takes a day).') + '</p>' +
+      '<div class="gp-row"><button type="button" class="gp-btn" data-gp="take">Take a payment in person</button><a class="gp-btn ghost" href="/vendor-dashboard/orders">Your orders</a></div></div>';
+    html += cardNote();
+    html += '<h3 class="pp-h3">Your rules</h3><div class="pp-rows">';
+    if (state.edit) {
+      html += '<div class="pp-row pp-open">' + settingsBox(st) + '</div>';
+    } else {
+      html += '<div class="pp-row"><div><b>Returns</b><span>' + esc(st.return_policy) + '</span></div><button type="button" class="pp-link" data-gp="edit">Edit</button></div>' +
+        '<div class="pp-row"><div><b>Ready within</b><span>' + esc(readyWords(st)) + '</span></div><button type="button" class="pp-link" data-gp="edit">Edit</button></div>';
     }
-    return '<div class="gp-fine">' + (st.tax_active ? 'Stripe Tax adds the right sales tax at checkout.' : 'Sales tax: prices are charged as listed for now. Lokali will collect Texas sales tax for you at checkout soon; you will not need to set anything up.') + '</div>';
+    html += '<div class="pp-row"><div><b>Add to bag on my products</b><span>Priced, in-stock items can be bought online. Items without a price keep Inquire.</span></div>' + toggleHtml(true) + '</div></div>';
+    html += feeFold(st) + helpLine();
+    return html;
   }
 
-  function render(sec) {
+  function item(cls, n, title, inner) {
+    return '<li class="pp-item ' + cls + '"><span class="pp-num" aria-hidden="true">' + (cls === 'done' ? '&#10003;' : n) + '</span><div class="pp-ib">' +
+      '<div class="pp-it">' + (cls === 'done' ? '<span class="sr">Done: </span>' : '') + title + '</div>' + (inner || '') + '</div></li>';
+  }
+  function setupView(st, bank, rule) {
+    var html = '<h2 class="pp-h2">' + (st.connected ? 'Finish setting up card payments' : 'Connect your bank to take cards') + '</h2>';
+    if (!st.connected) html += '<p class="pp-p">About five minutes with Stripe, our payment partner. Then you can take cards:</p>';
+    html += '<div class="pp-chips"><span>At your booth</span><span>Online, with a bag</span><span>Deposits for bookings</span></div>';
+    html += cardNote();
+    var i1;
+    if (!st.connected) {
+      i1 = item('now', 1, 'Connect your bank', '<p class="pp-p">Stripe keeps your bank and ID details. Lokali never sees your full account number.</p><div class="gp-row"><button type="button" class="gp-btn" data-gp="onboard">Connect my bank</button></div>');
+    } else if (!st.charges_enabled) {
+      i1 = item('now', 1, 'Finish connecting your bank', '<p class="pp-p">Stripe still needs ' + (st.requirements_due ? st.requirements_due + ' thing' + (st.requirements_due === 1 ? '' : 's') : 'a little more') + ' from you. Cards switch on within minutes of finishing.</p>' +
+        '<div class="gp-row"><button type="button" class="gp-btn" data-gp="onboard">Finish with Stripe</button><button type="button" class="pp-link" data-gp="status">I finished, check again</button></div>');
+    } else {
+      i1 = item('done', 1, 'Bank connected' + (st.payouts_enabled ? '' : '<span class="pp-sub"> Stripe is still checking it for payouts, usually a day.</span>'));
+    }
+    var i2;
+    if (!bank) i2 = item('later', 2, 'Your return rule');
+    else if (!rule || state.edit) i2 = item('now', 2, 'Your return rule', settingsBox(st));
+    else i2 = item('done', 2, 'Return rule: <span class="pp-sub">' + esc(st.return_policy) + '</span> <button type="button" class="pp-link" data-gp="edit">Edit</button>');
+    var i3;
+    if (!bank || !rule || state.edit) i3 = item('later', 3, 'Turn on card payments');
+    else i3 = item('now', 3, 'Turn on card payments', termsBox(st) +
+      '<div class="pp-switch"><div><b>Show Add to bag on my products</b><span>You can switch it off any time.</span></div>' + toggleHtml(false) + '</div>');
+    html += '<ol class="pp-list">' + i1 + i2 + i3 + '</ol>';
+    html += feeFold(st);
+    if (st.connected) html += helpLine();
+    return html;
+  }
+
+  function render() {
     var st = state.st || { connected: false };
     var body = $('lk-gp-body');
     if (!body) return;
     var bank = !!st.connected && !!st.charges_enabled;
     var rule = !!String(st.return_policy || '').trim();
-    var terms = !!st.terms_agreed_at;
     var on = !!st.checkout_enabled;
-    var html = feeLine();
-
-    // 1. Connect your bank
-    var s1;
-    if (!st.connected) {
-      s1 = step(1, 'now', 'Connect your bank', 'About five minutes on Stripe\'s secure pages: your name, the bank account for your money and a quick identity check. Lokali never sees any of it.',
-        '<div class="gp-row"><button type="button" class="gp-btn" data-gp="onboard">Connect my bank with Stripe</button></div>');
-    } else if (!st.charges_enabled) {
-      s1 = step(1, 'now', 'Finish connecting your bank', 'Stripe still needs ' + (st.requirements_due ? st.requirements_due + ' thing' + (st.requirements_due === 1 ? '' : 's') : 'a little more') + ' from you. Card payments switch on within minutes of finishing.',
-        '<div class="gp-row"><button type="button" class="gp-btn" data-gp="onboard">Finish with Stripe</button><button type="button" class="gp-btn ghost" data-gp="status">I finished, check again</button></div>');
-    } else {
-      s1 = step(1, 'done', 'Bank connected', st.payouts_enabled ? 'Your money goes to your bank on Stripe\'s usual schedule.' : 'Card payments work. Stripe is still checking your bank for payouts; it usually takes a day.',
-        '<div class="gp-fee" style="margin:10px 0 0"><span class="gp-chip on">Card payments ready</span><span class="gp-chip ' + (st.payouts_enabled ? 'on' : 'warn') + '">' + (st.payouts_enabled ? 'Payouts on' : 'Payouts pending') + '</span></div>');
-    }
-
-    // 2. What shoppers read before paying
-    var s2cls = !bank ? 'later' : (rule && (terms || on) ? 'done' : 'now');
-    var s2 = step(2, s2cls, 'Tell shoppers your return rule', s2cls === 'later' ? 'Opens once your bank is connected.' : '',
-      bank ? settingsBox(st) + termsBox(st) : '');
-
-    // 3. Turn it on
-    // The terms tick is sent together with the switch (server records it then),
-    // so step 3 opens as soon as the rule is saved.
-    var s3cls = on ? 'done' : (!bank || !rule) ? 'later' : 'now';
-    var s3 = step(3, s3cls, on ? 'Card payments are on' : 'Turn on card payments', on ? 'Priced, in-stock products show Add to bag. Quote-based items keep Inquire. Reviews from orders show Verified buyer.' : (s3cls === 'later' ? 'Last step, after the two above.' : 'Your priced, in-stock products get an Add to bag button above Inquire. Every order can become a review marked Bought through Lokali, and we ask the shopper for you.'),
-      bank ? '<div class="gp-switch"><div><strong>Show Add to bag on my products</strong><span>You can switch it off any time.</span></div>' +
-        '<button type="button" class="gp-tog" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="Show Add to bag on my products" data-gp="toggle"></button></div>' : '');
-
-    html += '<ol class="gp-steps">' + s1 + s2 + s3 + '</ol>';
-    html += taxNote(st);
-    if (st.connected) {
-      html += '<div class="gp-row"><a class="gp-btn ghost" href="/vendor-dashboard/orders">Your orders</a><button type="button" class="gp-btn ghost" data-gp="dashboard">Open Stripe dashboard</button>' +
-        (bank ? '<button type="button" class="gp-btn ghost" data-gp="status">Refresh</button>' : '') + '</div>' +
-        '<div class="gp-fine">Refunds and disputes are handled from your Orders page and your Stripe dashboard.</div>';
-    } else {
-      html += '<div class="gp-fine">For products. For services, ask a lead for a deposit from your Leads page.</div>';
-    }
-    html += '<div class="gp-msg" id="lk-gp-msg" role="status"></div>';
-    body.innerHTML = html;
+    body.innerHTML = (on ? statusView(st) : setupView(st, bank, rule)) + '<div class="gp-msg" id="lk-gp-msg" role="status"></div>';
     body.querySelectorAll('[data-gp]').forEach(function (b) { b.addEventListener('click', function () { act(b.getAttribute('data-gp'), b); }); });
+  }
+
+  // "Take a payment in person" (lokali-take-payment.js, normally on Orders):
+  // loaded from this script's own folder the first time it is tapped.
+  var SELF_DIR = ((document.currentScript && document.currentScript.src) || '').replace(/[^\/]*$/, '');
+  function openTake(btn) {
+    if (window.LokaliTake && window.LokaliTake.open) { window.LokaliTake.open(); return; }
+    if (!SELF_DIR) { window.location.assign('/vendor-dashboard/orders'); return; }
+    busy(btn, true, 'Opening');
+    var s = document.createElement('script');
+    s.src = SELF_DIR + 'lokali-take-payment.js';
+    s.onload = function () { busy(btn, false); if (window.LokaliTake && window.LokaliTake.open) window.LokaliTake.open(); else window.location.assign('/vendor-dashboard/orders'); };
+    s.onerror = function () { busy(btn, false); window.location.assign('/vendor-dashboard/orders'); };
+    document.head.appendChild(s);
   }
 
   // What shoppers are told before they pay (F 2026-11-19). The return rule is
@@ -221,26 +272,22 @@
       '<label for="lk-gp-policy">Your return rule</label>' +
       '<div class="gp-help">Shoppers see this before they pay. Needed before card payments can go on. Say it your way: "All sales final", "Returns within 7 days, unused".</div>' +
       '<textarea id="lk-gp-policy" maxlength="300" placeholder="All sales final. Damaged in transit? Tell us within 3 days.">' + esc(st.return_policy || '') + '</textarea>' +
-      '<div class="gp-days">' +
+      '<details class="pp-days"' + (st.pickup_days != null || st.ship_days != null ? ' open' : '') + '><summary>Ready-within days (optional)</summary><div class="gp-days">' +
         '<div><label for="lk-gp-pickup">Pickup or delivery ready within</label><div class="gp-help">Days. Leave blank and shoppers read "the vendor will be in touch".</div>' +
         '<input id="lk-gp-pickup" type="number" inputmode="numeric" min="1" max="60" step="1" placeholder="2" value="' + (st.pickup_days != null ? esc(st.pickup_days) : '') + '"></div>' +
         '<div><label for="lk-gp-ship">Shipped orders leave within</label><div class="gp-help">Days. Only shown on items you ship.</div>' +
         '<input id="lk-gp-ship" type="number" inputmode="numeric" min="1" max="60" step="1" placeholder="5" value="' + (st.ship_days != null ? esc(st.ship_days) : '') + '"></div>' +
-      '</div>' +
-      '<div class="gp-row"><button type="button" class="gp-btn" data-gp="settings">Save</button><span class="gp-saved" id="lk-gp-saved">Saved</span></div>' +
+      '</div></details>' +
+      '<div class="gp-row"><button type="button" class="gp-btn" data-gp="settings">Save</button>' + (state.edit ? '<button type="button" class="pp-link" data-gp="cancel">Cancel</button>' : '') + '<span class="gp-saved" id="lk-gp-saved">Saved</span></div>' +
       '</div>';
   }
 
   // Card payment terms (F 2026-11-20): a vendor ticks this once before the Buy
   // switch can go on; the server keeps the dated record (vendor_checkout_consent).
   function termsBox(st) {
-    if (st.terms_agreed_at) {
-      var d = new Date(st.terms_agreed_at);
-      var when = isNaN(d) ? '' : ' on ' + d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-      return '<div class="gp-agreed">You agreed to the card payment terms' + esc(when) + '.</div>';
-    }
+    if (st.terms_agreed_at) return '';   // the dated line now sits in the fees fold
     return '<label class="gp-terms" for="lk-gp-terms"><input type="checkbox" id="lk-gp-terms"' + (state.tick ? ' checked' : '') + '>' +
-      '<span>I agree to the card payment terms in section 6 of Lokali\'s <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>: I am the seller, payments go to my own Stripe account, and Lokali keeps the fee shown above on each order.</span></label>';
+      '<span>I agree to the card payment terms in section 6 of Lokali\'s <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>: I am the seller, payments go to my own Stripe account, and Lokali keeps the fee shown below on each order.</span></label>';
   }
 
   function say(msg) { var m = $('lk-gp-msg'); if (!m) return; m.textContent = msg || ''; m.style.display = msg ? '' : 'none'; }
@@ -250,6 +297,9 @@
   var NEED_TERMS = 'Tick the box to agree to the card payment terms first.';
   function dayVal(id) { var el = $(id); var v = el ? String(el.value || '').trim() : ''; if (!v) return null; var n = Math.floor(Number(v)); return (isFinite(n) && n >= 1 && n <= 60) ? n : NaN; }
   function act(kind, btn) {
+    if (kind === 'edit') { state.edit = true; render(); var pe = $('lk-gp-policy'); if (pe) pe.focus(); return; }
+    if (kind === 'cancel') { state.edit = false; say(''); render(); return; }
+    if (kind === 'take') { openTake(btn); return; }
     if (kind === 'settings') {
       var pol = $('lk-gp-policy') ? String($('lk-gp-policy').value || '').replace(/\s+/g, ' ').trim() : '';
       var pd = dayVal('lk-gp-pickup'), sd = dayVal('lk-gp-ship');
@@ -261,9 +311,10 @@
         state.st = Object.assign({}, state.st || {}, r.data.state || {}); say('');
         var wasRule = !!pol;
         var tk = $('lk-gp-terms'); state.tick = !!(tk && tk.checked);
+        if (wasRule) state.edit = false;
         render();
         var ok = $('lk-gp-saved'); if (ok) { ok.style.display = 'inline'; setTimeout(function () { ok.style.display = 'none'; }, 2500); }
-        if (wasRule) { var sw = document.querySelector('#lokali-checkout .gp-tog'); if (sw && sw.closest('.gp-step.now')) sw.closest('.gp-step').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        if (wasRule) { var sw = document.querySelector('#lokali-checkout .pp-item.now .gp-tog'); if (sw) sw.closest('.pp-item').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
       }).catch(function () { busy(btn, false); say('Could not save that.'); });
       return;
     }
@@ -370,6 +421,13 @@
       if (!r.ok && r.status !== 404) say(r.data.error || '');
     }).catch(function () { state.st = { connected: false }; render(sec); });
     if (window.location.hash === '#lokali-checkout') setTimeout(function () { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 500);
+    // No Refresh button any more (experts 12-05): coming back to the tab after
+    // Stripe re-checks quietly while Stripe still owes something.
+    if (ON_PAYMENTS) document.addEventListener('visibilitychange', function () {
+      var st0 = state.st;
+      if (document.visibilityState !== 'visible' || state.edit || !st0 || !st0.connected || (st0.charges_enabled && st0.payouts_enabled)) return;
+      post({ action: 'status' }).then(function (r) { if (r && r.ok && r.data && r.data.state) { state.st = r.data.state; if (r.data.fee) state.fee = r.data.fee; render(); } }).catch(function () {});
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mount(0); });
