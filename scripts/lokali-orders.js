@@ -126,6 +126,11 @@
         return esc(it.product_name) + (picks ? ' (' + esc(picks) + ')' : '') + ' x ' + esc(it.quantity);
       }).join('<br>') + '</div>';
   }
+  // Discount codes and sales: what the vendor gave on this order (already taken off the total).
+  function discountLine(o) {
+    if (!(Number(o.discount_cents) > 0)) return '';
+    return '<div class="op-note"><b>' + esc(o.discount_label || 'Discount') + '</b> · ' + money(o.discount_cents) + ' off, already taken off the total</div>';
+  }
   function loadItems(c, rows) {
     var ids = rows.filter(function (o) { return o.item_count; }).map(function (o) { return o.id; });
     if (!ids.length || typeof c.from !== 'function') return Promise.resolve();
@@ -163,6 +168,7 @@
       '<div class="op-who"><b>' + esc(o.shopper_name || 'Shopper') + '</b>' + (o.fulfilment === 'event' && o.guest_name ? ' · on the guest list as ' + esc(o.guest_name) : '') + (contact.length ? ' · ' + contact.join(' · ') : '') +
         (o.fulfilment === 'shipping' && o.shipping_address ? '<br>' + addr(o.shipping_address) : '') + '</div>' +
       packList(o) +
+      discountLine(o) +
       depositBlock(o) +
       labelBlock(o) +
       (o.shopper_note ? '<div class="op-note">Their note: ' + esc(o.shopper_note) + '</div>' : '') +

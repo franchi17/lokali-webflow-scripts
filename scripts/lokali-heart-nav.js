@@ -221,6 +221,22 @@
     setTimeout(function () { refitThen(100); }, 1800); // after auth-nav swaps Login for the wider account chip
   }
 
+  // DISCOUNT CODES (2026-12): a shop's printed card opens /<slug>?code=MARKET10.
+  // The bag script loads later (only when the bag is used), so the code is kept
+  // here, in the same place lokali-bag.js reads it (lokali_bag_codes_v1, by shop).
+  (function () {
+    try {
+      var m = /[?&]code=([^&#]+)/i.exec(window.location.search || ''); if (!m) return;
+      var code = decodeURIComponent(m[1]).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+      var slug = (window.location.pathname || '').split('/').filter(Boolean)[0] || '';
+      if (code.length < 3 || !/^[a-z0-9-]+$/i.test(slug)) return;
+      var all = {}; try { all = JSON.parse(localStorage.getItem('lokali_bag_codes_v1') || '{}') || {}; } catch (e) {}
+      if (typeof all !== 'object') all = {};
+      all[slug.toLowerCase()] = code;
+      localStorage.setItem('lokali_bag_codes_v1', JSON.stringify(all));
+    } catch (e) {}
+  })();
+
   // The bag follows the shopper (selling 2026-12): once a bag has pieces in it,
   // its button shows on every page, not only the item page that filled it.
   // lokali-bag.js is a sibling file of THIS script (same pinned version) and
