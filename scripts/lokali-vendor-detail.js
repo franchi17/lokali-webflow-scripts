@@ -622,15 +622,32 @@
       bar.appendChild(cb);
     }
     document.body.appendChild(bar);
-    // Hidden while the box's buttons sit whole on screen, clear of the phone
-    // header (~120px) and of the bar's own strip (~80px). No observer = the
-    // bar simply stays, as before.
+    // Hidden while the box's buttons sit on screen, clear of the phone header
+    // (~120px) and of the bar's own strip (66px = 10+46+10). Three quarters
+    // showing is enough: asking for the whole button left the same button
+    // twice, one above the other, when the page opened with it just touching
+    // the bar (experience test 2026-12-05). No observer = the bar simply
+    // stays, as before.
+    // The rule is measured directly (sync) and re-run by the observer, by
+    // scrolling and by a few timers: the observer alone answered late on some
+    // loads, so both buttons still showed until the first scroll (F saw it,
+    // 2026-12-05).
     var boxCta = document.querySelector('.vd2-box .vd-cta');
-    if (boxCta && 'IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) {
-        var e = es[es.length - 1];
-        bar.classList.toggle('vd2-bar-away', e.isIntersecting && e.intersectionRatio >= 0.99);
-      }, { rootMargin: '-120px 0px -80px 0px', threshold: [0, 1] }).observe(boxCta);
+    if (boxCta) {
+      var sync = function () {
+        var r = boxCta.getBoundingClientRect();
+        if (!r.height) return; // box not drawn yet: leave the bar as it is
+        var top = Math.max(r.top, 120), bot = Math.min(r.bottom, window.innerHeight - 66);
+        bar.classList.toggle('vd2-bar-away', (bot - top) / r.height >= 0.75);
+      };
+      var tick = 0, soon = function () { if (tick) return; tick = setTimeout(function () { tick = 0; sync(); }, 60); };
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(soon, { rootMargin: '-120px 0px -66px 0px', threshold: [0, 0.75, 1] }).observe(boxCta);
+      }
+      window.addEventListener('scroll', soon, { passive: true });
+      window.addEventListener('resize', soon);
+      window.addEventListener('load', soon);
+      [0, 300, 1000, 2500, 5000].forEach(function (ms) { setTimeout(sync, ms); });
     }
   }
 
