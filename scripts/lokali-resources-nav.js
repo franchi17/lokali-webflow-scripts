@@ -275,7 +275,9 @@
   // session, not one per page. The page itself stays reachable by URL, and the
   // vendor side (Followers > Where I'll be, storefront block, Thursday email)
   // is untouched: this only decides whether the site POINTS at the page.
-  var TW_MIN = 3, TW_KEY = 'lokali_tw', TW_TTL = 60 * 60 * 1000;
+  // F 2026-12-05: "if someone has an event we need to show This week" (a real
+  // Woodlands market sat hidden behind the old minimum of 3). One is enough.
+  var TW_MIN = 1, TW_KEY = 'lokali_tw', TW_TTL = 60 * 60 * 1000;
   function twShow() { document.documentElement.classList.add('lok-tw'); }
   function twGate() {
     var cached = null;
