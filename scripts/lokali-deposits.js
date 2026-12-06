@@ -10,8 +10,14 @@
  * write goes through lokali-api (/deposit/request, /deposit/rule), which checks
  * the rules again in the database.
  *
- * v1 limits (said on screen): only for services Texas does not tax; the rest
- * of the price is paid to the vendor directly, never through Lokali.
+ * v1 limits (said on screen): only for services Texas does not tax.
+ *
+ * 2026-12 "Ask for the rest" / "Charge for a service" (F "let's build it"): once
+ * patch_service_payments.sql is in, a paid deposit shows what is left with an
+ * "Ask for the rest" button, and the Ask for payment panel offers "No deposit?
+ * Charge the whole price". The screens live in lokali-service-pay.js, loaded from
+ * this file's own folder the first time they are needed. Before the database
+ * change is in (no `kind` column), everything here works exactly as before.
  */
 (function () {
   'use strict';
@@ -31,8 +37,28 @@
     'nutrition-coaching', 'personal-training', 'real-estate-agents', 'real-estate-law', 'reiki-energy', 'spray-tanning',
     'sports-coaching', 'tax-preparation', 'teeth-whitening', 'trademark-business-law', 'travel-planning', 'tutoring'];
 
-  var state = { loaded: false, loading: null, vendorId: null, live: false, rule: null, services: [], byInquiry: {} };
+  var state = { loaded: false, loading: null, vendorId: null, live: false, rule: null, services: [], byInquiry: {}, kinds: false, all: [] };
   var blocks = [];
+  var SELF = (document.currentScript && document.currentScript.src) || '';
+  var SP_SRC = SELF ? SELF.replace(/lokali-deposits(\.min)?\.js(\?.*)?$/, 'lokali-service-pay.js') : '';
+  var spLoading = null;
+  // The shared "rest / whole price" screens. Answers the module, or null when it can't be used.
+  function servicePay() {
+    if (!state.kinds || !SP_SRC || SP_SRC === SELF) return Promise.resolve(null);
+    if (!spLoading) spLoading = new Promise(function (ok) {
+      if (window.LokaliServicePay) return ok();
+      var sc = document.createElement('script'); sc.src = SP_SRC; sc.async = true; sc.onload = ok; sc.onerror = ok; document.head.appendChild(sc);
+    }).then(function () {
+      var M = window.LokaliServicePay;
+      if (!M) { spLoading = null; return null; }
+      return M.ready().then(function (on) { return on ? M : null; });
+    });
+    return spLoading;
+  }
+  function notExpired(q) { return new Date(q.expires_at).getTime() > Date.now(); }
+  function paidRest(depId) { return state.all.filter(function (q) { return q.kind === 'balance' && q.parent_id === depId && q.status === 'paid'; })[0] || null; }
+  function openRest(depId) { return state.all.filter(function (q) { return q.kind === 'balance' && q.parent_id === depId && q.status === 'open' && notExpired(q); })[0] || null; }
+  function reload() { state.loading = null; return load(); }
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function money(c) { var d = (Number(c) || 0) / 100; return '$' + d.toLocaleString('en-US', { minimumFractionDigits: (d % 1) ? 2 : 0, maximumFractionDigits: 2 }); }
@@ -112,11 +138,20 @@
         c.rpc('vendor_checkout_live', { p_vendors_id: vid }).then(function (x) { state.live = x && x.data === true; }, function () {}),
         c.from('vendor_deposit_rules').select('kind, days').eq('vendors_id', vid).maybeSingle().then(function (x) { state.rule = (x && x.data) || null; }, function () {}),
         c.from('services').select('id, service_name, subcategory, price_cents, is_active').eq('vendors_id', vid).order('id').then(function (x) { state.services = (x && x.data) || []; }, function () {}),
-        c.from('payment_requests').select('id, inquiries_id, services_id, service_name, covers, holds, service_date, agreed_cents, amount_cents, rule_kind, status, expires_at, sent_email_at, paid_at, created_at')
-          .eq('vendors_id', vid).order('created_at', { ascending: false }).limit(300).then(function (x) {
+        (function () {
+          var cols = 'id, inquiries_id, services_id, service_name, covers, holds, service_date, agreed_cents, amount_cents, rule_kind, status, expires_at, sent_email_at, paid_at, created_at';
+          function q(sel) { return c.from('payment_requests').select(sel).eq('vendors_id', vid).order('created_at', { ascending: false }).limit(400); }
+          return q(cols + ', kind, parent_id').then(function (x) {
+            // No kind column = the database change is not in yet: read the old columns, offer nothing new.
+            if (x && x.error) { state.kinds = false; return q(cols); }
+            state.kinds = true; return x;
+          }).then(function (x) {
+            state.all = (x && x.data) || [];
             state.byInquiry = {};
-            ((x && x.data) || []).forEach(function (q) { if (q.inquiries_id && !state.byInquiry[q.inquiries_id]) state.byInquiry[q.inquiries_id] = q; });
-          }, function () {})
+            // The row shown on a lead is its newest deposit or whole-price request; a "rest" hangs off its deposit.
+            state.all.forEach(function (r) { if (r.kind !== 'balance' && r.inquiries_id && !state.byInquiry[r.inquiries_id]) state.byInquiry[r.inquiries_id] = r; });
+          }, function () {});
+        })()
       ]).then(function () { state.loaded = true; return true; });
     }, function () { return false; });
     return state.loading;
@@ -139,16 +174,60 @@
     if (!state.live && !q) return;          // no bank yet: say nothing on every row (Payments page explains)
     var who = firstName(l.name) || 'them';
     var line = el('div', 'dp-line');
-    if (q && q.status === 'paid') {
-      line.appendChild(el('span', 'dp-chip paid', 'Deposit paid ' + money(q.amount_cents)));
-      var later = q.agreed_cents - q.amount_cents;
-      line.appendChild(el('span', null, (later > 0 ? money(later) + ' to collect yourself · ' : '') + dayText(q.service_date)));
-      var o = el('a', 'dp-lnk', 'See it in Orders'); o.href = '/vendor-dashboard/orders';
-      line.appendChild(o);
+    var isFull = !!(q && q.kind === 'full');
+    if (isFull && q.status === 'paid') {
+      line.appendChild(el('span', 'dp-chip paid', 'Paid ' + money(q.amount_cents)));
+      line.appendChild(el('span', null, q.covers));
+      var of = el('a', 'dp-lnk', 'See it in Orders'); of.href = '/vendor-dashboard/orders';
+      line.appendChild(of);
       box.appendChild(line);
       return;
     }
-    if (q && q.status === 'open') {
+    if (q && q.status === 'paid') {
+      var later = q.agreed_cents - q.amount_cents;
+      var done = state.kinds && later > 0 ? paidRest(q.id) : null;
+      var waiting = state.kinds && later > 0 && !done ? openRest(q.id) : null;
+      var o = el('a', 'dp-lnk', 'See it in Orders'); o.href = '/vendor-dashboard/orders';
+      if (done) {
+        line.appendChild(el('span', 'dp-chip paid', 'Paid in full ' + money(done.agreed_cents)));
+        line.appendChild(el('span', null, 'Deposit ' + money(q.amount_cents) + ' + ' + money(done.amount_cents) + ' · ' + dayText(q.service_date)));
+        line.appendChild(o);
+      } else if (waiting) {
+        line.appendChild(el('span', 'dp-chip paid', 'Deposit paid ' + money(q.amount_cents)));
+        line.appendChild(el('span', 'dp-chip sent', 'Link for the rest ' + (waiting.sent_email_at ? 'sent ' + shortDate(waiting.sent_email_at) : 'made ' + shortDate(waiting.created_at))));
+        line.appendChild(el('span', null, money(waiting.amount_cents) + ' · waiting for ' + who));
+        var rn = el('button', 'dp-lnk', 'New link'); rn.type = 'button';
+        rn.addEventListener('click', function () { openService(box, 'rest', q); });
+        var rc = el('button', 'dp-lnk', 'Cancel link'); rc.type = 'button';
+        rc.addEventListener('click', function () { cancelLink(box, waiting, rc); });
+        line.appendChild(rn); line.appendChild(rc);
+      } else if (state.kinds && later > 0) {
+        line.appendChild(el('span', 'dp-chip paid', 'Deposit paid ' + money(q.amount_cents)));
+        line.appendChild(el('span', null, 'Left to pay ' + money(later) + ' · ' + dayText(q.service_date)));
+        var ask = el('button', 'dp-open', 'Ask for the rest'); ask.type = 'button';
+        ask.addEventListener('click', function () { openService(box, 'rest', q); });
+        line.appendChild(ask);
+        line.appendChild(o);
+      } else {
+        line.appendChild(el('span', 'dp-chip paid', 'Deposit paid ' + money(q.amount_cents)));
+        line.appendChild(el('span', null, (later > 0 ? money(later) + ' to collect yourself · ' : '') + dayText(q.service_date)));
+        line.appendChild(o);
+      }
+      box.appendChild(line);
+      return;
+    }
+    if (isFull && q.status === 'open' && notExpired(q)) {
+      line.appendChild(el('span', 'dp-chip sent', (q.sent_email_at ? 'Payment link sent ' + shortDate(q.sent_email_at) : 'Payment link made ' + shortDate(q.created_at))));
+      line.appendChild(el('span', null, money(q.amount_cents) + ' · waiting for ' + who));
+      var fn = el('button', 'dp-lnk', 'New link'); fn.type = 'button';
+      fn.addEventListener('click', function () { openService(box, 'charge', null); });
+      var fc = el('button', 'dp-lnk', 'Cancel link'); fc.type = 'button';
+      fc.addEventListener('click', function () { cancelLink(box, q, fc); });
+      line.appendChild(fn); line.appendChild(fc);
+      box.appendChild(line);
+      return;
+    }
+    if (q && q.status === 'open' && !isFull) {
       var expired = new Date(q.expires_at).getTime() < Date.now();
       if (expired) {
         line.appendChild(el('span', 'dp-chip old', 'Link expired'));
@@ -175,11 +254,26 @@
     box.appendChild(b);
   }
 
+  // Opens the shared screens (lokali-service-pay.js) inside this lead's row.
+  function openService(box, view, dep) {
+    var l = box._lead;
+    box.innerHTML = '';
+    var p = el('div', 'dp-panel'); p.textContent = 'Loading'; box.appendChild(p);
+    servicePay().then(function (M) {
+      if (!M) { paint(box); return; }
+      var back = function () { reload().then(function () { paint(box); }); };
+      M.mount(p, { view: view, deposit: dep, lead: { id: l.id, name: l.name, email: l.email }, onClose: back, onPaid: function () { reload(); } });
+    });
+  }
+
   function cancelLink(box, q, btn) {
     if (btn.getAttribute('data-arm') !== '1') { btn.setAttribute('data-arm', '1'); btn.textContent = 'Cancel it for good'; setTimeout(function () { btn.removeAttribute('data-arm'); btn.textContent = 'Cancel link'; }, 4000); return; }
     btn.disabled = true; btn.textContent = 'Canceling';
     call('PATCH', '/deposit/request', { id: q.id, action: 'cancel' }).then(function (r) {
-      if (r.ok && r.data.request) { delete state.byInquiry[q.inquiries_id]; paint(box); return; }
+      if (r.ok && r.data.request) {
+        if (q.kind === 'balance') { q.status = 'canceled'; paint(box); return; }
+        delete state.byInquiry[q.inquiries_id]; paint(box); return;
+      }
       btn.disabled = false; btn.textContent = 'Cancel link';
       if (r.data.error === 'not_open') { state.loading = null; load().then(function () { paint(box); }); }
     }, function () { btn.disabled = false; btn.textContent = 'Cancel link'; });
@@ -244,7 +338,7 @@
     var agreed0 = old ? old.agreed_cents / 100 : (first.price_cents ? first.price_cents / 100 : '');
     p.innerHTML =
       '<div class="dp-h">Ask ' + who + ' for a deposit</div>' +
-      '<div class="dp-sub">They pay by card on Lokali. The rest of the price they pay you directly.</div>' +
+      '<div class="dp-sub">' + (state.kinds ? 'They pay the deposit by card on Lokali. When the job is done you can ask for the rest here too.' : 'They pay by card on Lokali. The rest of the price they pay you directly.') + '</div>' +
       '<label>Service</label><select class="sv">' + opts + '</select>' +
       '<label>What it covers</label><input type="text" class="cv" maxlength="300" placeholder="For example, two-hour lash full set">' +
       '<label>What the deposit holds <span style="font-weight:400;color:' + GRAY + ';">(optional, ' + who + ' sees it)</span></label><input type="text" class="hd" maxlength="140" placeholder="For example, holds your date and buys the materials">' +
@@ -284,7 +378,7 @@
       if (!(ag >= 50) || !(am >= 50)) { box2.innerHTML = 'Fill in the agreed price and the deposit.'; return; }
       if (am > ag) { box2.innerHTML = 'The deposit can’t be more than the agreed price.'; return; }
       if (curKind() === 'none' && am * 2 > ag) { box2.innerHTML = HALF_MSG + ' Here that is up to <b>' + money(Math.floor(ag / 2)) + '</b>.'; return; }
-      box2.innerHTML = '<b>' + who + ' pays ' + money(am) + ' now</b>' + (ag > am ? ', then ' + money(ag - am) + ' to you directly.' : ', the whole price.');
+      box2.innerHTML = '<b>' + who + ' pays ' + money(am) + ' now</b>' + (ag > am ? (state.kinds ? ', then ' + money(ag - am) + ' later.' : ', then ' + money(ag - am) + ' to you directly.') : ', the whole price.');
     }
     // The cancellation rule: asked here the first time, remembered after (editable on Payments).
     var ruleBox = $('.dp-rule'), editing = !state.rule;
@@ -347,6 +441,12 @@
         state.byInquiry[l.id] = r.data.request;
         showLink(box, r.data.link, r.data.emailed, l, am);
       }, function () { btn.disabled = false; btn.textContent = label; err.textContent = 'That didn’t work. Try again in a minute.'; err.style.display = 'block'; });
+    }
+    if (state.kinds) {
+      var nd = el('div', 'dp-fine');
+      var nb = el('button', 'dp-lnk', 'No deposit? Charge the whole price'); nb.type = 'button';
+      nb.addEventListener('click', function () { openService(box, 'charge', null); });
+      nd.appendChild(nb); p.appendChild(nd);
     }
     var sb = $('.send'); if (sb) sb.addEventListener('click', function () { submit(true, sb); });
     var mb = $('.make'); mb.addEventListener('click', function () { submit(false, mb); });
