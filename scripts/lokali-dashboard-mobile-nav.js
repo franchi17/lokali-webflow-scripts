@@ -40,7 +40,7 @@
       // as natural top padding, not a floating white slab. Hamburger on the RIGHT.
       '#lok-topbar{position:fixed;top:0;left:0;width:100%;height:56px;z-index:2500;',
       'display:none;align-items:center;justify-content:flex-end;padding:0 14px;',
-      'box-sizing:border-box;background:#F7F6FC;}',
+      'box-sizing:border-box;background:#EFE9FC;}',
       // Mobile only: sidebar becomes a flex column filling the drawer so the account
       // chip + its Settings/expansion menu pin to the BOTTOM instead of stacking
       // right under the last nav row (Availability).
@@ -89,7 +89,7 @@
       // Body is white behind the snow content on these pages — that's the
       // "white band around the hamburger". Paint it snow so the top bar and
       // any gap above the content blend into one surface.
-      'body{background-color:#F7F6FC !important;}',
+      'body{background-color:#EFE9FC !important;}',
       // Clear the fixed 56px top bar. findContent()\'s inline padding misses on
       // some pages (and .div-block-38\'s block display lets the heading margin
       // collapse up under the bar) — this CSS covers every page\'s outermost
@@ -250,10 +250,104 @@
     'padding-bottom':'env(safe-area-inset-bottom, 0px)'
   };
 
+  // ── Card edges (2026-12-05, F chose "Recommended" on the Card Edges Options
+  // mockup after a visual-design + accessibility review) ─────────────────────
+  // Problem: white cards on a near-white page (#F7F6FC, 1.07:1 against white)
+  // with ~ten different pale edge colours (1.16–1.37:1) — hard to tell where a
+  // card or section starts. Typing boxes / outline buttons sat at ~1.3:1, under
+  // WCAG 1.4.11's 3:1 for interactive edges.
+  // Fix, ONE place for every dashboard page (gated on the sidebar like the page
+  // fixes above, so public pages are untouched):
+  //   page        #EFE9FC  (1.18:1)       — the Webflow wrappers use var(--snow)
+  //   card edge   #D3C6F1  (~1.6:1) + soft violet shadow (never grey)
+  //   inputs / outline buttons / switches  #9478DC (~3.5:1)
+  // The cards live in ~20 scripts with ten edge colours, so rather than edit
+  // each, white boxes with a pale hairline are found by their COMPUTED style and
+  // tagged; new UI rendered later is picked up by a debounced observer.
+  var PAGE = '#EFE9FC', EDGE = '#D3C6F1', FIELD = '#9478DC';
+  var SHADOW = '0 1px 2px rgba(96,2,238,.05),0 6px 18px rgba(96,2,238,.07)';
+  function injectEdgesCss() {
+    if (document.getElementById('lok-edges-css')) return;
+    var s = document.createElement('style');
+    s.id = 'lok-edges-css';
+    s.textContent = [
+      'body,.div-block-38,.div-block-39,.main-content-area{background-color:' + PAGE + ' !important;}',
+      '.lok-edge{border-color:' + EDGE + ' !important;}',
+      '.lok-edge.lok-edge-top{box-shadow:' + SHADOW + ' !important;}',
+      '.lok-edge-field{border-color:' + FIELD + ' !important;}',
+      '.lok-edge-field:focus{border-color:#6002EE !important;outline:none !important;box-shadow:0 0 0 3px rgba(96,2,238,.18) !important;}'
+    ].join('');
+    document.head.appendChild(s);
+  }
+  function rgb(c) { var m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(c || ''); return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]] : null; }
+  function lum(a) { return a.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (t, v, i) { return t + v * [0.2126, 0.7152, 0.0722][i]; }, 0); }
+  // A "pale hairline": visible but faint (contrast vs white 1.05–2.0), not a
+  // coloured accent (low saturation spread) — keeps violet/green/red callout
+  // borders and the selected-state #6002EE borders exactly as they are.
+  function paleEdge(cs) {
+    var w = parseFloat(cs.borderTopWidth) || 0;
+    if (w <= 0 || w > 2 || cs.borderTopStyle !== 'solid') return false;
+    if (cs.borderLeftStyle !== 'solid' || (parseFloat(cs.borderLeftWidth) || 0) <= 0) return false;
+    var c = rgb(cs.borderTopColor); if (!c || c[3] < 0.5) return false;
+    var cr = 1.05 / (lum(c.slice(0, 3)) + 0.05);
+    if (cr < 1.05 || cr > 2) return false;
+    return (Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])) <= 48;
+  }
+  function whiteBg(cs) { var b = rgb(cs.backgroundColor); return b && b[3] > 0.9 && b[0] > 250 && b[1] > 250 && b[2] > 250; }
+  var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
+  function markEdges() {
+    var root = content || document.body;
+    var els = root.querySelectorAll('div,section,article,aside,details,form,li,a,button,input,textarea,select,label,fieldset');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (seen && seen.has(el)) continue;
+      if (sidebar && sidebar.contains(el)) continue;
+      if (el.closest('#lok-topbar,#lok-overlay,.w-nav,header,nav')) continue;
+      var cs = getComputedStyle(el);
+      if (cs.display === 'none') continue; // not rendered yet — look again later
+      if (seen) seen.add(el);
+      var tag = el.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        var t = (el.type || '').toLowerCase();
+        if (t === 'checkbox' || t === 'radio' || t === 'hidden' || t === 'range' || t === 'file' || t === 'submit' || t === 'button') continue;
+        if (paleEdge(cs)) el.classList.add('lok-edge-field');
+        continue;
+      }
+      var r = el.getBoundingClientRect();
+      // Inside a closed panel: no size yet. Forget it so it's judged once shown.
+      if (!r.width && !r.height) { if (seen) seen.delete(el); continue; }
+      if (!paleEdge(cs)) continue;
+      var bg = rgb(cs.backgroundColor), clear = !bg || bg[3] < 0.1;
+      // Outline buttons and switches: something you tap, white or see-through,
+      // with a pale ring → the clear field edge.
+      if (tag === 'BUTTON' || el.getAttribute('role') === 'button' || el.getAttribute('role') === 'switch' ||
+          (tag === 'A' && r.height <= 56)) {
+        if (whiteBg(cs) || clear) el.classList.add('lok-edge-field');
+        continue;
+      }
+      // Cards: white boxes of card size with rounded corners.
+      if (!whiteBg(cs) || r.width < 140 || r.height < 44 || (parseFloat(cs.borderTopLeftRadius) || 0) < 6) continue;
+      el.classList.add('lok-edge');
+      // Shadow only on the outermost card — nested boxes keep just the edge.
+      var up = el.parentElement, nested = false;
+      while (up && up !== root) { if (up.classList && up.classList.contains('lok-edge')) { nested = true; break; } up = up.parentElement; }
+      if (!nested) el.classList.add('lok-edge-top');
+    }
+  }
+  var edgeTimer = null;
+  function edgesSoon() { if (edgeTimer) return; edgeTimer = setTimeout(function () { edgeTimer = null; try { markEdges(); } catch (e) {} }, 120); }
+  function startEdges() {
+    injectEdgesCss();
+    edgesSoon();
+    if (window.MutationObserver) {
+      new MutationObserver(edgesSoon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
+    }
+  }
+
   function pageBgColor() {
     var bg = getComputedStyle(document.body).backgroundColor;
     if (!bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') bg = getComputedStyle(document.documentElement).backgroundColor;
-    if (!bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') bg = '#F7F6FC';
+    if (!bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') bg = PAGE;
     return bg;
   }
   function findContent() {
@@ -320,6 +414,7 @@
     sidebar = document.querySelector('.section-11');
     if (!sidebar) { if (tries++ < 20) setTimeout(init, 300); return; }
     injectPageFixCss(); // dashboard pages only — gated on the sidebar existing
+    startEdges();      // same gate — see 'Card edges' above
     // Same gate. Retried because the pinned *-final.js re-render the list view (and can
     // replace the container) after their own data load, which drops the listeners.
     upgradeDivButtons();

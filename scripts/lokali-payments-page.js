@@ -96,7 +96,24 @@
     '.lok-pp-err{font-size:14px;line-height:1.5;color:#B42318;display:none;margin:10px 0 0;}' +
     '.lok-pp-fine{font-size:13px;line-height:1.5;color:' + MUTED + ';margin:12px 0 0;}' +
     '.lok-pp-gp{margin:0;}' +
-    '@media(max-width:480px){.lok-pp-card{padding:18px 16px;}.lok-pp-h1{font-size:26px;}}';
+    // Round 2 (2026-12-05, visual designer + writer, F "Yes, build it"): two equal ways
+    // to get paid with "or" between them before cards are on; three text levels;
+    // lavender only on things you tap; saved apps as white rows; guide link.
+    '.lok-pp-sub{margin:0 0 6px;color:#4A4761;}' +
+    '.lok-pp-guide{display:inline-block;font-size:14px;font-weight:600;color:' + VIOLET + ';text-decoration:none;margin:0 0 18px;}.lok-pp-guide:hover{text-decoration:underline;}' +
+    '.lok-pp-grid{gap:0;}.lok-pp-grid>.lok-pp-card{margin:0 0 24px;}' +
+    '.lok-pp-card{padding:20px;}.lok-pp-title{font-size:20px;font-weight:800;color:#1E1A2E;}' +
+    '.lok-pp-text{color:#5B5670;}' +
+    '.lok-pp-or{display:flex;align-items:center;gap:10px;color:#8A86A0;font-size:13px;font-weight:600;margin:-10px 0 14px;}.lok-pp-or:before,.lok-pp-or:after{content:"";flex:1;height:1px;background:#D3C6F1;}' +
+    '.lok-pp-chips{display:block;margin:10px 0 0;}' +
+    '.lok-pp-chips div{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid #D3C6F1;border-radius:12px;padding:12px 14px;margin:0 0 8px;font-size:14px;color:#5B5670;}' +
+    '.lok-pp-chips b{font-size:15px;color:' + INK + ';flex:none;}.lok-pp-chips span{overflow-wrap:anywhere;text-align:right;min-width:0;background:none;padding:0;border-radius:0;font-size:14px;font-weight:400;color:#5B5670;}' +
+    '#lok-payments-page [hidden]{display:none !important;}' +
+    '.lok-pp-btn.ghost{border-color:#9478DC;}' +
+    '.lok-pp-line b{font-size:15px;}.lok-pp-line span{font-size:14px;color:#5B5670;}' +
+    '.lok-pp-pill{flex:none;min-height:32px;padding:0 14px;border-radius:999px;border:1px solid #D3C6F1;background:#fff;color:' + VIOLET + ';font:700 13px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;}.lok-pp-pill:hover{background:#F6F2FF;}' +
+    '.lok-pp-foot{text-align:center;font-size:14px;color:#5B5670;margin:4px 0 0;}.lok-pp-foot a{color:' + VIOLET + ';font-weight:600;text-decoration:none;}' +
+    '@media(max-width:480px){.lok-pp-card{padding:18px 16px;}.lok-pp-h1{font-size:26px;}#lok-pp-open-row .lok-pp-btn{flex:1 1 100%;}}';
 
   function cardsHtml() {
     var fields = FIELDS.map(function (f) {
@@ -105,19 +122,21 @@
     }).join('');
     return '' +
       '<h1 class="lok-pp-h1">Payments</h1>' +
-      '<p class="lok-pp-sub">Take cards through Lokali. You can also add your Venmo or Cash App.</p>' +
-      '<div class="lok-pp-grid">' +
+      '<p class="lok-pp-sub">Two ways to get paid. Use one, both, or neither. Shoppers can always send you a message.</p>' +
+      '<a class="lok-pp-guide" id="lok-pp-guide" href="' + GUIDE + '" hidden>Not sure which to use? Read Getting paid on Lokali\u00a0\u2192</a>' +
+      '<div class="lok-pp-grid" id="lok-pp-grid">' +
         '<section class="lok-pp-card" aria-label="Card payments on Lokali">' +
           '<div id="lok-pay-cardslot"><div class="lok-pp-quiet">Checking your setup</div></div>' +
         '</section>' +
+        '<div class="lok-pp-or" id="lok-pp-or" aria-hidden="true" hidden>or</div>' +
         '<section class="lok-pp-card" id="lok-pp-dep" aria-labelledby="lok-pp-dep-t" hidden>' +
           '<h2 class="lok-pp-title" id="lok-pp-dep-t">Deposits for bookings</h2>' +
-          '<p class="lok-pp-text">Agreed a price with someone? Press Ask for payment on their lead in <a href="/vendor-dashboard/leads">Leads</a> and Lokali sends them a link to pay a deposit by card. The rest they pay you directly. For now this works for services Texas does not tax, like lessons, beauty, coaching, wellness and legal work.</p>' +
+          '<p class="lok-pp-text">Agreed a price? Press <b style="color:' + INK + '">Ask for payment</b> on their lead in <a href="/vendor-dashboard/leads">Leads</a> to take a deposit by card. Works for lessons, beauty, coaching, wellness and legal work.</p>' +
           '<div id="lok-pp-rule"></div>' +
         '</section>' +
-        '<section class="lok-pp-card" aria-labelledby="lok-pp-direct-t">' +
-          '<h2 class="lok-pp-title" id="lok-pp-direct-t">Other ways to get paid</h2>' +
-          '<p class="lok-pp-text" id="lok-pp-direct-sub">Already use Venmo, Cash App, Zelle or PayPal? Add your name and shoppers see a Pay button on your storefront. No Lokali fee.</p>' +
+        '<section class="lok-pp-card" id="lok-pp-direct" aria-labelledby="lok-pp-direct-t">' +
+          '<h2 class="lok-pp-title" id="lok-pp-direct-t">Use your own Venmo, Cash App, Zelle or PayPal</h2>' +
+          '<p class="lok-pp-text" id="lok-pp-direct-sub">Add your name and shoppers see a Pay button on your storefront. No Lokali fee.</p>' +
           '<div class="lok-pp-chips" id="lok-pp-chips"></div>' +
           '<div class="lok-pp-row" id="lok-pp-open-row"><button type="button" class="lok-pp-btn ghost" id="lok-pp-open">+ Add a payment link</button></div>' +
           '<div id="lok-pp-editor" hidden>' +
@@ -127,7 +146,8 @@
             '<p class="lok-pp-fine">Type just your username and we build the link. These sales happen outside Lokali: they don’t show on your Orders page, any sales tax on them is yours to handle, and you lower your stock yourself (the Sold 1 button on Products). Zelle and Cash App payments have no buyer protection.</p>' +
           '</div>' +
         '</section>' +
-      '</div>';
+      '</div>' +
+      '<p class="lok-pp-foot" id="lok-pp-foot" hidden>Questions? <a href="' + GUIDE + '">Read Getting paid on Lokali</a></p>';
   }
 
   // Saved links as small tags; the six boxes open only on Add / Edit.
@@ -136,15 +156,16 @@
     var host = $('lok-pp-chips'), btn = $('lok-pp-open'), sub = $('lok-pp-direct-sub');
     if (!host) return;
     var tags = [];
-    if (saved.venmo_username) tags.push('Venmo · ' + saved.venmo_username);
-    if (saved.cashapp_cashtag) tags.push('Cash App · $' + saved.cashapp_cashtag);
-    if (saved.paypalme_slug) tags.push('PayPal · ' + saved.paypalme_slug);
-    if (saved.zelle_contact) tags.push('Zelle · ' + saved.zelle_contact);
-    if (saved.other_pay_url) tags.push((saved.other_pay_label || 'Other link'));
-    host.innerHTML = tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
+    if (saved.venmo_username) tags.push(['Venmo', saved.venmo_username]);
+    if (saved.cashapp_cashtag) tags.push(['Cash App', '$' + saved.cashapp_cashtag]);
+    if (saved.paypalme_slug) tags.push(['PayPal', saved.paypalme_slug]);
+    if (saved.zelle_contact) tags.push(['Zelle', saved.zelle_contact]);
+    if (saved.other_pay_url) tags.push([saved.other_pay_label || 'Other link', String(saved.other_pay_url).replace(/^https?:\/\//, '')]);
+    host.innerHTML = tags.map(function (t) { return '<div><b>' + esc(t[0]) + '</b><span>' + esc(t[1]) + '</span></div>'; }).join('');
+    var tt = $('lok-pp-direct-t'); if (tt) tt.textContent = tags.length ? 'Your own payment apps' : 'Use your own Venmo, Cash App, Zelle or PayPal';
     host.style.display = tags.length ? '' : 'none';
     if (btn) btn.textContent = tags.length ? 'Edit payment links' : '+ Add a payment link';
-    if (sub) sub.textContent = tags.length ? 'Shoppers see these as Pay buttons on your storefront. No Lokali fee.' : 'Already use Venmo, Cash App, Zelle or PayPal? Add your name and shoppers see a Pay button on your storefront. No Lokali fee.';
+    if (sub) sub.textContent = tags.length ? 'Shown as Pay buttons on your storefront. No Lokali fee.' : 'Add your name and shoppers see a Pay button on your storefront. No Lokali fee.';
   }
   function labelVis() {
     var w = $('lok-pp-olabel-wrap'), u = $('lok-pp-other');
@@ -168,7 +189,7 @@
   }
   function paintRule(host, vid, rule, editing) {
     if (!editing) {
-      host.innerHTML = '<div class="lok-pp-line"><div><b>Cancellation rule</b><span>' + esc(ruleWords(rule)) + '</span></div><button type="button" class="lok-pp-link" id="lok-pp-redit">' + (rule ? 'Edit' : 'Set it now') + '</button></div>' +
+      host.innerHTML = '<div class="lok-pp-line"><div><b>Cancellation rule</b><span>' + esc(ruleWords(rule)) + '</span></div><button type="button" class="lok-pp-pill" id="lok-pp-redit">' + (rule ? 'Edit' : 'Set it') + '</button></div>' +
         '<span class="lok-pp-ok" id="lok-pp-rok" role="status">Saved</span>';
       $('lok-pp-redit').addEventListener('click', function () { paintRule(host, vid, rule, true); });
       return;
@@ -273,6 +294,28 @@
     }, function () { btn.disabled = false; btn.textContent = 'Save links'; showErr('That didn\u2019t save. Try again in a moment.'); });
   }
 
+  // Round 2: before card payments are on, the two ways to get paid sit together
+  // with "or" between them (deposits, which need cards, move below). Once cards
+  // are on: card box, deposits, your own apps. lokali-get-paid.js says which.
+  var GUIDE = '/vendor-resources/getting-paid';
+  function order(on) {
+    var g = $('lok-pp-grid'), or = $('lok-pp-or'), dir = $('lok-pp-direct'), dep = $('lok-pp-dep');
+    if (!g || !or || !dir || !dep) return;
+    or.hidden = !!on;
+    if (on) { g.appendChild(dep); g.appendChild(dir); }
+    else { g.appendChild(or); g.appendChild(dir); g.appendChild(dep); }
+  }
+  // The guide link shows only once the guide page is really there (no dead link).
+  function showGuide() {
+    try {
+      fetch(GUIDE, { method: 'HEAD', credentials: 'omit' }).then(function (r) {
+        if (!r || !r.ok) return;
+        var a = $('lok-pp-guide'), f = $('lok-pp-foot');
+        if (a) a.hidden = false; if (f) f.hidden = false;
+      }, function () {});
+    } catch (e) {}
+  }
+
   function hideShell(mount) {
     try {
       document.title = 'Payments | Lokali';
@@ -296,8 +339,10 @@
     var ob = $('lok-pp-open'); if (ob) ob.addEventListener('click', function () { openEditor(true); });
     var cb = $('lok-pp-cancel'); if (cb) cb.addEventListener('click', function () { openEditor(false); });
     var ou = $('lok-pp-other'); if (ou) ou.addEventListener('input', labelVis);
+    document.addEventListener('lok:pay-state', function (e) { order(!!(e && e.detail && e.detail.on)); });
     paintChips();
     loadRule();
+    showGuide();
     window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
     var tries = 0;
     (function load() {
