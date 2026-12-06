@@ -297,7 +297,7 @@
   // Round 2: before card payments are on, the two ways to get paid sit together
   // with "or" between them (deposits, which need cards, move below). Once cards
   // are on: card box, deposits, your own apps. lokali-get-paid.js says which.
-  var GUIDE = '/vendor-resources/getting-paid-guide';
+  var GUIDE = '/vendor-resources/getting-paid';
   function order(on) {
     var g = $('lok-pp-grid'), or = $('lok-pp-or'), dir = $('lok-pp-direct'), dep = $('lok-pp-dep');
     if (!g || !or || !dir || !dep) return;
