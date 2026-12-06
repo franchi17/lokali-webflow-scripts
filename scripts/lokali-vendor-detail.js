@@ -622,15 +622,18 @@
       bar.appendChild(cb);
     }
     document.body.appendChild(bar);
-    // Hidden while the box's buttons sit whole on screen, clear of the phone
-    // header (~120px) and of the bar's own strip (~80px). No observer = the
-    // bar simply stays, as before.
+    // Hidden while the box's buttons sit on screen, clear of the phone header
+    // (~120px) and of the bar's own strip (66px = 10+46+10). Three quarters
+    // showing is enough: asking for the whole button left the same button
+    // twice, one above the other, when the page opened with it just touching
+    // the bar (experience test 2026-12-05). No observer = the bar simply
+    // stays, as before.
     var boxCta = document.querySelector('.vd2-box .vd-cta');
     if (boxCta && 'IntersectionObserver' in window) {
       new IntersectionObserver(function (es) {
         var e = es[es.length - 1];
-        bar.classList.toggle('vd2-bar-away', e.isIntersecting && e.intersectionRatio >= 0.99);
-      }, { rootMargin: '-120px 0px -80px 0px', threshold: [0, 1] }).observe(boxCta);
+        bar.classList.toggle('vd2-bar-away', e.isIntersecting && e.intersectionRatio >= 0.75);
+      }, { rootMargin: '-120px 0px -66px 0px', threshold: [0, 0.75, 1] }).observe(boxCta);
     }
   }
 
