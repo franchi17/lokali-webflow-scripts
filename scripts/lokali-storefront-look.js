@@ -104,6 +104,8 @@
     '.lkp-plain .lkp-rec{color:#4A1FB8;background:#fff;}',
     '.lkp-logo{width:56px;height:56px;border-radius:14px;background:#fff;overflow:hidden;margin-bottom:14px;display:flex;align-items:center;justify-content:center;font:700 18px ' + F + ';color:#4A1FB8;}',
     '.lkp-logo img{width:100%;height:100%;object-fit:cover;}',
+    // A wide or tall logo is shown whole instead of cut to its middle (experience test 2026-12-05).
+    '.lkp-logo.lkp-fit img{object-fit:contain;padding:3px;box-sizing:border-box;}',
     '.lkp-logo.lkp-round{border-radius:50%;}',
     // "See full photo" + the viewer (F 2026-12-02: tap the banner, see the whole photo)
     '.lkp-cover .lkp-sl{cursor:zoom-in;}',
@@ -576,7 +578,9 @@
     var logo = ce('div', 'lkp-logo');
     var lu = safeUrl(v.profile_photo);
     if (lu) {
-      var li = ce('img'); li.src = lu; li.alt = name + ' logo'; logo.appendChild(li);
+      var li = ce('img'); li.alt = name + ' logo';
+      li.addEventListener('load', function () { var r = li.naturalWidth / (li.naturalHeight || 1); if (r >= 1.25 || r <= 0.8) logo.classList.add('lkp-fit'); });
+      li.src = lu; logo.appendChild(li);
       if (v.logo_shape === 'round') logo.classList.add('lkp-round');
       else if (!v.logo_shape) looksRound(lu, function (round) { if (round) logo.classList.add('lkp-round'); });
     } else logo.textContent = initials(name);

@@ -44,6 +44,8 @@
       '#lk-bag-fab{position:fixed;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:62;display:none;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:999px;background:' + V + ';color:#fff;font-size:15px;font-weight:700;box-shadow:0 10px 30px rgba(96,2,238,.28);cursor:pointer;}' +
       '#lk-bag-fab b{background:#fff;color:' + V + ';border-radius:999px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:0 6px;}' +
       'body.lk-has-bar #lk-bag-fab{bottom:calc(84px + env(safe-area-inset-bottom));}' +
+      // The back-to-top arrow (z 150) sat on the Pay button (experience test 2026-12-05).
+      'html.lk-bag-open #lok-totop{display:none!important;}' +
       '#lk-bag-scrim{position:fixed;inset:0;background:rgba(74,71,97,.35);z-index:70;display:none;}' +
       '#lk-bag{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:#fff;z-index:71;display:none;flex-direction:column;color:' + INK + ';box-shadow:-12px 0 40px rgba(26,24,41,.12);}' +
       '@media (max-width:640px){#lk-bag{top:auto;left:0;width:100vw;max-height:92vh;border-radius:22px 22px 0 0;}}' +
@@ -106,10 +108,11 @@
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && drawer.style.display === 'flex') close(); });
     }
     scrim.style.display = 'block'; drawer.style.display = 'flex';
+    document.documentElement.classList.add('lk-bag-open');
     paintFab();
     refresh();
   }
-  function close() { if (drawer) { drawer.style.display = 'none'; scrim.style.display = 'none'; } paintFab(); }
+  function close() { if (drawer) { drawer.style.display = 'none'; scrim.style.display = 'none'; } document.documentElement.classList.remove('lk-bag-open'); paintFab(); }
 
   function itemsPayload(b) {
     return b.items.map(function (i) { return { products_id: i.products_id, quantity: i.quantity, picks: i.picks || {} }; });
