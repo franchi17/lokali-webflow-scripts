@@ -9,6 +9,8 @@
  *   POST {BASE}/checkout/fulfil  { orders_id, note }                           -> shopper emailed
  *   POST {BASE}/checkout/refund  { orders_id, amount_cents?, reason, restock } -> Stripe refund on
  *                                                                               the vendor's account
+ *   POST {BASE}/order-help/vendor { action: list | reply | sorted }           -> order help (stage 1):
+ *                                                                               "Needs your help"
  * Groups: "Waiting on you" (paid, newest first) then "Done" (fulfilled), with
  * refunded / disputed / canceled folded under "Everything else". Money state
  * only ever changes through the Connect webhook or the two routes above.
@@ -74,6 +76,14 @@
       '.op-err{font-size:13px;line-height:1.45;color:' + PINK + ';margin-top:8px;}' +
       '.op-fold{font-family:inherit;background:none;border:0;color:' + VIOLET + ';font-weight:700;font-size:13px;cursor:pointer;padding:8px 0;}' +
       '.op-hist{font-size:12px;color:' + GRAY + ';margin-top:8px;line-height:1.5;}' +
+      '.op-help{margin-top:12px;padding:12px;border-radius:14px;background:' + VIOLET_L + ';font-size:14px;line-height:1.5;color:' + DUSK + ';overflow-wrap:anywhere;}' +
+      '.op-help.done{background:' + SNOW + ';}.op-help b{color:' + INK + ';}' +
+      '.op-help-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#fff;color:' + VIOLET + ';margin:0 0 8px;}' +
+      '.op-help q{display:block;quotes:none;margin:2px 0 0;color:' + INK + ';}.op-help q:before{content:"\\201C";}.op-help q:after{content:"\\201D";}' +
+      '.op-help-photo{display:inline-block;margin-top:8px;}.op-help-photo img{display:block;width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid ' + VIOLET_B + ';}' +
+      '.op-help .op-acts .op-btn{min-height:44px;font-size:14px;}.op-help .op-btn svg{margin-right:6px;}' +
+      '.op-help-rule{font-size:13px;color:' + GRAY + ';margin-top:10px;}' +
+      '@media(max-width:480px){.op-help .op-acts .op-btn{width:100%;}}' +
       '.op-empty{background:#fff;border:1px solid #DEDAEE;border-radius:16px;padding:24px;}' +
       '.op-empty h3{margin:0 0 8px;font-size:17px;}.op-empty p{margin:0 0 10px;font-size:14px;color:' + DUSK + ';line-height:1.55;}' +
       '.op-empty ol{margin:0 0 14px 18px;padding:0;font-size:14px;color:' + DUSK + ';line-height:1.7;}' +
@@ -129,7 +139,7 @@
   function loadItems(c, rows) {
     var ids = rows.filter(function (o) { return o.item_count; }).map(function (o) { return o.id; });
     if (!ids.length || typeof c.from !== 'function') return Promise.resolve();
-    return c.from('order_items').select('orders_id, product_name, picks, quantity').in('orders_id', ids).order('id').then(function (r) {
+    return c.from('order_items').select('id, orders_id, product_name, picks, quantity, line_cents').in('orders_id', ids).order('id').then(function (r) {
       var m = {};
       ((r && !r.error && r.data) || []).forEach(function (it) { (m[it.orders_id] = m[it.orders_id] || []).push(it); });
       rows.forEach(function (o) { if (m[o.id]) o.items = m[o.id]; });
@@ -142,8 +152,86 @@
   // vendor knows it is coming and why it matters.
   function reviewLine(o) {
     if (o.fulfilment === 'event' || ['paid', 'fulfilled', 'partially_refunded'].indexOf(o.status) < 0) return '';
+    if (helpOpen(o)) return ''; // one thing at a time: the shopper's problem comes first
     var first = String(o.shopper_name || '').trim().split(/\s+/)[0] || 'the shopper';
     return '<div class="op-note" style="background:#EAFAF2;color:#1D6A45;">Lokali will ask ' + esc(first) + ' for a review a few days after they have their order. Reviews from orders show <b>Verified buyer</b> on your storefront.</div>';
+  }
+
+  // ── Order help (stage 1): "Needs your help" ────────────────────────────────
+  // The shopper's own words first, then one main button. A refund uses the
+  // refund box vendors already have. "Needs your help", never "complaint".
+  // Icons: Lucide (life-buoy, reply, circle-check), copied as they ship.
+  var HI_BUOY = '<circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/>';
+  var HI_REPLY = '<path d="M20 18v-2a4 4 0 0 0-4-4H4"/><path d="m9 17-5-5 5-5"/>';
+  var HI_DONE = '<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>';
+  function hIco(d, n) { return '<svg width="' + (n || 16) + '" height="' + (n || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;">' + d + '</svg>'; }
+  function hDay(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+  function helpOpen(o) { return !!(o && o.help && o.help.status === 'open'); }
+  function helpBlock(o) {
+    var h = o.help; if (!h) return '';
+    var first = String(o.shopper_name || '').trim().split(/\s+/)[0] || 'the shopper';
+    var photo = httpsUrl(h.photo_url);
+    if (h.status !== 'open') {
+      var how = h.sorted_how === 'refund' ? 'You refunded ' + money(o.refunded_cents) + ' on ' + hDay(h.sorted_at) + '.' : 'You marked it sorted on ' + hDay(h.sorted_at) + '.';
+      return '<div class="op-help done"><span class="op-help-pill">' + hIco(HI_DONE, 14) + (h.sorted_how === 'refund' ? 'Refunded ' : 'Sorted ') + esc(hDay(h.sorted_at)) + '</span><br>' +
+        '<b>What happened</b><br>' + esc(first) + ' wrote on ' + esc(hDay(h.created_at)) + ': ' + esc(h.reason_label) + '. ' + esc(how) +
+        (h.sorted_note || h.vendor_reply ? '<br>Your note: ' + esc(h.sorted_note || h.vendor_reply) : '') +
+        '<div class="op-help-rule">' + esc(first) + ' sees this on their order.</div></div>';
+    }
+    return '<div class="op-help"><span class="op-help-pill">' + hIco(HI_BUOY, 14) + (h.lokali_asked_at ? 'Lokali has been asked to help' : 'Needs your help') + '</span><br>' +
+      '<b>' + esc(h.reason_label) + '</b>' + (h.item_name ? ' · ' + esc(h.item_name) : '') + ' · sent ' + esc(hDay(h.created_at)) +
+      '<q>' + esc(h.message) + '</q>' +
+      (photo ? '<a class="op-help-photo" href="' + esc(photo) + '" target="_blank" rel="noopener" aria-label="Open the photo ' + esc(first) + ' sent"><img src="' + esc(photo) + '" alt="Photo from ' + esc(first) + '"></a>' : '') +
+      (h.vendor_reply ? '<div style="margin-top:8px;"><b>You answered ' + esc(hDay(h.vendor_replied_at)) + '</b><br>' + esc(h.vendor_reply) + '</div>' : '') +
+      (h.lokali_asked_at ? '<div style="margin-top:8px;">' + esc(first) + ' had no answer and asked Lokali for help on ' + esc(hDay(h.lokali_asked_at)) + '. Answer, refund or mark it sorted here.</div>' : '') +
+      '<div class="op-acts">' +
+        '<button type="button" class="op-btn primary" data-help="reply">' + hIco(HI_REPLY) + 'Reply to ' + esc(first) + '</button>' +
+        '<button type="button" class="op-btn" data-help="refund">Refund ' + esc(first) + '</button>' +
+        '<button type="button" class="op-btn" data-help="sorted">Mark as sorted</button>' +
+      '</div><div data-help="form"></div>' +
+      (h.return_rule ? '<div class="op-help-rule">Your return rule: ' + esc(h.return_rule) + '</div>' : '') + '</div>';
+  }
+  function bindHelp(o, c, refundable) {
+    var h = o.help, box = c.querySelector('.op-help');
+    if (!h || !box || h.status !== 'open') return;
+    var first = String(o.shopper_name || '').trim().split(/\s+/)[0] || 'the shopper';
+    var host = box.querySelector('[data-help="form"]');
+    function note(kind) {
+      if (host.getAttribute('data-kind') === kind) { host.innerHTML = ''; host.removeAttribute('data-kind'); return; }
+      host.setAttribute('data-kind', kind);
+      var reply = kind === 'reply';
+      host.innerHTML = '<div class="op-form" style="background:#fff;"><label for="op-hn-' + o.id + '">' + (reply ? 'Your answer to ' + esc(first) : 'Note for ' + esc(first) + ' (optional): how you fixed it') + '</label>' +
+        '<textarea id="op-hn-' + o.id + '" maxlength="1000" placeholder="' + (reply ? 'So sorry about that. Here is what I can do' : 'A new one ships Monday') + '"></textarea>' +
+        '<div class="op-acts"><button type="button" class="op-btn primary" data-go>' + (reply ? 'Send to ' + esc(first) : 'Mark as sorted') + '</button><button type="button" class="op-btn" data-x>Cancel</button></div>' +
+        '<div class="op-err" role="alert"></div><div class="op-hist">' + esc(first) + ' sees this on their order and gets it by email.</div></div>';
+      var ta = host.querySelector('textarea'), go = host.querySelector('[data-go]'), err = host.querySelector('.op-err');
+      host.querySelector('[data-x]').addEventListener('click', function () { host.innerHTML = ''; host.removeAttribute('data-kind'); });
+      try { ta.focus(); } catch (e) {}
+      go.addEventListener('click', function () {
+        var text = ta.value.trim();
+        if (reply && text.length < 2) { err.textContent = 'Write your answer first.'; return; }
+        var label = go.textContent; go.disabled = true; go.textContent = 'Sending';
+        post('/order-help/vendor', { action: kind, id: h.id, note: text }).then(function (r) {
+          if (r.ok && r.data.request) { o.help = r.data.request; render($('lok-orders-page'), _orders); return; }
+          go.disabled = false; go.textContent = label;
+          err.textContent = r.data.error === 'already_sorted' ? 'This one is already sorted. Reload the page.' : 'Could not save. Try again.';
+        }).catch(function () { go.disabled = false; go.textContent = label; err.textContent = 'Could not save. Try again.'; });
+      });
+    }
+    box.querySelector('[data-help="reply"]').addEventListener('click', function () { note('reply'); });
+    box.querySelector('[data-help="sorted"]').addEventListener('click', function () { note('sorted'); });
+    var rf = box.querySelector('[data-help="refund"]');
+    if (!(refundable > 0) || ['paid', 'fulfilled', 'partially_refunded'].indexOf(o.status) < 0) { rf.style.display = 'none'; return; }
+    rf.addEventListener('click', function () {
+      host.innerHTML = ''; host.removeAttribute('data-kind');
+      var fh = c.querySelector('#op-form-' + o.id); if (fh) fh.innerHTML = '';
+      openRefund(o, c, refundable);
+      // the problem was about one piece of a bag order: start from that piece's price
+      var it = h.order_items_id && (o.items || []).filter(function (x) { return x.id === h.order_items_id; })[0];
+      var amt = c.querySelector('#op-ra-' + o.id);
+      if (it && amt && Number(it.line_cents) > 0 && Number(it.line_cents) < refundable) amt.value = (Number(it.line_cents) / 100).toFixed(2);
+      if (amt && amt.scrollIntoView) { try { amt.scrollIntoView({ block: 'center' }); amt.focus(); } catch (e) {} }
+    });
   }
 
   function card(o) {
@@ -162,6 +250,7 @@
       '</div>' +
       '<div class="op-who"><b>' + esc(o.shopper_name || 'Shopper') + '</b>' + (o.fulfilment === 'event' && o.guest_name ? ' · on the guest list as ' + esc(o.guest_name) : '') + (contact.length ? ' · ' + contact.join(' · ') : '') +
         (o.fulfilment === 'shipping' && o.shipping_address ? '<br>' + addr(o.shipping_address) : '') + '</div>' +
+      helpBlock(o) +
       packList(o) +
       depositBlock(o) +
       labelBlock(o) +
@@ -181,6 +270,7 @@
     });
     var acts = c.querySelector('#op-acts-' + o.id);
     var refundable = (o.total_cents || 0) - (o.refunded_cents || 0);
+    bindHelp(o, c, refundable);
     if (o.fulfilment === 'event' && ['paid', 'fulfilled', 'partially_refunded'].indexOf(o.status) >= 0) {
       // #261 tickets have nothing to hand over: the door list is on the Events page.
       var g = el('a', 'op-btn primary', 'Open the guest list'); g.href = '/vendor-dashboard/events';
@@ -190,7 +280,8 @@
       f.addEventListener('click', function () { openFulfil(o, c); });
       acts.appendChild(f);
     }
-    if (refundable > 0 && ['paid', 'fulfilled', 'partially_refunded'].indexOf(o.status) >= 0) {
+    // with an open "Needs your help" the refund button lives in that card ("Refund Maya")
+    if (!helpOpen(o) && refundable > 0 && ['paid', 'fulfilled', 'partially_refunded'].indexOf(o.status) >= 0) {
       var r = el('button', 'op-btn danger', 'Refund');
       r.addEventListener('click', function () { openRefund(o, c, refundable); });
       acts.appendChild(r);
@@ -264,6 +355,7 @@
       go.disabled = true; go.textContent = 'Refunding';
       post('/checkout/refund', { orders_id: o.id, amount_cents: cents, reason: host.querySelector('#op-rr-' + o.id).value, restock: host.querySelector('#op-rs-' + o.id).checked }).then(function (r) {
         if (!r.ok) { host.querySelector('#op-rerr-' + o.id).textContent = r.data.detail || 'Stripe refused the refund. Check your Stripe balance and try again.'; go.disabled = false; go.textContent = 'Refund now'; return; }
+        if (helpOpen(o)) { load($('lok-orders-page'), 0); return; } // the refund also answered the shopper's problem
         if (r.data.order) replaceCard(o.id, r.data.order); else load($('lok-orders-page'), 0);
       }).catch(function () { host.querySelector('#op-rerr-' + o.id).textContent = 'Could not reach Stripe. Try again.'; go.disabled = false; go.textContent = 'Refund now'; });
     });
@@ -272,7 +364,7 @@
   var _orders = [];
   function replaceCard(id, fresh) {
     if (!fresh) { load($('lok-orders-page'), 0); return; }
-    for (var i = 0; i < _orders.length; i++) if (_orders[i].id === id) { fresh.events = fresh.events || _orders[i].events; fresh.label = fresh.label || _orders[i].label; _orders[i] = fresh; }
+    for (var i = 0; i < _orders.length; i++) if (_orders[i].id === id) { fresh.events = fresh.events || _orders[i].events; fresh.label = fresh.label || _orders[i].label; fresh.help = fresh.help || _orders[i].help; fresh.items = fresh.items || _orders[i].items; fresh.deposit = fresh.deposit || _orders[i].deposit; _orders[i] = fresh; }
     render($('lok-orders-page'), _orders);
   }
 
@@ -292,8 +384,10 @@
     var now = new Date(), mk = now.getFullYear() + '-' + (now.getMonth() + 1);
     // #261 paid tickets are their own group: nothing to hand over, so never "waiting on you".
     var tickets = orders.filter(function (o) { return o.fulfilment === 'event' && ['paid', 'fulfilled', 'partially_refunded'].indexOf(o.status) >= 0; });
-    var paid = orders.filter(function (o) { return o.fulfilment !== 'event' && (o.status === 'paid' || o.status === 'partially_refunded'); });
-    var done = orders.filter(function (o) { return o.fulfilment !== 'event' && o.status === 'fulfilled'; });
+    // Order help: an order with an open "Needs your help" is waiting on the vendor again, first in the list.
+    var paid = orders.filter(function (o) { return o.fulfilment !== 'event' && (o.status === 'paid' || o.status === 'partially_refunded' || (helpOpen(o) && o.status === 'fulfilled')); });
+    paid.sort(function (a, b) { return (helpOpen(b) ? 1 : 0) - (helpOpen(a) ? 1 : 0); });
+    var done = orders.filter(function (o) { return o.fulfilment !== 'event' && o.status === 'fulfilled' && !helpOpen(o); });
     var rest = orders.filter(function (o) { return paid.indexOf(o) < 0 && done.indexOf(o) < 0 && tickets.indexOf(o) < 0; });
     var month = orders.filter(function (o) { var d = new Date(o.paid_at || o.created_at); return (d.getFullYear() + '-' + (d.getMonth() + 1)) === mk && ['paid', 'fulfilled', 'partially_refunded'].indexOf(o.status) >= 0; });
     var net = month.reduce(function (s, o) { return s + (o.total_cents - o.refunded_cents); }, 0);
@@ -340,7 +434,12 @@
       var labelsP = rows.some(function (o) { return o.fulfilment === 'shipping'; })
         ? post('/shipping/labels', { action: 'list' }).then(function (lr) { var m = {}; ((lr.ok && lr.data.labels) || []).forEach(function (l) { m[l.orders_id] = l; }); rows.forEach(function (o) { if (m[o.id]) o.label = m[o.id]; }); }).catch(function () {})
         : Promise.resolve();
-      Promise.all([loadPromise(c, rows), labelsP, loadItems(c, rows), depP]).then(function () { render(mount, rows); });
+      // Order help lives in a server-only table too: newest problem per order.
+      var helpP = post('/order-help/vendor', { action: 'list' }).then(function (hr) {
+        var m = {}; ((hr.ok && hr.data.requests) || []).forEach(function (q) { if (!m[q.orders_id]) m[q.orders_id] = q; });
+        rows.forEach(function (o) { if (m[o.id]) o.help = m[o.id]; });
+      }).catch(function () {});
+      Promise.all([loadPromise(c, rows), labelsP, loadItems(c, rows), depP, helpP]).then(function () { render(mount, rows); });
     }).catch(function () { showError(mount, "We couldn't load your orders."); });
   }
 

@@ -13,6 +13,27 @@
   'use strict';
   var BASE = ((window.LOKALI_BILLING_BASE ? String(window.LOKALI_BILLING_BASE) : 'https://lokali-api.vercel.app/api/lokali')).replace(/\/$/, '');
   var FONT = '"Plus Jakarta Sans",-apple-system,sans-serif';
+  // Order help (stage 1): the receipt email links back here with &help=1 so a
+  // shopper who paid without an account can still say "Something wrong with this
+  // order?". The file loads from the same pinned version as this one.
+  var OH_SELF = (document.currentScript && document.currentScript.src) || '';
+  var _sid = '', _helpNow = false;
+  function orderHelp(o) {
+    var host = document.getElementById('oc-help');
+    if (!host || !_sid || o.event || o.fulfilment === 'deposit') return;
+    var src = OH_SELF ? OH_SELF.replace(/lokali-order-confirmed(\.min)?\.js.*$/, 'lokali-order-help.js') : '';
+    if (!src || src === OH_SELF) return;
+    function go() {
+      var H = window.LokaliOrderHelp; if (!H) return;
+      var opts = { sessionId: _sid, openNow: _helpNow };
+      H.load(opts).then(function (extras) {
+        var x = extras[o.id]; if (!x) return;
+        H.decorate(host, { id: o.id, product_name: o.product_name, vendor_name: o.vendor && o.vendor.name, status: o.status, fulfilment: o.fulfilment, paid_at: o.paid_at, total_cents: o.total_cents, refunded_cents: o.refunded_cents || 0 }, x, opts);
+      }).catch(function () {});
+    }
+    if (window.LokaliOrderHelp) { go(); return; }
+    var sc = document.createElement('script'); sc.src = src; sc.async = true; sc.onload = go; document.head.appendChild(sc);
+  }
   function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function money(c) { var d = (Number(c) || 0) / 100; return '$' + d.toLocaleString('en-US', { minimumFractionDigits: (d % 1) ? 2 : 0, maximumFractionDigits: 2 }); }
 
@@ -118,9 +139,11 @@
       (o.tax_cents > 0 ? '<div class="oc-row"><span>' + (o.tax_by_lokali ? 'Texas sales tax (collected by Lokali)' : 'Tax') + '</span><span>' + money(o.tax_cents) + '</span></div>' : '') +
       '<div class="oc-row t"><span>Total</span><span>' + money(o.total_cents) + '</span></div>' +
       follow +
+      '<div id="oc-help" style="margin-top:16px;"></div>' +
       '<a class="oc-btn ghost" href="' + esc(vendorHref) + '" style="margin-left:0;">Back to ' + esc(o.vendor && o.vendor.name || 'the storefront') + '</a><a class="oc-btn ghost" href="/the-market">Keep browsing</a>' +
       '<small>Order ' + esc(o.id) + '. Questions or a refund: reply to your receipt and it reaches the vendor directly.</small></div>';
     fillFollow(o);
+    orderHelp(o);
   }
 
   // Selling 2026-12: one row per piece for a bag order (with the choices picked), else the single piece.
@@ -232,6 +255,7 @@
     css();
     var sid = new URLSearchParams(window.location.search).get('session_id') || '';
     if (!/^cs_(test|live)_/.test(sid)) { bad(mount); return; }
+    _sid = sid; _helpNow = new URLSearchParams(window.location.search).get('help') === '1';
     try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
     var tries = 0;
     (function poll() {

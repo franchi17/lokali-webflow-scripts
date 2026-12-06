@@ -22,6 +22,21 @@
  */
 (function () {
   'use strict';
+  // Order help (stage 1): its own file, loaded from the same pinned version as this one.
+  var OH_SELF = (document.currentScript && document.currentScript.src) || '';
+  var _ohP = null;
+  function loadOrderHelp() {
+    if (window.LokaliOrderHelp) return Promise.resolve(true);
+    if (_ohP) return _ohP;
+    var src = OH_SELF ? OH_SELF.replace(/lokali-account(\.min)?\.js.*$/, 'lokali-order-help.js') : '';
+    if (!src || src === OH_SELF) return Promise.resolve(false);
+    _ohP = new Promise(function (res) {
+      var sc = document.createElement('script'); sc.src = src; sc.async = true;
+      sc.onload = function () { res(!!window.LokaliOrderHelp); }; sc.onerror = function () { _ohP = null; res(false); };
+      document.head.appendChild(sc);
+    });
+    return _ohP;
+  }
 
   // Icons: Font Awesome Free 6.7.2 (fontawesome.com), CC BY 4.0. Inline SVGs replace the
   // emoji that used to sit here (F rule 2026-09-02: no emoji in UI, Font Awesome only).
@@ -5866,6 +5881,7 @@
         '<div style="font-size:16px;font-weight:700;white-space:nowrap;text-align:right;color:#45415A;">' + oMoney(o.total_cents) + (o.refunded_cents > 0 ? '<div style="font-size:12px;font-weight:600;color:#6E6A85;">' + oMoney(o.refunded_cents) + ' refunded</div>' : '') + '</div></div>' +
         (next ? '<div style="font-size:13px;color:#6E6A85;margin-top:10px;line-height:1.5;">' + next + '</div>' : '') +
         (o.vendor_note ? '<div style="font-size:13px;background:#F7F6FC;border-radius:10px;padding:8px 10px;margin-top:8px;color:#4A4761;">From ' + esc(o.vendor_name || 'the vendor') + ': ' + esc(o.vendor_note) + '</div>' : '') +
+        '<div data-oh-host="' + esc(o.id) + '"></div>' +
         '<div style="font-size:13px;color:#6E6A85;margin-top:10px;line-height:1.5;">Order ' + esc(o.id) + '. Your receipt is in your email. Questions or a refund: reply to it and it reaches ' + esc(o.vendor_name || 'the vendor') + ' directly.</div>' +
         (o.vendor_slug ? '<div style="margin-top:10px;"><a href="/' + esc(o.vendor_slug) + '" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #E5D4FD;color:#6002EE;font-weight:700;font-size:14px;text-decoration:none;">Visit ' + esc(o.vendor_name || 'the storefront') + '</a></div>' : '');
       return w;
@@ -5934,6 +5950,17 @@
         return;
       }
       rows.forEach(function (o) { body.appendChild(card(o)); });
+      // Order help: steps, tracking, the vendor's return rule and "Something wrong
+      // with this order?". Best-effort: if it cannot load, the cards stay as they are.
+      loadOrderHelp().then(function (ok) {
+        if (!ok) return;
+        return window.LokaliOrderHelp.load({}).then(function (extras) {
+          rows.forEach(function (o) {
+            var host = body.querySelector('[data-oh-host="' + o.id + '"]');
+            if (host && extras[o.id]) window.LokaliOrderHelp.decorate(host, o, extras[o.id], {});
+          });
+        });
+      }).catch(function () {});
     }).catch(function () {
       body.innerHTML = '';
       body.appendChild(emptyState('We could not load your orders', 'Try again in a moment. Your receipt emails have every order in the meantime.', 'Open The Market', '/the-market'));
