@@ -41,7 +41,7 @@
     'sports-coaching', 'tax-preparation', 'teeth-whitening', 'trademark-business-law', 'travel-planning', 'tutoring'];
 
   var COLS = 'id, inquiries_id, services_id, service_name, covers, service_date, agreed_cents, amount_cents, shopper_name, status, expires_at, sent_email_at, paid_at, created_at';
-  var st = { loading: null, vid: null, live: false, kinds: false, services: [], requests: [] };
+  var st = { loading: null, vid: null, live: false, kinds: false, services: [], requests: [], dead: {} };
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function money(c) { var d = (Number(c) || 0) / 100; return '$' + d.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -81,7 +81,7 @@
       '.lsp .tbl div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:14.5px;color:' + INK + ';}' +
       '.lsp .tbl div.t{font-weight:800;border-top:1px solid #E2D6FB;}' +
       '.lsp .note{font-size:13px;color:' + GRAY + ';margin:10px 0 0;}' +
-      '.lsp .warn{font-size:13px;color:' + INK + ';background:#FFF7E0;border-radius:10px;padding:9px 12px;margin:10px 0 0;display:none;}' +
+      '.lsp .warn{font-size:13px;color:' + INK + ';background:' + LAV + ';border-radius:10px;padding:9px 12px;margin:10px 0 0;display:none;}' +
       '.lsp .err{color:' + RED + ';font-size:13.5px;margin:10px 0 0;min-height:1px;}' +
       '.lsp .acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;}' +
       '.lsp .btn{min-height:48px;border-radius:12px;padding:0 18px;border:1px solid ' + VIOLET + ';background:' + VIOLET + ';color:#fff;font:700 15px ' + FONT + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;}' +
@@ -122,18 +122,25 @@
           // No kind column = the database change is not in yet: nothing new is offered.
           if (x && x.error) { st.kinds = false; st.requests = []; return; }
           st.kinds = true; st.requests = (x && x.data) || [];
-        }, function () { st.kinds = false; })
+        }, function () { st.kinds = false; }),
+        // Requests whose order was fully refunded or canceled since: "paid" no longer counts for them.
+        c.rpc('my_orders', { p_limit: 300 }).then(function (x) {
+          st.dead = {};
+          ((x && Array.isArray(x.data)) ? x.data : []).forEach(function (o) { if (o.payment_requests_id && (o.status === 'refunded' || o.status === 'canceled')) st.dead[o.payment_requests_id] = true; });
+        }, function () {})
       ]).then(function () { return st.kinds; });
     }, function () { return false; });
     return st.loading;
   }
   function eligible() { return st.services.filter(function (s) { return s.is_active !== false && UNTAXED.indexOf(s.subcategory) > -1; }); }
-  function paidRestFor(depId) { return st.requests.filter(function (q) { return q.kind === 'balance' && q.parent_id === depId && q.status === 'paid'; })[0] || null; }
+  function paidRestFor(depId) { return st.requests.filter(function (q) { return q.kind === 'balance' && q.parent_id === depId && q.status === 'paid' && !st.dead[q.id]; })[0] || null; }
   function openRestFor(depId) { return st.requests.filter(function (q) { return q.kind === 'balance' && q.parent_id === depId && q.status === 'open' && new Date(q.expires_at).getTime() > Date.now(); })[0] || null; }
   // Paid deposits that still have something left to pay (newest first).
   function leftToPay() {
     return st.requests.filter(function (q) {
-      return q.kind === 'deposit' && q.status === 'paid' && q.agreed_cents > q.amount_cents && !paidRestFor(q.id);
+      // Recent or coming jobs only: older ones were settled before this existed, or another way.
+      var d = new Date(q.service_date + 'T12:00:00').getTime();
+      return q.kind === 'deposit' && q.status === 'paid' && !st.dead[q.id] && q.agreed_cents > q.amount_cents && !paidRestFor(q.id) && !(d < Date.now() - 60 * 864e5);
     });
   }
 
@@ -174,7 +181,7 @@
       clear();
       var left = leftToPay();
       box.appendChild(el('div', 'sec', 'Left to pay'));
-      if (!left.length) box.appendChild(el('p', 'sub', 'When a customer has paid a deposit, what’s left shows here.'));
+      if (!left.length) box.appendChild(el('p', 'sub', 'When a customer has paid a deposit, what’s left shows here for 60 days after the job date.'));
       left.forEach(function (q) {
         var r = el('button', 'row'); r.type = 'button';
         var a = el('div'); a.appendChild(el('b', null, q.shopper_name || 'Your customer')); a.appendChild(el('span', null, q.covers + ' · ' + dayText(q.service_date)));

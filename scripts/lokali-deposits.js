@@ -37,7 +37,7 @@
     'nutrition-coaching', 'personal-training', 'real-estate-agents', 'real-estate-law', 'reiki-energy', 'spray-tanning',
     'sports-coaching', 'tax-preparation', 'teeth-whitening', 'trademark-business-law', 'travel-planning', 'tutoring'];
 
-  var state = { loaded: false, loading: null, vendorId: null, live: false, rule: null, services: [], byInquiry: {}, kinds: false, all: [] };
+  var state = { loaded: false, loading: null, vendorId: null, live: false, rule: null, services: [], byInquiry: {}, kinds: false, all: [], dead: {} };
   var blocks = [];
   var SELF = (document.currentScript && document.currentScript.src) || '';
   var SP_SRC = SELF ? SELF.replace(/lokali-deposits(\.min)?\.js(\?.*)?$/, 'lokali-service-pay.js') : '';
@@ -56,7 +56,7 @@
     return spLoading;
   }
   function notExpired(q) { return new Date(q.expires_at).getTime() > Date.now(); }
-  function paidRest(depId) { return state.all.filter(function (q) { return q.kind === 'balance' && q.parent_id === depId && q.status === 'paid'; })[0] || null; }
+  function paidRest(depId) { return state.all.filter(function (q) { return q.kind === 'balance' && q.parent_id === depId && q.status === 'paid' && !state.dead[q.id]; })[0] || null; }
   function openRest(depId) { return state.all.filter(function (q) { return q.kind === 'balance' && q.parent_id === depId && q.status === 'open' && notExpired(q); })[0] || null; }
   function reload() { state.loading = null; return load(); }
 
@@ -98,6 +98,8 @@
       '.lok-dep .dp-chip.sent{background:' + LAV + ';color:' + VIOLET + ';}' +
       '.lok-dep .dp-chip.old{background:#F7F6FC;color:' + GRAY + ';}' +
       '.lok-dep .dp-lnk{font:600 12.5px/1.2 ' + FONT + ';color:' + VIOLET + ';background:none;border:none;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}' +
+      '.lok-dep .dp-lnk.big{font-size:13px;min-height:44px;padding:4px 6px;}' +
+      '.lok-dep .dp-open.big{min-height:44px;}' +
       '.lok-dep .dp-panel{background:#fff;border:1px solid ' + LINE + ';border-radius:14px;padding:16px;margin:8px 0 4px;max-width:560px;}' +
       '.lok-dep .dp-h{font-size:15px;font-weight:700;color:' + INK + ';margin:0 0 4px;}' +
       '.lok-dep .dp-sub{font-size:13px;color:' + GRAY + ';margin:0 0 12px;}' +
@@ -138,6 +140,11 @@
         c.rpc('vendor_checkout_live', { p_vendors_id: vid }).then(function (x) { state.live = x && x.data === true; }, function () {}),
         c.from('vendor_deposit_rules').select('kind, days').eq('vendors_id', vid).maybeSingle().then(function (x) { state.rule = (x && x.data) || null; }, function () {}),
         c.from('services').select('id, service_name, subcategory, price_cents, is_active').eq('vendors_id', vid).order('id').then(function (x) { state.services = (x && x.data) || []; }, function () {}),
+        // A "rest" whose order was fully refunded since no longer counts as paid.
+        c.rpc('my_orders', { p_limit: 300 }).then(function (x) {
+          state.dead = {};
+          ((x && Array.isArray(x.data)) ? x.data : []).forEach(function (o) { if (o.payment_requests_id && (o.status === 'refunded' || o.status === 'canceled')) state.dead[o.payment_requests_id] = true; });
+        }, function () {}),
         (function () {
           var cols = 'id, inquiries_id, services_id, service_name, covers, holds, service_date, agreed_cents, amount_cents, rule_kind, status, expires_at, sent_email_at, paid_at, created_at';
           function q(sel) { return c.from('payment_requests').select(sel).eq('vendors_id', vid).order('created_at', { ascending: false }).limit(400); }
@@ -196,15 +203,15 @@
         line.appendChild(el('span', 'dp-chip paid', 'Deposit paid ' + money(q.amount_cents)));
         line.appendChild(el('span', 'dp-chip sent', 'Link for the rest ' + (waiting.sent_email_at ? 'sent ' + shortDate(waiting.sent_email_at) : 'made ' + shortDate(waiting.created_at))));
         line.appendChild(el('span', null, money(waiting.amount_cents) + ' · waiting for ' + who));
-        var rn = el('button', 'dp-lnk', 'New link'); rn.type = 'button';
+        var rn = el('button', 'dp-lnk big', 'New link'); rn.type = 'button';
         rn.addEventListener('click', function () { openService(box, 'rest', q); });
-        var rc = el('button', 'dp-lnk', 'Cancel link'); rc.type = 'button';
+        var rc = el('button', 'dp-lnk big', 'Cancel link'); rc.type = 'button';
         rc.addEventListener('click', function () { cancelLink(box, waiting, rc); });
         line.appendChild(rn); line.appendChild(rc);
       } else if (state.kinds && later > 0) {
         line.appendChild(el('span', 'dp-chip paid', 'Deposit paid ' + money(q.amount_cents)));
         line.appendChild(el('span', null, 'Left to pay ' + money(later) + ' · ' + dayText(q.service_date)));
-        var ask = el('button', 'dp-open', 'Ask for the rest'); ask.type = 'button';
+        var ask = el('button', 'dp-open big', 'Ask for the rest'); ask.type = 'button';
         ask.addEventListener('click', function () { openService(box, 'rest', q); });
         line.appendChild(ask);
         line.appendChild(o);
@@ -219,9 +226,9 @@
     if (isFull && q.status === 'open' && notExpired(q)) {
       line.appendChild(el('span', 'dp-chip sent', (q.sent_email_at ? 'Payment link sent ' + shortDate(q.sent_email_at) : 'Payment link made ' + shortDate(q.created_at))));
       line.appendChild(el('span', null, money(q.amount_cents) + ' · waiting for ' + who));
-      var fn = el('button', 'dp-lnk', 'New link'); fn.type = 'button';
+      var fn = el('button', 'dp-lnk big', 'New link'); fn.type = 'button';
       fn.addEventListener('click', function () { openService(box, 'charge', null); });
-      var fc = el('button', 'dp-lnk', 'Cancel link'); fc.type = 'button';
+      var fc = el('button', 'dp-lnk big', 'Cancel link'); fc.type = 'button';
       fc.addEventListener('click', function () { cancelLink(box, q, fc); });
       line.appendChild(fn); line.appendChild(fc);
       box.appendChild(line);
@@ -444,7 +451,7 @@
     }
     if (state.kinds) {
       var nd = el('div', 'dp-fine');
-      var nb = el('button', 'dp-lnk', 'No deposit? Charge the whole price'); nb.type = 'button';
+      var nb = el('button', 'dp-lnk big', 'No deposit? Charge the whole price'); nb.type = 'button';
       nb.addEventListener('click', function () { openService(box, 'charge', null); });
       nd.appendChild(nb); p.appendChild(nd);
     }

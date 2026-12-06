@@ -94,7 +94,7 @@
           '<p class="pp-eyebrow">A payment for ' + esc(name) + '</p>' +
           '<h1>' + first + (kind === 'balance' ? ' last payment' : ' payment') + '</h1>' +
           '<p class="pp-what">' + esc(v.covers) + '</p>' +
-          (kind === 'balance' && v.service_date_text ? '<p class="pp-when">' + esc(v.service_date_text) + '</p>' : '<p class="pp-when"></p>') +
+          (kind === 'balance' && v.service_date_text ? '<p class="pp-when">' + esc(v.service_date_text) + '</p>' : '') +
           (kind === 'balance'
             ? '<table><tr><td>Total price</td><td>' + money(v.agreed_cents) + '</td></tr>' +
               '<tr><td>Deposit you paid</td><td>' + money(dep) + '</td></tr>' +
