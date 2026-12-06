@@ -50,22 +50,36 @@
       '.lkw-day{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#6002EE;margin:26px 0 0;padding-bottom:8px;border-bottom:1px solid #EEE8F8;scroll-margin-top:110px;}',
       '.lkw-row{display:grid;grid-template-columns:120px 56px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid #EEE8F8;text-decoration:none;color:#45415A;}',
       '.lkw-when{font-size:13px;color:#6E6A85;line-height:1.35;}.lkw-when b{display:block;color:#45415A;font-size:14.5px;}',
-      '.lkw-av{width:56px;height:56px;border-radius:12px;background:#F3EBFF;color:#6002EE;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;}',
+      '.lkw-av{text-decoration:none;width:56px;height:56px;border-radius:12px;background:#F3EBFF;color:#6002EE;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;}',
       '.lkw-av img{width:100%;height:100%;object-fit:cover;display:block;}',
-      '.lkw-vn{display:block;font-size:16px;font-weight:800;line-height:1.3;}',
+      '.lkw-vn{display:block;font-size:16px;font-weight:800;line-height:1.3;color:#45415A;text-decoration:none;}',
       '.lkw-vs{display:block;font-size:13.5px;color:#6E6A85;line-height:1.4;overflow-wrap:anywhere;}',
       '.lkw-go{font-size:13.5px;font-weight:700;color:#6002EE;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;}',
-      'a.lkw-row:hover .lkw-vn{color:#6002EE;}',
-      '.lkw-row:focus-visible,.lkw-btn:focus-visible,.lkw-d:focus-visible{outline:3px solid #C9B3FA;outline-offset:2px;border-radius:12px;}',
+      'a.lkw-vn:hover{color:#6002EE;}',
+      '.lkw a:focus-visible,.lkw-d:focus-visible{outline:3px solid #C9B3FA;outline-offset:2px;border-radius:12px;}',
       '.lkw-empty{background:#FAF8FE;border-radius:18px;padding:22px 24px;}',
       '.lkw-empty h2{font-size:18px;font-weight:800;margin:0 0 6px;}',
       '.lkw-empty p{font-size:15px;line-height:1.6;color:#4A4761;margin:0 0 14px;}',
       '.lkw-btn{display:inline-block;font-size:14.5px;font-weight:700;min-height:44px;line-height:22px;padding:11px 22px;border-radius:999px;background:#6002EE;color:#fff;text-decoration:none;margin:0 6px 6px 0;}',
       '.lkw-btn.ghost{background:#fff;color:#6002EE;box-shadow:inset 0 0 0 1.5px #6002EE;}',
+      '.lkw-ev{display:grid;grid-template-columns:200px minmax(0,1fr);background:#fff;border:1.5px solid #D9CCFF;border-radius:18px;overflow:hidden;margin:14px 0;}',
+      '.lkw-ev-ph{background:#F3EBFF;min-height:200px;display:block;}.lkw-ev-ph img{width:100%;height:100%;object-fit:contain;display:block;}',
+      '.lkw-ev-b{padding:18px 22px;min-width:0;}',
+      '.lkw-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;}',
+      '.lkw-chip{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#EDE6FF;color:#4B1FA8;}.lkw-chip.ok{background:#E3F4EC;color:#0F5E46;}',
+      '.lkw-ev-t{display:block;font-size:22px;line-height:1.25;font-weight:800;letter-spacing:-.01em;color:#2B2540;text-decoration:none;}a.lkw-ev-t:hover{color:#6002EE;}',
+      '.lkw-host{font-size:14px;color:#5A5470;margin:4px 0 12px;}.lkw-host a{color:#6002EE;font-weight:700;text-decoration:none;}',
+      '.lkw-li{font-size:14.5px;line-height:1.55;color:#2B2540;margin:2px 0;overflow-wrap:anywhere;}.lkw-li b{font-weight:700;}',
+      '.lkw-li .lkw-k{display:inline-block;min-width:62px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6E6A85;}',
+      '.lkw-map{color:#6002EE;font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;}',
+      '.lkw-act{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:14px;}.lkw-act .lkw-btn{margin:0;}',
+      '.lkw-act small{font-size:13px;color:#6E6A85;}',
+      '.lkw-ps{display:block;font-size:13.5px;color:#45415A;line-height:1.4;overflow-wrap:anywhere;}.lkw-ps b{font-weight:700;}',
       '.lkw-fine{font-size:13px;line-height:1.6;color:#6E6A85;margin:26px 0 0;}',
       '.lkw-fine a{color:#6002EE;font-weight:600;text-decoration:none;}',
       '@media(max-width:700px){.lkw{padding:34px 0 56px;}.lkw-wrap{padding:0 16px;}.lkw h1{font-size:30px;}.lkw-lede{font-size:16px;}',
       '.lkw-strip{gap:4px;}.lkw-d{border-radius:12px;padding:8px 2px;min-height:76px;}.lkw-d small{font-size:9.5px;letter-spacing:.08em;}.lkw-d b{font-size:19px;}.lkw-d em{display:none;}.lkw-d i{width:6px;height:6px;margin:4px 1px 0;}',
+      '.lkw-ev{grid-template-columns:1fr;}.lkw-ev-ph{min-height:0;aspect-ratio:16/9;}.lkw-ev-b{padding:16px;}.lkw-ev-t{font-size:20px;}',
       '.lkw-row{grid-template-columns:48px minmax(0,1fr);gap:4px 12px;}.lkw-row .lkw-av{grid-row:span 2;width:48px;height:48px;}.lkw-when{grid-column:2;order:2;}.lkw-go{display:none;}}'
     ].join('\n');
     document.head.appendChild(s);
@@ -97,6 +111,56 @@
       '</div></div>';
   }
 
+
+  function mapUrl(name, place) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([name, place].filter(Boolean).join(', ')); }
+  function placeLine(name, place) {
+    return (name ? '<b>' + esc(name) + '</b>' + (place ? ' · ' : '') : '') + esc(place || '') +
+      (place ? ' · <a class="lkw-map" href="' + esc(mapUrl(name, place)) + '" target="_blank" rel="noopener" aria-label="Open ' + esc(name || place) + ' in Maps">Map</a>' : '');
+  }
+  function money(c) { return '$' + (c % 100 ? (c / 100).toFixed(2) : String(c / 100)); }
+
+  // A hosted event (F 2026-12-06): the event's own name leads, with its photo, the
+  // price, how many spots are left, the place name + address + a Map link, and a
+  // button that opens the event on the host's storefront, where the guest reserves.
+  function eventCard(e, day, time) {
+    var v = e.vendor || {}, ev = e.event;
+    var href = '/' + encodeURIComponent(v.slug || '') + '#event-' + encodeURIComponent(ev.id);
+    var photo = ev.photo_url || v.card_photo_url || v.profile_photo || '';
+    var free = ev.is_free === true || ev.price_cents === 0;
+    var left = typeof ev.tickets_left === 'number' ? ev.tickets_left : null;
+    var full = left === 0, open = ev.sales_open !== false;
+    var chips = '<span class="lkw-chip">' + (free ? 'Free' : esc(money(ev.price_cents)) + ' a ticket') + '</span>' +
+      (left == null ? '' : full ? '<span class="lkw-chip">Full</span>'
+        : '<span class="lkw-chip ok">' + left + (left === 1 ? (free ? ' spot' : ' ticket') : (free ? ' spots' : ' tickets')) + ' left</span>');
+    var btn = !open ? '<a class="lkw-btn ghost" href="' + href + '">See the event</a>'
+      : full ? '<a class="lkw-btn ghost" href="' + href + '">' + (ev.waitlist_enabled ? 'Join the waitlist' : 'See the event') + '</a>'
+      : '<a class="lkw-btn" href="' + href + '">' + (free ? 'Reserve a free spot' : 'Get tickets') + '</a>';
+    var hint = !open || full ? '' : free ? '<small>Holds your place. No payment.</small>' : '<small>Pay securely on Lokali.</small>';
+    return '<article class="lkw-ev">' +
+      '<a class="lkw-ev-ph" href="' + href + '" tabindex="-1" aria-hidden="true">' + (/^https:\/\//.test(photo) ? '<img src="' + esc(photo) + '" alt="" loading="lazy">' : '') + '</a>' +
+      '<div class="lkw-ev-b"><div class="lkw-chips">' + chips + '</div>' +
+      '<a class="lkw-ev-t" href="' + href + '">' + esc(ev.title || 'An event') + '</a>' +
+      '<p class="lkw-host">Hosted by <a href="/' + encodeURIComponent(v.slug || '') + '">' + esc(v.business_name || 'a local vendor') + '</a></p>' +
+      '<p class="lkw-li"><span class="lkw-k">When</span>' + esc(day.d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + ' · ' + esc(time) + '</p>' +
+      '<p class="lkw-li"><span class="lkw-k">Where</span>' + placeLine(e.place_name, e.place) + '</p>' +
+      '<div class="lkw-act">' + btn + hint + '</div></div></article>';
+  }
+
+  // A "Where I'll be" post: who will be there, the place name + address + Map, their note.
+  function postRow(e, day, pl, time) {
+    var v = e.vendor || {};
+    var photo = v.profile_photo || v.card_photo_url || '';
+    var av = /^https:\/\//.test(photo) ? '<img src="' + esc(photo) + '" alt="" loading="lazy">' : esc(initials(v.business_name));
+    var href = '/' + encodeURIComponent(v.slug || '');
+    return '<div class="lkw-row">' +
+      '<span class="lkw-when"><b>' + esc(day.d.toLocaleDateString('en-US', { weekday: 'short' })) + '</b>' + esc(time) + '</span>' +
+      '<a class="lkw-av" href="' + href + '" tabindex="-1" aria-hidden="true">' + av + '</a>' +
+      '<span style="min-width:0"><a class="lkw-vn" href="' + href + '">' + esc(v.business_name || 'A local vendor') + '</a>' +
+      '<span class="lkw-ps">' + placeLine(e.place_name, e.place || pl.place) + '</span>' +
+      (e.note ? '<span class="lkw-vs">' + esc(e.note) + '</span>' : '') + '</span>' +
+      '<a class="lkw-go" href="' + href + '">See storefront</a></div>';
+  }
+
   function render(mount, feed) {
     if (!feed.length) {
       mount.innerHTML = shell('<div class="lkw-empty"><h2>Nothing posted for these days yet</h2>' +
@@ -121,17 +185,7 @@
       return '<h2 class="lkw-day" id="lkw-' + day.key + '">' + esc(day.d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })) + '</h2>' +
         day.places.map(function (pl) {
           var time = tm(pl.starts) + (pl.ends ? ' to ' + tm(pl.ends) : '');
-          return pl.rows.map(function (e) {
-            var v = e.vendor || {};
-            var photo = v.profile_photo || v.card_photo_url || '';
-            var av = /^https:\/\//.test(photo) ? '<img src="' + esc(photo) + '" alt="" loading="lazy">' : esc(initials(v.business_name));
-            var sub = [pl.place, e.note].filter(Boolean).join(' · ');
-            return '<a class="lkw-row" href="/' + encodeURIComponent(v.slug || '') + '">' +
-              '<span class="lkw-when"><b>' + esc(day.d.toLocaleDateString('en-US', { weekday: 'short' })) + '</b>' + esc(time) + '</span>' +
-              '<span class="lkw-av">' + av + '</span>' +
-              '<span><span class="lkw-vn">' + esc(v.business_name || 'A local vendor') + '</span>' + (sub ? '<span class="lkw-vs">' + esc(sub) + '</span>' : '') + '</span>' +
-              '<span class="lkw-go">See storefront</span></a>';
-          }).join('');
+          return pl.rows.map(function (e) { return e.event ? eventCard(e, day, tm(new Date(e.starts_at)) + (e.ends_at ? ' to ' + tm(new Date(e.ends_at)) : '')) : postRow(e, day, pl, time); }).join('');
         }).join('');
     }).join('');
     mount.innerHTML = shell(html, byDay);

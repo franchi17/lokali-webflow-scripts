@@ -109,7 +109,7 @@
     // Under 10 followers the post form starts folded to its four choices; a
     // choice (or arriving with #post, as the dashboard's 'Write a post' links do) opens it.
     this.open = /(^|#)post\b/.test(String(location.hash || ''));
-    this.draft = { place: '', date: nextSaturday(), from: '09:00', to: '13:00', weekly: false, body: '' };
+    this.draft = { place_name: '', place: '', date: nextSaturday(), from: '09:00', to: '13:00', weekly: false, body: '' };
     var self = this;
     mount.addEventListener('click', function (e) { self.onClick(e); });
     mount.addEventListener('input', function (e) { self.onInput(e); });
@@ -185,8 +185,9 @@
   Page.prototype.post = function (btn) {
     var d = this.draft, self = this, f = { kind: this.kind, body: (d.body || '').trim() };
     if (this.kind === 'where') {
-      if (!(d.place || '').trim()) return this.fail('Add the place, for example the market name.');
+      if (!(d.place || '').trim()) return this.fail('Add the address, so neighbors can find it on a map.');
       f.place = d.place.trim();
+      f.place_name = (d.place_name || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
       f.starts_at = localIso(d.date, d.from);
       f.ends_at = d.to ? localIso(d.date, d.to) : null;
       if (!f.starts_at) return this.fail('Pick a date and a start time.');
@@ -205,7 +206,7 @@
         return self.fail(/daily limit/i.test(m) ? 'You have reached 10 posts today. Try again tomorrow.' : 'Something went wrong on our end and your post was not saved. Please try again.');
       }
       if (res && res.data) self.posts.unshift(res.data);
-      self.draft.body = ''; self.draft.place = ''; self.err = '';
+      self.draft.body = ''; self.draft.place = ''; self.draft.place_name = ''; self.err = '';
       self.render(); toast('Posted. It is on your storefront now.');
     });
   };
@@ -240,7 +241,8 @@
     } else {
     if (k === 'where') {
       html += '<p class="lkf-sub" style="margin:0 0 10px;">For markets and pop-ups you are going to, including ones another vendor on Lokali hosts. Hosting your own, with a guest list or tickets? That is an Event.</p>' +
-        '<div class="lkf-row"><div class="lkf-f wide"><label for="lkf-place">Place</label><input class="lkf-in" id="lkf-place" data-d="place" maxlength="120" placeholder="e.g. Saturday farmers market" value="' + esc(d.place) + '"></div></div>' +
+        '<div class="lkf-row"><div class="lkf-f wide"><label for="lkf-pname">Name of the place (optional)</label><input class="lkf-in" id="lkf-pname" data-d="place_name" maxlength="80" placeholder="e.g. Grogan\'s Mill farmers market" value="' + esc(d.place_name) + '"></div></div>' +
+        '<div class="lkf-row"><div class="lkf-f wide"><label for="lkf-place">Address</label><input class="lkf-in" id="lkf-place" data-d="place" maxlength="120" placeholder="e.g. 7 Switchbud Pl, The Woodlands" value="' + esc(d.place) + '"></div></div>' +
         '<div class="lkf-row">' +
           '<div class="lkf-f"><label for="lkf-date">Date</label><input class="lkf-in" type="date" id="lkf-date" data-d="date" value="' + esc(d.date) + '"></div>' +
           '<div class="lkf-f"><label for="lkf-from">From</label><input class="lkf-in" type="time" id="lkf-from" data-d="from" value="' + esc(d.from) + '"></div>' +
@@ -259,7 +261,7 @@
     html += '<div class="lkf-card"><h2 class="lkf-h2">Your recent posts</h2>';
     if (!this.posts.length) html += '<p class="lkf-sub" style="margin:6px 0 0;">Nothing posted yet. A good first one: where you will be this week.</p>';
     else html += this.posts.map(function (p) {
-      var title = p.kind === 'where' ? (p.place || '') : (p.body || '');
+      var title = p.kind === 'where' ? ([p.place_name, p.place].filter(Boolean).join(' · ')) : (p.body || '');
       var sub = p.kind === 'where' ? [whenText(p), p.body || ''].filter(Boolean).join(' · ') : '';
       return '<div class="lkf-post"><div style="min-width:0"><span class="lkf-pill">' + esc(KIND_T[p.kind] || 'Update') + '</span>' +
         '<p class="lkf-post-t">' + esc(title) + '</p>' + (sub ? '<p class="lkf-post-s">' + esc(sub) + '</p>' : '') + '</div>' +

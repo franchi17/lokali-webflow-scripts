@@ -337,7 +337,7 @@
     var v = VIEWS && VIEWS[String(ev.id)] ? Number(VIEWS[String(ev.id)].views) || 0 : 0;
     c.innerHTML = dateTile(ev) +
       '<div class="lkea-evb"><p class="lkea-t">' + esc(ev.title) + (ev.canceled_at ? ' <span class="lkea-m" style="display:inline;">· canceled</span>' : '') + '</p>' +
-      '<p class="lkea-m">' + (past ? '' : '<b class="lkea-cd">' + esc(countdown(ev)) + '</b> · ') + esc(timeRange(ev)) + ' · ' + esc(priceWord(ev)) + ' · ' + esc(ev.place) + '</p>' +
+      '<p class="lkea-m">' + (past ? '' : '<b class="lkea-cd">' + esc(countdown(ev)) + '</b> · ') + esc(timeRange(ev)) + ' · ' + esc(priceWord(ev)) + ' · ' + esc([ev.place_name, ev.place].filter(Boolean).join(', ')) + '</p>' +
       (past ? '' : '<div class="lkea-bar" aria-hidden="true"><i data-fill style="width:0%"></i></div>') +
       '<p class="lkea-m" data-sold style="margin-top:' + (past ? '4' : '0') + 'px;">' + esc(ev.capacity) + ' ' + unit + '</p>' +
       '<div class="lkea-acts">' + (past ? '' : '<button type="button" class="lkea-btn" data-s>Share with your customers</button>') +
@@ -365,8 +365,8 @@
   function showForm(ev, again) {
     var isNew = !ev || !!again;
     var srcId = again && ev ? ev.id : null;
-    if (again && ev) ev = { title: ev.title, description: ev.description, photo_url: ev.photo_url, starts_at: ev.starts_at, ends_at: ev.ends_at, place: ev.place, price_cents: ev.price_cents, capacity: ev.capacity, max_per_buyer: ev.max_per_buyer, guest_refund: ev.guest_refund, waitlist_enabled: ev.waitlist_enabled, event_kind: ev.event_kind || null };
-    ev = ev || { title: '', description: '', photo_url: '', starts_at: null, ends_at: null, place: V.address || V.business_name || '', price_cents: null, capacity: null, max_per_buyer: 10, guest_refund: '2d', waitlist_enabled: true };
+    if (again && ev) ev = { title: ev.title, description: ev.description, photo_url: ev.photo_url, starts_at: ev.starts_at, ends_at: ev.ends_at, place: ev.place, place_name: ev.place_name || null, price_cents: ev.price_cents, capacity: ev.capacity, max_per_buyer: ev.max_per_buyer, guest_refund: ev.guest_refund, waitlist_enabled: ev.waitlist_enabled, event_kind: ev.event_kind || null };
+    ev = ev || { title: '', description: '', photo_url: '', starts_at: null, ends_at: null, place: V.address || V.business_name || '', place_name: V.address ? (V.business_name || '') : '', price_cents: null, capacity: null, max_per_buyer: 10, guest_refund: '2d', waitlist_enabled: true };
     var s = fromIso(ev.starts_at), e = fromIso(ev.ends_at);
     root.innerHTML = ''; root.className = 'lkea-nv';
     var back = document.createElement('button'); back.type = 'button'; back.className = 'lkea-link'; back.textContent = 'Back to events';
@@ -387,7 +387,8 @@
         '<p class="lkea-m" style="margin-top:6px;">Sales tax on tickets depends on the kind of event, so we ask once.</p></div>' +
       '<p class="lkea-m" data-freenote style="display:none;margin-top:8px;">No card, no Lokali fee. Guests reserve with their name and email, confirm by email, and land on the same guest list.</p>' +
       '<label class="lkea-lbl" for="lkea-cap" data-caplbl>Tickets available</label><input class="lkea-in" id="lkea-cap" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="40">' +
-      '<label class="lkea-lbl" for="lkea-place">Where is it?</label><input class="lkea-in" id="lkea-place" maxlength="120">' +
+      '<label class="lkea-lbl" for="lkea-pname">Name of the place (optional)</label><input class="lkea-in" id="lkea-pname" maxlength="80" placeholder="Your shop, a studio, a park">' +
+      '<label class="lkea-lbl" for="lkea-place">Address</label><input class="lkea-in" id="lkea-place" maxlength="120">' +
       '<span class="lkea-lbl">If you cancel the event</span><p class="lkea-m" data-cancelnote style="background:#F3EBFF;border-radius:10px;padding:10px 12px;color:#45415A;">Everyone gets a full refund, with one button.</p>' +
       '<div data-paidonly2><span class="lkea-lbl">If a guest can\'t come</span><div class="lkea-chips" data-refund>' +
         '<button type="button" class="lkea-chip" data-v="none">No refunds</button><button type="button" class="lkea-chip" data-v="2d">Up to 2 days before</button><button type="button" class="lkea-chip" data-v="7d">Up to 7 days before</button></div></div>' +
@@ -415,6 +416,7 @@
     $('#lkea-price', f).value = ev.price_cents ? (ev.price_cents / 100) : '';
     $('#lkea-cap', f).value = ev.capacity || '';
     $('#lkea-place', f).value = ev.place || '';
+    $('#lkea-pname', f).value = ev.place_name || '';
     $('#lkea-max', f).value = ev.max_per_buyer || 10;
     $('[data-wait]', f).checked = ev.waitlist_enabled !== false;
     var refund = ev.guest_refund || '2d';
@@ -526,13 +528,14 @@
       var price = kind === 'free' ? 0 : Math.round(parseFloat($('#lkea-price', f).value) * 100);
       var cap = parseInt($('#lkea-cap', f).value, 10);
       var place = $('#lkea-place', f).value.replace(/\s+/g, ' ').trim();
+      var placeName = $('#lkea-pname', f).value.replace(/\s+/g, ' ').trim().slice(0, 80) || null;
       var max = Math.max(1, Math.min(20, parseInt($('#lkea-max', f).value, 10) || 10));
       var problem = !title ? 'Add the event name.' : !starts ? 'Add the date and start time.' : (isNew && new Date(starts) < new Date()) ? 'That start time has already passed.'
         : (kind === 'paid' && !(price >= 100)) ? 'Add a ticket price of at least $1, or choose Free.' : price > 100000 ? 'Ticket price can be up to $1,000.' : (kind === 'paid' && !evKind) ? 'Choose what kind of event this is.'
-        : !(cap >= 1 && cap <= 2000) ? 'Add how many tickets are available (1 to 2,000).' : !place ? 'Add where it is.' : '';
+        : !(cap >= 1 && cap <= 2000) ? 'Add how many tickets are available (1 to 2,000).' : !place ? 'Add the address.' : '';
       if (problem) { msg.innerHTML = '<p class="lkea-err">' + esc(problem) + '</p>'; return; }
       var row = { title: title, description: $('#lkea-desc', f).value.trim() || null, photo_url: photo || null, starts_at: starts, ends_at: ends,
-        place: place, price_cents: price, capacity: cap, max_per_buyer: max, guest_refund: refund, waitlist_enabled: !!$('[data-wait]', f).checked,
+        place: place, place_name: placeName, price_cents: price, capacity: cap, max_per_buyer: max, guest_refund: refund, waitlist_enabled: !!$('[data-wait]', f).checked,
         event_kind: kind === 'paid' ? evKind : null };
       var btn = $('[data-save]', f); btn.disabled = true; btn.textContent = 'Saving';
       var oldCap = ev.capacity || 0;
