@@ -150,7 +150,8 @@
 
   function load(m, token) {
     m.innerHTML = '<div class="pp-card"><p style="margin:0;color:' + GRAY + ';">Loading your payment</p></div>';
-    fetch(BASE + '/deposit/view?t=' + encodeURIComponent(token))
+    // SEC-157: the link key goes in the request body, never in an address (addresses are logged).
+    fetch(BASE + '/deposit/view', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: token }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d || {} }; }); })
       .then(function (r) {
         if (!r.ok) return simple(m, 'We can’t find this payment link', 'Check that you opened the whole link from the email or message. If it still doesn’t work, ask the vendor to send a new one.');
@@ -162,8 +163,19 @@
     if (!document.getElementById('lok-pay-css')) { var s = document.createElement('style'); s.id = 'lok-pay-css'; s.textContent = CSS; document.head.appendChild(s); }
     var m = mount();
     try { document.title = 'Pay | Lokali'; } catch (e) {}
+    // SEC-157: the page's head code moves the link key out of the address bar into this tab's
+    // session storage (LOKALI_PAY_T) before Google Analytics records the address. Read the
+    // address first (head code missing or storage blocked), then the stash, and clean the
+    // address here too so the key is not left in the bar or in the browser history.
     var token = '';
     try { token = new URLSearchParams(window.location.search).get('t') || ''; } catch (e) {}
+    var OK = /^[A-Za-z0-9_-]{32}$/;
+    if (OK.test(token)) {
+      try { sessionStorage.setItem('LOKALI_PAY_T', token); } catch (e1) {}
+      try { if (window.history && history.replaceState) history.replaceState(null, '', window.location.pathname); } catch (e2) {}
+    } else {
+      try { token = sessionStorage.getItem('LOKALI_PAY_T') || ''; } catch (e3) { token = ''; }
+    }
     if (!/^[A-Za-z0-9_-]{32}$/.test(token)) return simple(m, 'We can’t find this payment link', 'Check that you opened the whole link from the email or message.');
     load(m, token);
   }
