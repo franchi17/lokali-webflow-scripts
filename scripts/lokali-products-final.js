@@ -8,11 +8,11 @@ const LokaliProductsPage = (() => {
     if (document.getElementById('lok-icon-btn-delete-style')) return;
     var s = document.createElement('style');
     s.id = 'lok-icon-btn-delete-style';
-    s.textContent = '.icon-btn--delete:hover{color:#C0152F;background:#FCEBED;border-color:#F2C4CB;}' +
+    s.textContent = '.icon-btn--delete:hover{color:#B0006A;background:#FDE6F2;border-color:#FDE6F2;}' +
       // Duplicate (2026-09-17): same look as Edit. Violet since 2026-11-24 (was the products orange).
       // Webflow's .icon-btn is a fixed 32px square; the two text buttons need their own width.
       '.lok-gc .card-actions .icon-btn[data-action="edit"],.lok-gc .card-actions .icon-btn[data-action="duplicate"]{width:auto!important;}' +
-      '.lok-gc .card-actions .icon-btn[data-action="duplicate"]{order:0;display:inline-flex;align-items:center;gap:5px;color:#6002EE;border-color:#E5D4FD;background:#fff;font-weight:600;}';
+      '.lok-gc .card-actions .icon-btn[data-action="duplicate"]{order:0;display:inline-flex;align-items:center;gap:5px;color:#45415A;border-color:#E7E1F3;background:#fff;font-weight:600;}';
     (document.head || document.documentElement).appendChild(s);
   })();
 
@@ -55,11 +55,194 @@ const LokaliProductsPage = (() => {
       // above) with an 8px gap to its label.
       '#products-form-view .w-checkbox{padding-left:0!important;gap:0!important;align-items:center;}' +
       '#products-form-view .w-checkbox-input{margin:0 8px 0 0!important;}' +
-      '#products-form-view .form-text-header .lok-req{color:#E0245E;font-weight:700;}' +
+      '#products-form-view .form-text-header .lok-req{color:#B0006A;font-weight:700;}' +
       // Description box was cramped (~2 visible lines for a 5000-char field) —
       // give it real room and let vendors drag it taller (Francesca 2026-07-20).
       '#products-form-view #product-description{min-height:180px!important;resize:vertical;}';
     (document.head || document.documentElement).appendChild(p);
+  })();
+
+  // v6 look (dashboard redraw, 2026-12-07). Pure restyle of the shared listing
+  // UI (lokali-dashboard.js LUI_CSS / LUI_FORM_CSS) for the Products page only:
+  // every rule is scoped to body.lok-pg-product / #products-* so Services is
+  // untouched. Palette: ink #45415A, soft #6E6A85, lines #E7E1F3, on-state
+  // #9478DC, violet #6002EE only for the one main button, rose #B0006A,
+  // green #17634A for Live, sky #E6EFFB/#1D4E9E for shopper previews.
+  (function injectV6Style() {
+    if (document.getElementById('lok-products-v6-css')) return;
+    var F = '"Plus Jakarta Sans",system-ui,sans-serif';
+    var L = '#products-list-view ';
+    var FV = '#products-form-view ';
+    var s = document.createElement('style');
+    s.id = 'lok-products-v6-css';
+    s.textContent = [
+      // ---------- list: head ----------
+      L + '.lok-hdl .text-block-33,' + L + '.text-block-33{font:800 32px/1.15 ' + F + '!important;letter-spacing:-.9px!important;color:#45415A!important;}',
+      L + '.lok-hdl-count{display:inline-flex;align-items:center;gap:8px;font:500 14px/1.5 ' + F + '!important;color:#6E6A85!important;margin-top:4px;}',
+      L + '.lok-hdl-count::before{content:"";width:8px;height:8px;border-radius:50%;background:#17634A;flex-shrink:0;}',
+      'body.lok-pg-product #products-add-btn{min-height:48px!important;border-radius:12px!important;font:700 16px/1.2 ' + F + '!important;padding:0 20px!important;}',
+      'body.lok-pg-product #products-add-btn *{font-size:16px!important;}',
+      'body.lok-pg-product #products-add-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;}',
+      // views line sits after the tags (drawing order: name, price, tags, views, stock, buttons)
+      L + '.lok-gc-top{display:contents!important;}',
+      L + '.lok-gc-body .product-info{flex:0 0 auto!important;}',
+      L + '.lok-gc-body>.lok-gc-priceline,' + L + '.lok-gc-body>.lok-gc-meta{order:1;}',
+      L + '.lok-gc-body .lok-gc-stat{order:2;}',
+      L + '.lok-gc-body>[data-field="lok-stock-tap"]{order:3;}',
+      L + '.lok-gc-body>.card-actions{order:4;}',
+      L + '.lok-gsec.lead{order:-6!important;}' + L + '.lok-gc.is-pick{order:-5!important;}' + L + '.lok-gspot{order:-4!important;}',
+      L + '.lok-order-hint,#products-order-hint{font:500 14px/1.5 ' + F + '!important;color:#6E6A85!important;}',
+      // segmented control
+      L + '.lok-seg{background:#F6F4FA!important;border:0!important;border-radius:12px!important;padding:4px!important;gap:4px!important;}',
+      L + '.lok-seg .lok-seg-b{height:40px!important;min-height:40px!important;padding:0 16px!important;border-radius:9px!important;font:500 14px/1.2 ' + F + '!important;color:#45415A!important;}',
+      'body.lok-pg-product ' + L + '.lok-seg>.lok-seg-on .lok-seg-b,body.lok-pg-product ' + L + '.lok-seg>.lok-seg-on.lok-seg-b{background:#fff!important;color:#45415A!important;font-weight:700!important;box-shadow:0 1px 3px rgba(69,65,90,.14)!important;}',
+      L + '.lok-seg-n{font-size:12px!important;font-weight:500!important;background:none!important;color:#6E6A85!important;padding:0!important;min-width:0!important;}',
+      'body.lok-pg-product ' + L + '.lok-seg>.lok-seg-on .lok-seg-b>*,body.lok-pg-product ' + L + '.lok-seg>.lok-seg-on.lok-seg-b>*{background:none!important;color:#6E6A85!important;}',
+      L + '.filter-bar select,' + L + '.filter-bar .select-field{height:48px!important;border:1px solid #9478DC!important;border-radius:12px!important;font:500 16px/1.2 ' + F + '!important;color:#45415A!important;padding:0 40px 0 14px!important;}',
+      // ---------- list: sections ----------
+      L + '.lok-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))!important;gap:16px!important;}',
+      L + '.lok-gsec{flex-direction:column!important;align-items:flex-start!important;gap:4px!important;margin:16px 0 0!important;}',
+      L + '.lok-gsec h3{font:800 19px/1.3 ' + F + '!important;text-transform:none!important;letter-spacing:0!important;color:#45415A!important;}',
+      L + '.lok-gsec span{font:500 14px/1.5 ' + F + '!important;color:#6E6A85!important;}',
+      L + '.lok-gspot{border:1.5px dashed #E7E1F3!important;min-height:280px;}',
+      L + '.lok-gspot b{font:600 16px/1.4 ' + F + '!important;color:#6E6A85!important;}',
+      L + '.lok-gspot span{font-size:14px!important;}',
+      L + '.lok-add-tile{border:1.5px dashed #CFC4E6!important;border-radius:14px!important;min-height:280px!important;background:#fff!important;color:#45415A!important;font-family:' + F + '!important;}',
+      L + '.lok-add-tile:hover{background:#FBFAFE!important;}',
+      L + '.lok-add-tile .t{font-size:16px!important;font-weight:700!important;color:#45415A!important;}',
+      L + '.lok-add-tile .p{color:#9478DC!important;}',
+      // ---------- list: cards ----------
+      L + '.lok-gc{border:1px solid #E7E1F3!important;border-radius:14px!important;}',
+      L + '.lok-gc:hover{border-color:#CFC4E6!important;box-shadow:0 4px 18px rgba(69,65,90,.08)!important;}',
+      L + '.lok-gc-cover{aspect-ratio:4/3!important;}',
+      L + '.lok-gc-chip{font:600 12px/1.4 ' + F + '!important;background:#fff!important;color:#45415A!important;padding:4px 10px!important;}',
+      L + '.lok-gc-chip.on::before{content:"";width:7px;height:7px;border-radius:50%;background:#17634A;}',
+      L + '.lok-gc-chip.off{color:#6E6A85!important;}',
+      L + '.lok-gc-chip.lim{color:#B0006A!important;background:#FDE6F2!important;}',
+      L + '.lok-gc-chip.pick svg{fill:#45415A;}',
+      L + '.lok-gc .drag-handle{width:44px!important;height:44px!important;border-radius:10px!important;background:#fff!important;color:#45415A!important;}',
+      L + '.lok-gc .drag-handle svg{width:16px!important;height:16px!important;}',
+      L + '.lok-gc-body{padding:12px 14px 6px!important;gap:6px!important;}',
+      L + '.lok-gc .product-name{font:700 16px/1.3 ' + F + '!important;color:#45415A!important;}',
+      L + '.lok-gc .product-price,' + L + '.lok-gc .product-price-row{font:500 14px/1.4 ' + F + '!important;color:#6E6A85!important;}',
+      L + '.lok-gc-top{flex-direction:column!important;align-items:flex-start!important;gap:4px!important;}',
+      L + '.lok-gc-stat{font:500 12px/1.45 ' + F + '!important;color:#6E6A85!important;order:9;}',
+      L + '.lok-gc-stat b{font-weight:500!important;color:#6E6A85!important;}',
+      L + '.lok-tagc,' + L + '.lok-tagc.spec,' + L + '.lok-tagc.way{font:600 12px/1.5 ' + F + '!important;background:#fff!important;border:1px solid #E7E1F3!important;color:#6E6A85!important;padding:2px 9px!important;}',
+      L + '.lok-tagc.warn{background:#FDE6F2!important;color:#B0006A!important;border-color:#FDE6F2!important;}',
+      L + '[data-field="lok-stock-tap"]{margin-top:2px!important;}',
+      L + '.lok-gc .card-actions{border-top:1px solid #E7E1F3!important;padding-top:4px!important;gap:2px!important;margin-left:-6px;margin-right:-6px;align-items:center;}',
+      L + '.lok-gc .card-actions .icon-btn{height:44px!important;min-width:44px!important;width:auto!important;padding:0 8px!important;border:0!important;background:transparent!important;color:#45415A!important;font:600 14px/1 ' + F + '!important;border-radius:10px!important;}',
+      L + '.lok-gc .card-actions .icon-btn:hover{background:#F6F4FA!important;}',
+      L + '.lok-gc .card-actions .icon-btn svg{width:16px!important;height:16px!important;}',
+      L + '.lok-gc .card-actions [data-action="edit"]{order:0!important;}',
+      L + '.lok-gc .card-actions [data-action="edit"] svg{display:none!important;}',
+      L + '.lok-gc .card-actions [data-action="duplicate"]{order:1!important;}',
+      L + '.lok-gc .card-actions [data-action="duplicate"] span{display:none!important;}',
+      L + '.lok-gc .card-actions [data-action="feature"]{order:2!important;}',
+      L + '.lok-gc .card-actions [data-action="delete"]{order:3!important;margin-left:auto!important;}',
+      L + '.lok-gc .card-actions [data-action="delete"]:hover{color:#B0006A!important;background:#FDE6F2!important;}',
+      L + '.lok-pick-star[aria-pressed="true"] svg{fill:#45415A!important;stroke:#45415A!important;}',
+      L + '.lok-gc .icon-btn:focus-visible,' + L + '.lok-pm-btn:focus-visible,' + L + '[data-field="lok-stock-tap"] button:focus-visible{outline:2px solid #9478DC!important;outline-offset:2px;}',
+      L + '.lok-pm-btn{display:none;}',
+      L + '#products-active-count,' + L + '#products-active-count *,' + L + '#products-upgrade-link,' + L + '#products-upgrade-link *{color:#6E6A85!important;}',
+      '#lok-pm-sheet button:focus-visible{outline:2px solid #9478DC;outline-offset:2px;}',
+      '@media (max-width:600px){.lok-dlg-ov{align-items:flex-end!important;padding:0!important;}.lok-dlg{border-radius:22px 22px 0 0!important;max-width:none!important;max-height:92vh!important;}}',
+      // empty state
+      L + '.lok-empty{border:1px solid #E7E1F3!important;border-radius:16px!important;}',
+      L + '.lok-empty h3{font:800 19px/1.3 ' + F + '!important;color:#45415A!important;}',
+      L + '.lok-steps li{font-size:16px!important;color:#45415A!important;}',
+      L + '.lok-steps li b{color:#45415A!important;}',
+      'body.lok-pg-product ' + L + '.lok-steps li i{background:#fff!important;border:1.5px solid #45415A;color:#45415A!important;width:28px!important;height:28px!important;font-size:14px!important;}',
+      L + '.lok-steps li{grid-template-columns:28px 1fr!important;}',
+      'body.lok-pg-product ' + L + '.lok-btn{min-height:48px!important;border-radius:12px!important;font:600 16px/1.2 ' + F + '!important;border:1px solid #45415A!important;color:#45415A!important;background:#fff!important;}',
+      'body.lok-pg-product ' + L + '.lok-btn.primary{background:#6002EE!important;border-color:#6002EE!important;color:#fff!important;font-weight:700!important;}',
+      L + '.lok-empty-help{font:600 14px/1.5 ' + F + '!important;color:#45415A!important;text-decoration:underline!important;text-decoration-color:#C9C2DA!important;text-underline-offset:3px;}',
+      // ---------- list: phone rows ----------
+      '@media (max-width:600px){' +
+        L + '.text-block-33{font-size:28px!important;}' +
+        L + '.lok-grid{grid-template-columns:1fr!important;gap:0!important;}' +
+        L + '.lok-gc{flex-direction:row!important;align-items:flex-start!important;gap:12px;border:0!important;border-bottom:1px solid #E7E1F3!important;border-radius:0!important;padding:12px 0!important;overflow:visible!important;}' +
+        L + '.lok-gc:hover{box-shadow:none!important;}' +
+        L + '.lok-gc-cover{flex:0 0 64px;width:64px;height:64px;aspect-ratio:auto!important;border-radius:12px;overflow:hidden;}' +
+        L + '.lok-gc-corner,' + L + '.lok-gc-cr{display:none!important;}' +
+        L + '.lok-gc-body{padding:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) 44px;column-gap:8px;row-gap:2px;align-items:center;}' +
+        L + '.lok-gc-body>*,' + L + '.lok-gc-body .product-info{grid-column:1;}' +
+        L + '.lok-gc-body .product-info{order:-1!important;grid-row:auto!important;grid-column:1!important;}' +
+        L + '.lok-gc-stat,' + L + '.lok-gc-meta,' + L + '.lok-gc .card-actions{display:none!important;}' +
+        L + '.lok-pm-btn{display:inline-flex;grid-column:2;grid-row:1/span 2;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:#45415A;cursor:pointer;padding:0;}' +
+        L + '.lok-gc.is-off .lok-gc-priceline::after{content:"Hidden";font:600 12px/1.5 ' + F + ';color:#6E6A85;border:1px solid #E7E1F3;border-radius:100px;padding:0 8px;}' +
+        L + '[data-field="lok-stock-tap"]{grid-column:1/-1!important;gap:4px!important;}' +
+        L + '.lok-st-row{flex-wrap:nowrap!important;}' +
+        L + '.lok-st-n{width:auto!important;flex:1 1 auto;}' +
+        L + '.lok-st-row button{flex:0 0 auto!important;min-height:44px!important;border-radius:22px!important;}' +
+        L + '[data-field="lok-stock-tap"]:not(:has(.lok-st-row ~ .lok-st-row)) .lok-st-made{display:none!important;}' +
+        L + '.lok-empty{grid-template-columns:1fr!important;padding:18px!important;}' +
+        L + '.lok-ghosts{display:none!important;}' +
+        L + '.lok-gspot{min-height:0!important;padding:14px!important;margin:8px 0!important;}' +
+        L + '.lok-gc-body>.lok-pm-btn{order:0;}' +
+      '}',
+      // ---------- form ----------
+      '[id="products-form-view"].lok-org.lok-org-product,#products-form-view{background:#fff!important;border-color:#E7E1F3!important;}',
+      FV + '.lok-fwrap{gap:0!important;}',
+      FV + '.lok-fs{background:#fff!important;border:0!important;border-top:1px solid #E7E1F3!important;border-radius:0!important;box-shadow:none!important;padding:24px 0!important;}',
+      FV + '.lok-fs.is-collapsed{background:#fff!important;}',
+      FV + '.lok-fs-h h3{font:800 19px/1.3 ' + F + '!important;color:#45415A!important;letter-spacing:0!important;}',
+      FV + '.lok-fs-num,' + FV + '.lok-fs:not(.is-done) .lok-fs-num{width:28px!important;height:28px!important;background:#fff!important;border:1.5px solid #45415A;color:#45415A!important;font-size:14px!important;box-sizing:border-box;}',
+      FV + '.lok-fs.is-done .lok-fs-num{background:#17634A!important;border-color:#17634A;color:#fff!important;}',
+      FV + '.lok-fs-pill,' + FV + '.lok-fs-pill.need,' + FV + '.lok-fs-pill.opt{text-transform:none!important;letter-spacing:0!important;font:600 12px/1.5 ' + F + '!important;color:#6E6A85!important;background:none!important;padding:0!important;}',
+      FV + '.lok-fs-cnt{font:500 12px/1.5 ' + F + '!important;color:#6E6A85!important;}',
+      FV + '.lok-fs-chg{font:600 14px/1.5 ' + F + '!important;color:#45415A!important;text-decoration:underline;text-decoration-color:#C9C2DA;text-underline-offset:3px;min-height:44px;}',
+      FV + '.lok-fs-sum{font:500 14px/1.5 ' + F + '!important;color:#6E6A85!important;margin-left:38px!important;}',
+      FV + '.lok-fs-fold{background:#fff!important;border:1px solid #E7E1F3!important;color:#45415A!important;font:700 16px/1.4 ' + F + '!important;min-height:56px;border-radius:14px!important;}',
+      FV + '.lok-fs-fold small{font-size:14px!important;}',
+      FV + '.form-text-header,' + FV + '.lok-pseg-lbl{font:600 14px/1.4 ' + F + '!important;color:#45415A!important;text-transform:none!important;letter-spacing:0!important;}',
+      FV + 'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]),' + FV + 'select,' + FV + 'textarea{min-height:48px!important;border:1px solid #9478DC!important;border-radius:12px!important;font:500 16px/1.4 ' + F + '!important;color:#45415A!important;background-color:#fff!important;box-shadow:none!important;}',
+      FV + 'input:not([type="checkbox"]):not([type="radio"]):focus-visible,' + FV + 'select:focus-visible,' + FV + 'textarea:focus-visible{outline:2px solid #9478DC!important;outline-offset:2px;}',
+      FV + 'input[readonly]{background-color:#F6F4FA!important;border-color:#E7E1F3!important;}',
+      FV + '.lok-pseg{background:#F6F4FA!important;border:0!important;border-radius:12px!important;padding:4px!important;gap:4px!important;}',
+      FV + '.lok-pseg button{height:44px!important;padding:0 16px!important;font:500 14px/1.2 ' + F + '!important;color:#45415A!important;border-radius:9px!important;}',
+      FV + '.lok-pseg button.on{background:#fff!important;color:#45415A!important;font-weight:700!important;box-shadow:0 1px 3px rgba(69,65,90,.14);}',
+      FV + '.lok-pseg button:focus-visible{outline:2px solid #9478DC!important;}',
+      // switches: 52x32, On/Off word beside
+      FV + '.lok-sw-grid{grid-template-columns:1fr!important;gap:0!important;}',
+      FV + '.lok-sw-row{flex-direction:row!important;border:0!important;border-bottom:1px solid #E7E1F3!important;border-radius:0!important;min-height:64px;padding:0!important;font:600 16px/1.4 ' + F + '!important;color:#45415A!important;gap:12px!important;}',
+      FV + '.lok-sw-row>*:not(input){order:0;flex:1 1 auto;}',
+      FV + '.lok-sw-row::after{content:"Off";order:1;font:600 14px/1 ' + F + ';color:#45415A;}',
+      FV + '.lok-sw-row:has(input:checked)::after{content:"On";}',
+      FV + '.lok-sw-row input[type="checkbox"]{order:2;width:52px!important;height:32px!important;background:#fff!important;border:1.5px solid #8A84A3!important;box-sizing:border-box!important;}',
+      FV + '.lok-sw-row input[type="checkbox"]::after{top:3.5px!important;left:4px!important;width:22px!important;height:22px!important;background:#8A84A3!important;box-shadow:none!important;}',
+      FV + '.lok-sw-row input[type="checkbox"]:checked{background:#9478DC!important;border-color:#9478DC!important;}',
+      FV + '.lok-sw-row input[type="checkbox"]:checked::after{left:23px!important;background:#fff!important;}',
+      FV + '.lok-sw-row input[type="checkbox"]:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4px #9478DC!important;}',
+      FV + '.lok-sw-live .lok-sw-row{border-bottom:0!important;min-height:44px;flex:0 0 auto;}',
+      FV + '.lok-sw-live .lok-sw-row>*:not(input){flex:0 0 auto;}',
+      FV + '.lok-sw-live-t{font:700 16px/1.3 ' + F + '!important;color:#45415A!important;}',
+      FV + '.lok-sw-live-s{font:500 14px/1.5 ' + F + '!important;}',
+      // save bar
+      FV + '.lok-form-bar{background:#fff!important;border-top:1px solid #E7E1F3!important;padding:12px 0!important;}',
+      FV + '.lok-form-msg{font:600 14px/1.45 ' + F + '!important;}',
+      FV + '.lok-form-bar.dirty .lok-form-msg{color:#B0006A!important;}',
+      FV + '.lok-form-msg-base{font-size:14px!important;}',
+      '#products-save-btn{background:#6002EE!important;border-color:#6002EE!important;color:#fff!important;min-height:48px!important;border-radius:12px!important;font-weight:700!important;}',
+      '#products-cancel-btn{background:#fff!important;border:0!important;color:#45415A!important;min-height:44px!important;text-decoration:underline;text-decoration-color:#C9C2DA;text-underline-offset:3px;}',
+      '#products-cancel-btn *{color:#45415A!important;}',
+      '#products-delete-btn{background:#fff!important;border:0!important;color:#B0006A!important;min-height:44px!important;}',
+      '#products-delete-btn *{color:#B0006A!important;}',
+      // what shoppers see
+      '#products-form-view #lok-lc-preview{background:#E6EFFB!important;border:0!important;border-radius:16px!important;}',
+      '#products-form-view #lok-lc-preview .lab{font:700 14px/1.4 ' + F + '!important;text-transform:none!important;letter-spacing:0!important;color:#1D4E9E!important;}',
+      '#products-form-view #lok-lc-preview ul{font-size:14px!important;color:#45415A!important;}',
+      '#products-form-view #lok-lc-preview li.ok svg{color:#17634A!important;}',
+      '#products-form-view #lok-lc-preview .lok-gc{border:1px solid #E7E1F3!important;}',
+      '#products-form-view #lok-lc-preview .lok-tagc{font:600 12px/1.5 ' + F + '!important;background:#fff!important;border:1px solid #E7E1F3!important;color:#6E6A85!important;}',
+      '#products-form-view #lok-lc-preview .service-name{font-size:16px!important;color:#45415A!important;}',
+      '#products-form-view #lok-lc-preview .lok-pv-price{font-size:14px!important;color:#6E6A85!important;}',
+      '#products-form-view .lok-cov-tag{background:rgba(69,65,90,.72)!important;font:600 12px/1.4 ' + F + '!important;text-transform:none!important;letter-spacing:0!important;}',
+      '#products-form-view .form-header .text-block-33,#products-form-title{font:800 32px/1.15 ' + F + '!important;letter-spacing:-.9px!important;color:#45415A!important;}',
+      '@media (max-width:600px){#products-form-title{font-size:28px!important;}}'
+    ].join('');
+    (document.head || document.documentElement).appendChild(s);
   })();
 
   // Fulfilment options (Francesca 2026-09-01): the Webflow form ships a
@@ -143,9 +326,9 @@ const LokaliProductsPage = (() => {
     host.id = 'lok-product-ship-row';
     host.style.cssText = 'display:none;margin:4px 0 10px 26px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;';
     host.innerHTML =
-      '<label for="lok-product-ship-price" style="display:block;font-size:12px;line-height:1.45;font-weight:600;color:#4A4761;margin-bottom:4px;">Flat shipping price for Lokali checkout</label>' +
+      '<label for="lok-product-ship-price" style="display:block;font-size:12px;line-height:1.45;font-weight:600;color:#45415A;margin-bottom:4px;">Flat shipping price for Lokali checkout</label>' +
       '<div style="display:flex;align-items:center;gap:8px;"><span style="color:#6E6A85;font-size:14px;">$</span>' +
-      '<input id="lok-product-ship-price" type="number" inputmode="decimal" min="0" max="500" step="0.01" placeholder="0.00" style="width:120px;box-sizing:border-box;padding:9px 11px;border:1px solid #E6E4F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1A1829;background:#fff;" /></div>' +
+      '<input id="lok-product-ship-price" type="number" inputmode="decimal" min="0" max="500" step="0.01" placeholder="0.00" style="width:120px;box-sizing:border-box;padding:9px 11px;border:1px solid #E7E1F3;border-radius:10px;font-size:14px;font-family:inherit;color:#45415A;background:#fff;" /></div>' +
       '<div style="font-size:12px;color:#6E6A85;margin-top:5px;line-height:1.5;">Charged once per order when a shopper picks shipping at checkout. Leave blank and shipping stays an Inquire conversation.</div>';
     row.insertAdjacentElement('afterend', host);
     var sync = function () { host.style.display = (input.checked && _cardsOk) ? '' : 'none'; };
@@ -192,30 +375,30 @@ const LokaliProductsPage = (() => {
       if (_lsFor !== productId || !st || !st.open) return;
       var set = st.settings || null, presets = st.presets || {};
       var wrap = document.createElement('div'); wrap.id = 'lok-live-ship';
-      wrap.style.cssText = 'margin:6px 0 14px 26px;padding:14px;border:1px solid #E6E4F0;border-radius:14px;background:#fff;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#45415A;max-width:460px;';
-      var chip = function (k, label, sub) { var on = (set ? set.box_preset : '') === k; return '<label class="lsk" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border:' + (on ? '1.5px solid #6002EE;background:#F3EBFF' : '1px solid #E6E4F0;background:#fff') + ';border-radius:10px;padding:9px 11px;margin:0 0 6px;cursor:pointer;font-size:14px;"><span>' + label + (sub ? '<br><span style="font-size:12px;line-height:1.45;color:#6E6A85;">' + sub + '</span>' : '') + '</span><input type="radio" name="lok-ls-box" value="' + k + '"' + (on ? ' checked' : '') + ' style="accent-color:#6002EE;"></label>'; };
-      var inp = function (id, val, w, ph) { return '<input id="' + id + '" type="number" inputmode="decimal" min="0" step="0.1" value="' + (val == null ? '' : val) + '" placeholder="' + (ph || '') + '" style="width:' + w + 'px;box-sizing:border-box;padding:8px 10px;border:1px solid #E6E4F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1A1829;background:#fff;">'; };
-      var lab = function (t) { return '<div style="font-size:12px;line-height:1.45;font-weight:600;color:#4A4761;margin:12px 0 6px;">' + t + '</div>'; };
+      wrap.style.cssText = 'margin:6px 0 14px 0;padding:4px 0 4px 18px;border:0;border-left:2px solid #E7E1F3;border-radius:0;background:#fff;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#45415A;max-width:460px;';
+      var chip = function (k, label, sub) { var on = (set ? set.box_preset : '') === k; return '<label class="lsk" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border:' + (on ? '1.5px solid #45415A;background:#F6F4FA' : '1px solid #E7E1F3;background:#fff') + ';border-radius:10px;padding:9px 11px;margin:0 0 6px;cursor:pointer;font-size:14px;"><span>' + label + (sub ? '<br><span style="font-size:12px;line-height:1.45;color:#6E6A85;">' + sub + '</span>' : '') + '</span><input type="radio" name="lok-ls-box" value="' + k + '"' + (on ? ' checked' : '') + ' style="accent-color:#45415A;"></label>'; };
+      var inp = function (id, val, w, ph) { return '<input id="' + id + '" type="number" inputmode="decimal" min="0" step="0.1" value="' + (val == null ? '' : val) + '" placeholder="' + (ph || '') + '" style="width:' + w + 'px;box-sizing:border-box;padding:8px 10px;border:1px solid #E7E1F3;border-radius:10px;font-size:14px;font-family:inherit;color:#45415A;background:#fff;">'; };
+      var lab = function (t) { return '<div style="font-size:12px;line-height:1.45;font-weight:600;color:#45415A;margin:12px 0 6px;">' + t + '</div>'; };
       var custom = set && set.box_preset === 'custom';
       wrap.innerHTML =
-        '<div style="font-size:15px;font-weight:700;color:#1A1829;">Shipping prices</div>' +
+        '<div style="font-size:16px;font-weight:700;color:#45415A;">Shipping prices</div>' +
         '<div style="font-size:12px;color:#6E6A85;margin-top:2px;line-height:1.5;">Buyers type their zip code and see real post office and UPS prices. Lokali buys the label and emails it to you, already paid.</div>' +
         lab('Packed box (measure it packed)') +
         Object.keys(presets).map(function (k) { var b = presets[k]; return chip(k, b.label, b.l + ' x ' + b.w + ' x ' + b.h + ' in'); }).join('') +
         chip('custom', 'My own size', '') +
-        '<div id="lok-ls-custom" style="display:' + (custom ? 'flex' : 'none') + ';gap:6px;align-items:center;font-size:13px;line-height:1.45;color:#6E6A85;margin-bottom:6px;">' +
+        '<div id="lok-ls-custom" style="display:' + (custom ? 'flex' : 'none') + ';gap:6px;align-items:center;font-size:14px;line-height:1.45;color:#6E6A85;margin-bottom:6px;">' +
           inp('lok-ls-l', custom ? set.length_in : '', 70, 'L') + 'x' + inp('lok-ls-w', custom ? set.width_in : '', 70, 'W') + 'x' + inp('lok-ls-h', custom ? set.height_in : '', 70, 'H') + 'in</div>' +
         '<div style="display:flex;gap:16px;flex-wrap:wrap;">' +
           '<div>' + lab('Weight packed (pounds)') + inp('lok-ls-lb', set ? Math.round(set.weight_oz / 16 * 10) / 10 : '', 110, '9') + '</div>' +
           '<div>' + lab('Packing fee (optional, $)') + inp('lok-ls-fee', set ? (set.packing_fee_cents / 100) : '', 110, '0') + '</div>' +
         '</div>' +
         lab('A phone the carrier can call') +
-        '<input id="lok-ls-phone" type="tel" inputmode="tel" autocomplete="tel" value="' + (st.phone ? ('(' + st.phone.slice(0, 3) + ') ' + st.phone.slice(3, 6) + '-' + st.phone.slice(6)) : '') + '" placeholder="(281) 555-0100" style="width:200px;box-sizing:border-box;padding:8px 10px;border:1px solid #E6E4F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1A1829;background:#fff;">' +
+        '<input id="lok-ls-phone" type="tel" inputmode="tel" autocomplete="tel" value="' + (st.phone ? ('(' + st.phone.slice(0, 3) + ') ' + st.phone.slice(3, 6) + '-' + st.phone.slice(6)) : '') + '" placeholder="(281) 555-0100" style="width:200px;box-sizing:border-box;padding:8px 10px;border:1px solid #E7E1F3;border-radius:10px;font-size:14px;font-family:inherit;color:#45415A;background:#fff;">' +
         '<div style="font-size:12px;line-height:1.45;color:#6E6A85;margin-top:4px;">The post office prints it on every label. Shoppers never see it.</div>' +
-        '<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:12px;cursor:pointer;"><input id="lok-ls-ins" type="checkbox"' + ((set ? set.insure : st.insure_default) ? ' checked' : '') + ' style="accent-color:#6002EE;"> Insure it for its price</label>' +
-        (st.agreed_at ? '' : '<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:12px;line-height:1.5;cursor:pointer;background:#F3EBFF;border-radius:10px;padding:10px;"><input id="lok-ls-agree" type="checkbox" style="accent-color:#6002EE;margin-top:3px;"> <span>I agree: if the carrier measures a bigger box or a heavier weight than I set here, the extra they charge comes out of my sales.</span></label>') +
-        '<div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;"><button type="button" id="lok-ls-save" style="font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius:999px;background:#6002EE;color:#fff;min-height:40px;padding:0 18px;cursor:pointer;">Save shipping</button>' +
-          (set ? '<button type="button" id="lok-ls-off" style="font-family:inherit;font-size:13px;border:0;background:none;color:#6E6A85;cursor:pointer;">Stop live prices</button>' : '') +
+        '<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:12px;cursor:pointer;"><input id="lok-ls-ins" type="checkbox"' + ((set ? set.insure : st.insure_default) ? ' checked' : '') + ' style="accent-color:#45415A;"> Insure it for its price</label>' +
+        (st.agreed_at ? '' : '<label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:12px;line-height:1.5;cursor:pointer;background:#F6F4FA;border-radius:10px;padding:10px;"><input id="lok-ls-agree" type="checkbox" style="accent-color:#45415A;margin-top:3px;"> <span>I agree: if the carrier measures a bigger box or a heavier weight than I set here, the extra they charge comes out of my sales.</span></label>') +
+        '<div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;"><button type="button" id="lok-ls-save" style="font-family:inherit;font-size:14px;font-weight:600;border:1px solid #45415A;background:#fff;color:#45415A;border-radius:12px;min-height:44px;padding:0 18px;cursor:pointer;">Save shipping</button>' +
+          (set ? '<button type="button" id="lok-ls-off" style="font-family:inherit;font-size:14px;border:0;background:none;color:#6E6A85;cursor:pointer;">Stop live prices</button>' : '') +
           '<span id="lok-ls-msg" style="font-size:12px;line-height:1.45;color:#6E6A85;"></span></div>' +
         '<div id="lok-ls-ex" style="margin-top:10px;background:#E6EFFB;color:#1D4E9E;border-radius:10px;padding:10px;font-size:12px;line-height:1.5;display:' + ((st.examples || []).length ? '' : 'none') + ';">' +
           (st.examples || []).map(function (e) { return 'A buyer in ' + e.city + ' would pay about <b>' + lsMoney(e.cents) + '</b>.'; }).join(' ') + '</div>';
@@ -224,7 +407,7 @@ const LokaliProductsPage = (() => {
       cb.addEventListener('change', sync); sync();
       wrap.querySelectorAll('input[name="lok-ls-box"]').forEach(function (r) {
         r.addEventListener('change', function () {
-          wrap.querySelectorAll('.lsk').forEach(function (l) { var on = l.querySelector('input').checked; l.style.border = on ? '1.5px solid #6002EE' : '1px solid #E6E4F0'; l.style.background = on ? '#F3EBFF' : '#fff'; });
+          wrap.querySelectorAll('.lsk').forEach(function (l) { var on = l.querySelector('input').checked; l.style.border = on ? '1.5px solid #45415A' : '1px solid #E7E1F3'; l.style.background = on ? '#F6F4FA' : '#fff'; });
           wrap.querySelector('#lok-ls-custom').style.display = wrap.querySelector('input[name="lok-ls-box"]:checked').value === 'custom' ? 'flex' : 'none';
         });
       });
@@ -233,8 +416,8 @@ const LokaliProductsPage = (() => {
       save.addEventListener('click', function () {
         var box = wrap.querySelector('input[name="lok-ls-box"]:checked');
         var ag = wrap.querySelector('#lok-ls-agree');
-        if (!box) { msg.style.color = '#B1006A'; msg.textContent = 'Pick a box size.'; return; }
-        if (ag && !ag.checked) { msg.style.color = '#B1006A'; msg.textContent = 'Tick the box above to agree first.'; return; }
+        if (!box) { msg.style.color = '#B0006A'; msg.textContent = 'Pick a box size.'; return; }
+        if (ag && !ag.checked) { msg.style.color = '#B0006A'; msg.textContent = 'Tick the box above to agree first.'; return; }
         var v = function (id) { var e = wrap.querySelector('#' + id); return e ? e.value : ''; };
         save.disabled = true; msg.style.color = '#6E6A85'; msg.textContent = 'Saving and checking prices...';
         lsCall({ action: 'save', products_id: productId, box_preset: box.value, length_in: v('lok-ls-l'), width_in: v('lok-ls-w'), height_in: v('lok-ls-h'),
@@ -242,7 +425,7 @@ const LokaliProductsPage = (() => {
           .then(function (r) {
             save.disabled = false;
             if (!r || r.error) {
-              msg.style.color = '#B1006A';
+              msg.style.color = '#B0006A';
               msg.textContent = r && r.error === 'phone_required' ? 'Add a phone the carrier can call.' : r && r.error === 'bad_phone' ? 'Type a 10-digit phone number.' : r && r.error === 'bad_weight' ? 'Type the packed weight in pounds.' : r && r.error === 'bad_size' ? 'Type all three box sizes in inches.' : r && r.error === 'bad_fee' ? 'The packing fee should be a dollar amount.' : 'That did not save. Try again.';
               return;
             }
@@ -513,10 +696,10 @@ const LokaliProductsPage = (() => {
     wrap.style.cssText = 'margin-top:14px;white-space:normal;';
     wrap.setAttribute('data-lk-ai-skip', '');
     const lab = document.createElement('div');
-    lab.style.cssText = 'font-size:12px;line-height:1.45;font-weight:600;color:#4A4761;margin-bottom:6px;';
+    lab.style.cssText = 'font-size:12px;line-height:1.45;font-weight:600;color:#45415A;margin-bottom:6px;';
     lab.textContent = 'How your cover photo will appear on your card. Drag it to adjust';
     const frame = document.createElement('div');
-    frame.style.cssText = 'width:230px;max-width:100%;height:150px;border-radius:12px;overflow:hidden;border:1px solid #EEEDF6;background:#F7F6FC;box-shadow:0 2px 8px rgba(26,24,41,.08);';
+    frame.style.cssText = 'width:230px;max-width:100%;height:150px;border-radius:12px;overflow:hidden;border:1px solid #E7E1F3;background:#F7F6FC;box-shadow:0 2px 8px rgba(26,24,41,.08);';
     const im = document.createElement('img');
     im.id = 'lok-product-cover-preview';
     im.src = coverUrl; im.alt = 'Card crop preview';
@@ -617,7 +800,7 @@ const LokaliProductsPage = (() => {
     node.style.setProperty('font-size', '14px', 'important');
     node.style.setProperty('line-height', '1.45', 'important');
     node.style.setProperty('font-weight', '500', 'important');
-    node.style.setProperty('color', '#B1006A', 'important');
+    node.style.setProperty('color', '#B0006A', 'important');
     node.style.setProperty('letter-spacing', 'normal', 'important');
     node.style.setProperty('text-transform', 'none', 'important');
     node.style.marginLeft = '1.25rem';
@@ -636,9 +819,9 @@ const LokaliProductsPage = (() => {
     e.setAttribute('role', 'alert');
     e.style.padding = '10px 14px';
     e.style.borderRadius = '10px';
-    e.style.background = '#FDECEF';
+    e.style.background = '#FDE6F2';
     e.style.border = '1px solid #F5B8C4';
-    e.style.color = '#9F1239';
+    e.style.color = '#B0006A';
     e.style.fontWeight = '600';
     try { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { e.scrollIntoView(); }
   };
@@ -851,7 +1034,7 @@ const LokaliProductsPage = (() => {
         orderHint = document.createElement('div');
         orderHint.id = 'products-order-hint';
         orderHint.style.cssText =
-          'font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;line-height:1.45;color:#6B6580;' +
+          'font-family:"Plus Jakarta Sans",sans-serif;font-size:14px;line-height:1.45;color:#6E6A85;' +
           'margin:2px 0 10px;line-height:1.5;';
         orderHint.textContent =
           'New products start at the top. Drag a card to move it.';
@@ -943,7 +1126,7 @@ const LokaliProductsPage = (() => {
         starBtn.setAttribute('data-action', 'feature');
         const paint = (on) => {
           starBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="' +
-            (on ? '#6002EE' : 'none') + '" stroke="' + (on ? '#6002EE' : 'currentColor') +
+            (on ? '#45415A' : 'none') + '" stroke="' + (on ? '#45415A' : 'currentColor') +
             '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
             '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
           starBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -1023,6 +1206,7 @@ const LokaliProductsPage = (() => {
         ways: [product.shipping_offered ? 'Ships' : '', product.delivery_offered ? 'Delivery' : '', product.pickup_only ? 'Pickup' : '', product.buy_url ? 'Buy link' : ''],
         live: isProductActive(product), pick: product.is_featured_pick === true
       });
+      v6CardExtras(card); // v6 look: stock buttons under the text + phone "more" menu
       stack.appendChild(card);
     });
     if (window.LokaliListingUI) {
@@ -1091,8 +1275,8 @@ const LokaliProductsPage = (() => {
   const fixFormActionButtons = () => {
     [el.saveBtn(), el.cancelBtn(), el.deleteBtn()].forEach((b) => {
       if (!b) return;
-      b.style.setProperty('font-size', '12px', 'important');
-      b.querySelectorAll('div,span').forEach((t) => t.style.setProperty('font-size', '12px', 'important'));
+      b.style.setProperty('font-size', '16px', 'important'); // v6 look: 16px buttons (was 12px)
+      b.querySelectorAll('div,span').forEach((t) => t.style.setProperty('font-size', '16px', 'important'));
       const w = parseFloat(getComputedStyle(b).width);
       if (!w || w > 60) return;
       b.style.setProperty('width', 'auto', 'important');
@@ -1411,8 +1595,8 @@ const LokaliProductsPage = (() => {
     if (!inp) return;
     const v = inp.value.trim();
     const bad = v && !isValidVideoUrl(v);
-    inp.style.borderColor = bad ? '#E4739A' : '#E6E4F0';
-    if (hint) { hint.style.color = bad ? '#B1006A' : '#6E6A85'; hint.textContent = bad ? 'Enter a valid YouTube or Vimeo link (or leave blank).' : VIDEO_HINT; }
+    inp.style.borderColor = bad ? '#B0006A' : '#E7E1F3';
+    if (hint) { hint.style.color = bad ? '#B0006A' : '#6E6A85'; hint.textContent = bad ? 'Enter a valid YouTube or Vimeo link (or leave blank).' : VIDEO_HINT; }
   };
 
   const videoHost = () => {
@@ -1426,8 +1610,8 @@ const LokaliProductsPage = (() => {
     host.id = 'lok-product-video';
     host.style.cssText = 'margin-top:16px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;';
     host.innerHTML =
-      '<div style="font-size:13px;line-height:1.45;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#4A4761;margin-bottom:8px;">Showcase video <span style="font-weight:500;text-transform:none;color:#6E6A85;">· optional</span></div>' +
-      '<input id="lok-product-video-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube or Vimeo link" style="width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #E6E4F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1A1829;background:#fff;" />' +
+      '<div style="font-size:14px;line-height:1.45;font-weight:600;letter-spacing:.02em;color:#45415A;margin-bottom:8px;">Showcase video <span style="font-weight:500;text-transform:none;color:#6E6A85;">· optional</span></div>' +
+      '<input id="lok-product-video-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube or Vimeo link" style="width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #E7E1F3;border-radius:10px;font-size:14px;font-family:inherit;color:#45415A;background:#fff;" />' +
       '<div id="lok-product-video-hint" style="font-size:12px;color:#6E6A85;margin-top:6px;line-height:1.5;">' + VIDEO_HINT + '</div>';
     const parent = anchorEl.parentElement || document.body;
     if (anchorEl.nextSibling) parent.insertBefore(host, anchorEl.nextSibling);
@@ -1461,8 +1645,8 @@ const LokaliProductsPage = (() => {
     if (!inp) return;
     const v = inp.value.trim();
     const bad = v && !isValidBuyUrl(v);
-    inp.style.borderColor = bad ? '#E4739A' : '#E6E4F0';
-    if (hint) { hint.style.color = bad ? '#B1006A' : '#6E6A85'; hint.textContent = bad ? 'Enter a full https:// link with no spaces (or leave blank).' : BUY_HINT; }
+    inp.style.borderColor = bad ? '#B0006A' : '#E7E1F3';
+    if (hint) { hint.style.color = bad ? '#B0006A' : '#6E6A85'; hint.textContent = bad ? 'Enter a full https:// link with no spaces (or leave blank).' : BUY_HINT; }
     const fill = document.getElementById('lok-product-buy-fill');
     if (fill) fill.style.display = fillEligible(v) ? 'inline-flex' : 'none';   // #173c
   };
@@ -1477,10 +1661,10 @@ const LokaliProductsPage = (() => {
     host.id = 'lok-product-buy';
     host.style.cssText = 'margin-top:16px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;';
     host.innerHTML =
-      '<div style="font-size:13px;line-height:1.45;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#4A4761;margin-bottom:8px;">Buy link <span style="font-weight:500;text-transform:none;color:#6E6A85;">· optional</span></div>' +
+      '<div style="font-size:14px;line-height:1.45;font-weight:600;letter-spacing:.02em;color:#45415A;margin-bottom:8px;">Buy link <span style="font-weight:500;text-transform:none;color:#6E6A85;">· optional</span></div>' +
       '<div style="display:flex;gap:8px;align-items:stretch;">' +
-        '<input id="lok-product-buy-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="' + BUY_MAXLEN + '" placeholder="https://www.etsy.com/listing/..." style="flex:1 1 auto;min-width:0;box-sizing:border-box;padding:11px 13px;border:1px solid #E6E4F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1A1829;background:#fff;" />' +
-        '<button type="button" id="lok-product-buy-fill" style="display:none;flex:0 0 auto;padding:0 14px;border:1px solid #D9CFFB;border-radius:10px;background:#fff;color:#6002EE;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;">Fill from link</button>' +
+        '<input id="lok-product-buy-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="' + BUY_MAXLEN + '" placeholder="https://www.etsy.com/listing/..." style="flex:1 1 auto;min-width:0;box-sizing:border-box;padding:11px 13px;border:1px solid #E7E1F3;border-radius:10px;font-size:14px;font-family:inherit;color:#45415A;background:#fff;" />' +
+        '<button type="button" id="lok-product-buy-fill" style="display:none;flex:0 0 auto;padding:0 16px;min-height:48px;border:1px solid #45415A;background:#fff;color:#45415A;border-radius:12px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;">Fill from link</button>' +
       '</div>' +
       '<div id="lok-product-buy-hint" style="font-size:12px;color:#6E6A85;margin-top:6px;line-height:1.5;">' + BUY_HINT + '</div>';
     anchorEl.insertAdjacentElement('afterend', host);
@@ -1525,20 +1709,20 @@ const LokaliProductsPage = (() => {
     if (!window.LokaliSupabaseAPI?.capabilities?.productTaxKind || !beforeEl) return;
     const host = document.createElement('div');
     host.id = 'lok-product-taxkind';
-    host.style.cssText = 'margin-top:14px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;color:#1A1829;';
+    host.style.cssText = 'margin-top:14px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;color:#45415A;';
     beforeEl.insertAdjacentElement('beforebegin', host);
     paintTaxKind();
   };
   const paintTaxKind = () => {
     const host = document.getElementById('lok-product-taxkind');
     if (!host) return;
-    let h = '<div style="font-size:13px;line-height:1.45;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#4A4761;margin-bottom:4px;">Is this food or drink?</div>' +
+    let h = '<div style="font-size:14px;line-height:1.45;font-weight:600;letter-spacing:.02em;color:#45415A;margin-bottom:4px;">Is this food or drink?</div>' +
       '<div style="font-size:12px;color:#6E6A85;line-height:1.5;margin-bottom:8px;">Lokali adds Texas sales tax when a shopper pays by card. Food to take home has none, so tell us which this is.</div>' +
       '<div role="radiogroup" aria-label="Is this food or drink?" style="display:flex;flex-direction:column;gap:6px;">';
     TK_OPTS.forEach(([v, label, hint]) => {
       const on = _taxKind === v;
-      h += '<label style="display:flex;gap:10px;align-items:flex-start;min-height:44px;box-sizing:border-box;padding:10px 12px;border-radius:12px;cursor:pointer;border:1px solid ' + (on ? '#6002EE' : '#E6E4F0') + ';background:' + (on ? '#F7F3FF' : '#fff') + ';">' +
-        '<input type="radio" name="lok-taxkind" value="' + v + '"' + (on ? ' checked' : '') + ' style="margin:3px 0 0;accent-color:#6002EE;flex:none;">' +
+      h += '<label style="display:flex;gap:10px;align-items:flex-start;min-height:44px;box-sizing:border-box;padding:10px 12px;border-radius:12px;cursor:pointer;border:1px solid ' + (on ? '#45415A' : '#E7E1F3') + ';background:' + (on ? '#F6F4FA' : '#fff') + ';">' +
+        '<input type="radio" name="lok-taxkind" value="' + v + '"' + (on ? ' checked' : '') + ' style="margin:3px 0 0;accent-color:#45415A;flex:none;">' +
         '<span style="font-size:14px;line-height:1.45;">' + chEsc(label) + (hint ? '<span style="display:block;font-size:12px;color:#6E6A85;">' + chEsc(hint) + '</span>' : '') + '</span></label>';
     });
     h += '</div>';
@@ -1559,7 +1743,7 @@ const LokaliProductsPage = (() => {
     if (!anchorEl) return null;
     host = document.createElement('div');
     host.id = 'lok-product-choices';
-    host.style.cssText = 'margin-top:14px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;color:#1A1829;';
+    host.style.cssText = 'margin-top:14px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;color:#45415A;';
     anchorEl.insertAdjacentElement('afterend', host);
     _choicesUiMounted = true;
     if (_cardsOk) mountTaxKind(host); // FOOD TAX: the question sits just above Choices (card storefronts only)
@@ -1589,29 +1773,29 @@ const LokaliProductsPage = (() => {
     chNormalize();
     if (_cardsOk && !document.getElementById('lok-product-taxkind')) mountTaxKind(host);
     const g = (_choices && _choices.groups) || [];
-    const inp = 'box-sizing:border-box;padding:10px 12px;border:1px solid #E6E4F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1A1829;background:#fff;min-height:44px;';
-    const pill = 'min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #D9CFFB;background:#fff;color:#6002EE;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;';
-    let h = '<div style="font-size:13px;line-height:1.45;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#4A4761;margin-bottom:4px;">Choices <span style="font-weight:500;text-transform:none;color:#6E6A85;">· optional</span></div>' +
+    const inp = 'box-sizing:border-box;padding:10px 12px;border:1px solid #E7E1F3;border-radius:10px;font-size:14px;font-family:inherit;color:#45415A;background:#fff;min-height:44px;';
+    const pill = 'min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #45415A;background:#fff;color:#45415A;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;';
+    let h = '<div style="font-size:14px;line-height:1.45;font-weight:600;letter-spacing:.02em;color:#45415A;margin-bottom:4px;">Choices <span style="font-weight:500;text-transform:none;color:#6E6A85;">· optional</span></div>' +
       '<div style="font-size:12px;color:#6E6A85;line-height:1.5;margin-bottom:8px;">Does a shopper pick something before paying, like a color or a pendant style? Add it here. Put how many you have next to each color and Lokali counts them down as they sell.</div>' +
-      (_cardsOk ? '' : '<div style="font-size:12px;color:#4A4761;background:#F7F3FF;border-radius:10px;padding:8px 10px;line-height:1.5;margin-bottom:8px;">Shoppers see these choices on your product page once you take card payments on Lokali. Until then they keep your count.</div>');
+      (_cardsOk ? '' : '<div style="font-size:12px;color:#45415A;background:#F6F4FA;border-radius:10px;padding:8px 10px;line-height:1.5;margin-bottom:8px;">Shoppers see these choices on your product page once you take card payments on Lokali. Until then they keep your count.</div>');
     if (!g.length) {
       h += '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + CH_PRESETS.slice(0, 3).map((n) => '<button type="button" data-ch-start="' + chEsc(n) + '" style="' + pill + '">+ ' + chEsc(n) + '</button>').join('') +
         '<button type="button" data-ch-start="" style="' + pill + '">+ Something else</button></div>';
       host.innerHTML = h; wireChoices(); return;
     }
     g.forEach((grp, gi) => {
-      h += '<div style="background:#F7F5FA;border-radius:14px;padding:12px;margin:8px 0;">' +
+      h += '<div style="background:#F6F4FA;border-radius:14px;padding:12px;margin:8px 0;">' +
         '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;"><input data-ch-gname="' + gi + '" maxlength="30" value="' + chEsc(grp.name) + '" placeholder="' + (gi ? 'Clasp' : 'Color') + '" aria-label="What the shopper picks" style="' + inp + 'flex:1;font-weight:600;">' +
-        '<button type="button" data-ch-delg="' + gi + '" style="background:none;border:0;color:#6E6A85;font-family:inherit;font-size:13px;text-decoration:underline;cursor:pointer;">Remove</button></div>';
+        '<button type="button" data-ch-delg="' + gi + '" style="background:none;border:0;color:#6E6A85;font-family:inherit;font-size:14px;text-decoration:underline;cursor:pointer;">Remove</button></div>';
       grp.options.forEach((o, oi) => {
         h += '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;">' +
           '<input data-ch-lab="' + gi + '.' + oi + '" maxlength="40" value="' + chEsc(o.label) + '" placeholder="' + (gi ? 'Gold' : 'Pink') + '" aria-label="Option name" style="' + inp + 'flex:1 1 120px;min-width:0;">' +
           '<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#6E6A85;">+$<input data-ch-add="' + gi + '.' + oi + '" inputmode="decimal" value="' + (o.add_cents ? (o.add_cents / 100).toFixed(2).replace(/\.00$/, '') : '') + '" placeholder="0" aria-label="Extra price" style="' + inp + 'width:64px;"></label>' +
           (gi === 0 && g.length < 2 ? '<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#6E6A85;">How many<input data-ch-stock="' + oi + '" inputmode="numeric" value="' + (o.stock != null ? o.stock : '') + '" placeholder="-" aria-label="How many you have" style="' + inp + 'width:60px;"></label>' : '') +
-          '<button type="button" data-ch-delo="' + gi + '.' + oi + '" aria-label="Remove this option" style="background:#fff;border:1px solid #E6E4F0;border-radius:999px;width:36px;height:36px;color:#6E6A85;cursor:pointer;">&times;</button></div>';
+          '<button type="button" data-ch-delo="' + gi + '.' + oi + '" aria-label="Remove this option" style="background:#fff;border:1px solid #E7E1F3;border-radius:999px;width:36px;height:36px;color:#6E6A85;cursor:pointer;">&times;</button></div>';
         if (gi === 0 && _choicePhotos.length) {
           h += '<div style="display:flex;gap:6px;align-items:center;margin:0 0 6px;flex-wrap:wrap;"><span style="font-size:12px;color:#6E6A85;">Its photo:</span>' +
-            _choicePhotos.map((u) => '<button type="button" data-ch-img="' + oi + '" data-url="' + chEsc(u) + '" aria-label="Use this photo" style="padding:0;border:2px solid ' + (o.image === u ? '#6002EE' : 'transparent') + ';border-radius:10px;background:none;cursor:pointer;"><img src="' + chEsc(u) + '" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:8px;display:block;"></button>').join('') + '</div>';
+            _choicePhotos.map((u) => '<button type="button" data-ch-img="' + oi + '" data-url="' + chEsc(u) + '" aria-label="Use this photo" style="padding:0;border:2px solid ' + (o.image === u ? '#45415A' : 'transparent') + ';border-radius:10px;background:none;cursor:pointer;"><img src="' + chEsc(u) + '" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:8px;display:block;"></button>').join('') + '</div>';
         }
       });
       if (grp.options.length < 12) h += '<button type="button" data-ch-addo="' + gi + '" style="' + pill + 'margin-top:4px;">+ Add ' + (gi ? 'an option' : 'a ' + chEsc((grp.name || 'color').toLowerCase())) + '</button>';
@@ -1619,12 +1803,12 @@ const LokaliProductsPage = (() => {
     });
     if (g.length < 2) h += '<button type="button" data-ch-start="" data-ch-second="1" style="' + pill + '">+ A second choice (like color or clasp)</button>';
     if (g.length === 2) h += '<div id="lok-ch-grid"></div>';
-    if (chStockTracked()) h += '<div style="font-size:12px;color:#4A4761;margin-top:8px;">Your stock is the colors added up. It goes down by itself when someone buys, and you can tap Sold 1 on the list when you sell in person.</div>';
+    if (chStockTracked()) h += '<div style="font-size:12px;color:#45415A;margin-top:8px;">Your stock is the colors added up. It goes down by itself when someone buys, and you can tap Sold 1 on the list when you sell in person.</div>';
     host.innerHTML = h;
     paintGrid();
     wireChoices();
     const st = el.fieldStock();
-    if (st) { st.readOnly = chStockTracked(); st.style.background = chStockTracked() ? '#F7F5FA' : ''; if (chStockTracked()) st.value = String(chStockSum()); }
+    if (st) { st.readOnly = chStockTracked(); st.style.background = chStockTracked() ? '#F6F4FA' : ''; if (chStockTracked()) st.value = String(chStockSum()); }
   };
 
   const paintGrid = () => {
@@ -1634,9 +1818,9 @@ const LokaliProductsPage = (() => {
     const rows = g0.options.map((o, oi) => ({ o, oi })).filter((r) => String(r.o.label || '').trim());
     const cols = g1.options.map((o, ci) => ({ o, ci })).filter((c) => String(c.o.label || '').trim());
     const head = 'font-size:12px;font-weight:700;color:#6E6A85;padding:2px 4px;';
-    const cell = 'box-sizing:border-box;width:100%;min-width:48px;min-height:44px;padding:8px 4px;text-align:center;border:1px solid #E6E4F0;border-radius:10px;font-size:16px;font-weight:700;font-family:inherit;color:#1A1829;background:#fff;font-variant-numeric:tabular-nums;';
-    let h = '<div style="background:#F7F5FA;border-radius:14px;padding:12px;margin:8px 0;">' +
-      '<div style="font-size:13px;font-weight:700;color:#1A1829;margin-bottom:2px;">How many of each? <span style="font-weight:500;color:#6E6A85;">· optional</span></div>' +
+    const cell = 'box-sizing:border-box;width:100%;min-width:48px;min-height:44px;padding:8px 4px;text-align:center;border:1px solid #E7E1F3;border-radius:10px;font-size:16px;font-weight:700;font-family:inherit;color:#45415A;background:#fff;font-variant-numeric:tabular-nums;';
+    let h = '<div style="background:#F6F4FA;border-radius:14px;padding:12px;margin:8px 0;">' +
+      '<div style="font-size:14px;font-weight:700;color:#45415A;margin-bottom:2px;">How many of each? <span style="font-weight:500;color:#6E6A85;">· optional</span></div>' +
       '<div style="font-size:12px;color:#6E6A85;line-height:1.5;margin-bottom:8px;">Type how many you have of every ' + chEsc((g0.name || 'size').toLowerCase()) + ' and ' + chEsc((g1.name || 'color').toLowerCase()) + '. Leave all of it empty if you don\'t keep count. Once you fill in one square, empty squares count as none left.</div>';
     if (!rows.length || !cols.length) {
       h += '<div style="font-size:12px;color:#6E6A85;">Name the options above first.</div></div>';
@@ -1649,16 +1833,16 @@ const LokaliProductsPage = (() => {
           const k = Object.keys(r.o.by || {}).find((x) => chSame(x, c.o.label));
           const v = k !== undefined ? r.o.by[k] : '';
           const zero = chGridOn() && (v === '' || Number(v) === 0);
-          return '<td><input data-ch-cell="' + r.oi + '.' + c.ci + '" inputmode="numeric" value="' + (v === '' ? '' : chEsc(v)) + '" placeholder="' + (chGridOn() ? '0' : '-') + '" aria-label="How many ' + chEsc(r.o.label) + ', ' + chEsc(c.o.label) + '" style="' + cell + (zero ? 'background:#F7F3FF;color:#6E6A85;' : '') + '"></td>';
+          return '<td><input data-ch-cell="' + r.oi + '.' + c.ci + '" inputmode="numeric" value="' + (v === '' ? '' : chEsc(v)) + '" placeholder="' + (chGridOn() ? '0' : '-') + '" aria-label="How many ' + chEsc(r.o.label) + ', ' + chEsc(c.o.label) + '" style="' + cell + (zero ? 'background:#F6F4FA;color:#6E6A85;' : '') + '"></td>';
         }).join('') + '</tr>').join('') +
       '</tbody></table></div>';
-    h += '<div id="lok-ch-grid-total" style="font-size:12px;color:#4A4761;margin-top:6px;"></div>';
+    h += '<div id="lok-ch-grid-total" style="font-size:12px;color:#45415A;margin-top:6px;"></div>';
     h += '</div>';
     box.innerHTML = h;
     const total = () => {
       const t = document.getElementById('lok-ch-grid-total');
       if (t) t.innerHTML = chGridOn() ? 'Total: <b>' + chStockSum() + '</b>. Each square goes down by itself when someone buys that one.' : '';
-      box.querySelectorAll('[data-ch-cell]').forEach((x) => { const z = chGridOn() && (x.value === '' || Number(x.value) === 0); x.style.background = z ? '#F7F3FF' : '#fff'; x.style.color = z ? '#6E6A85' : '#1A1829'; x.placeholder = chGridOn() ? '0' : '-'; });
+      box.querySelectorAll('[data-ch-cell]').forEach((x) => { const z = chGridOn() && (x.value === '' || Number(x.value) === 0); x.style.background = z ? '#F6F4FA' : '#fff'; x.style.color = z ? '#6E6A85' : '#45415A'; x.placeholder = chGridOn() ? '0' : '-'; });
     };
     total();
     box.querySelectorAll('[data-ch-cell]').forEach((i) => i.addEventListener('input', () => {
@@ -1671,7 +1855,7 @@ const LokaliProductsPage = (() => {
       if (v !== '') o.by[String(col.label).trim()] = Math.min(9999, parseInt(v, 10));
       if (!Object.keys(o.by).length) delete o.by;
       const st = el.fieldStock();
-      if (st) { st.readOnly = chStockTracked(); st.style.background = chStockTracked() ? '#F7F5FA' : ''; if (chStockTracked()) st.value = String(chStockSum()); }
+      if (st) { st.readOnly = chStockTracked(); st.style.background = chStockTracked() ? '#F6F4FA' : ''; if (chStockTracked()) st.value = String(chStockSum()); }
       total();
     }));
     // the total updates in place (no repaint, so typing and Tab keep their place)
@@ -1716,7 +1900,7 @@ const LokaliProductsPage = (() => {
       const v = String(i.value).replace(/\D/g, '');
       o.stock = v === '' ? null : Math.min(99999, parseInt(v, 10));
       const st = el.fieldStock();
-      if (st) { st.readOnly = chStockTracked(); st.style.background = chStockTracked() ? '#F7F5FA' : ''; if (chStockTracked()) st.value = String(chStockSum()); }
+      if (st) { st.readOnly = chStockTracked(); st.style.background = chStockTracked() ? '#F6F4FA' : ''; if (chStockTracked()) st.value = String(chStockSum()); }
     }));
     q('[data-ch-img]').forEach((b) => b.addEventListener('click', () => {
       const o = _choices.groups[0].options[Number(b.getAttribute('data-ch-img'))];
@@ -1873,6 +2057,79 @@ const LokaliProductsPage = (() => {
     return [{ label: null, n: Math.max(0, p.stock_quantity + pendingFor(p.id, null)) }];
   };
 
+  // v6 look (2026-12-07). Layout only: (1) the Sold 1 / Made 1 more box moves
+  // inside the card text, just above the action row; (2) phones get a "More"
+  // button that opens a bottom sheet. Every sheet item just clicks the card's
+  // existing button, so no new behaviour is added. Sold 1 stays one tap.
+  const v6CardExtras = (card) => {
+    const body = card.querySelector('.lok-gc-body');
+    if (!body) return;
+    const box = card.querySelector('[data-field="lok-stock-tap"]');
+    const actions = body.querySelector('.card-actions');
+    if (box && box.parentNode !== body) {
+      if (actions) body.insertBefore(box, actions); else body.appendChild(box);
+    }
+    if (body.querySelector('.lok-pm-btn')) return;
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'lok-pm-btn';
+    more.setAttribute('aria-label', 'More for this product');
+    more.setAttribute('aria-haspopup', 'dialog');
+    more.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+    ['mousedown', 'pointerdown', 'dragstart'].forEach((ev) => more.addEventListener(ev, (e) => e.stopPropagation()));
+    more.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); v6OpenCardMenu(card, more); });
+    body.appendChild(more);
+  };
+
+  const v6OpenCardMenu = (card, opener) => {
+    document.getElementById('lok-pm-sheet')?.remove();
+    const name = (card.querySelector('.product-name')?.textContent || 'This product').trim();
+    const pick = (sel) => card.querySelector(sel);
+    const items = [];
+    const edit = pick('.card-actions [data-action="edit"]');
+    if (edit) items.push(['Edit', edit]);
+    const made = card.querySelectorAll('.lok-st-row').length === 1 ? pick('[data-field="lok-stock-tap"] .lok-st-made') : null;
+    if (made) items.push(['Made 1 more', made]);
+    const dup = pick('.card-actions [data-action="duplicate"]');
+    if (dup) items.push(['Copy into a new product', dup]);
+    const star = pick('.card-actions [data-action="feature"]');
+    if (star) items.push([star.getAttribute('aria-pressed') === 'true' ? 'Stop leading my storefront' : 'Lead my storefront (star)', star]);
+    const del = pick('.card-actions [data-action="delete"]');
+    if (del) items.push(['Hide or delete', del]);
+    const F = '"Plus Jakarta Sans",system-ui,sans-serif';
+    const wrap = document.createElement('div');
+    wrap.id = 'lok-pm-sheet';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(69,65,90,.35);display:flex;align-items:flex-end;justify-content:center;font-family:' + F + ';';
+    const sheet = document.createElement('div');
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', name);
+    sheet.style.cssText = 'background:#fff;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:10px 20px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;';
+    sheet.innerHTML = '<div style="width:40px;height:4px;border-radius:4px;background:#E7E1F3;margin:0 auto 12px;"></div>' +
+      '<div style="font-size:19px;font-weight:800;color:#45415A;margin:0 0 6px;line-height:1.3;">' + chEsc(name) + '</div>';
+    const close = () => { wrap.remove(); try { opener.focus(); } catch (_) {} };
+    items.forEach(([label, target]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.style.cssText = 'display:block;width:100%;min-height:52px;text-align:left;background:none;border:0;border-top:1px solid #E7E1F3;font:600 16px/1.3 ' + F + ';color:' + (target === del ? '#B0006A' : '#45415A') + ';cursor:pointer;padding:0 4px;';
+      if (target.disabled) { b.disabled = true; b.style.opacity = '.45'; }
+      b.addEventListener('click', () => { close(); target.click(); });
+      sheet.appendChild(b);
+    });
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'Close';
+    cancel.style.cssText = 'display:block;width:100%;min-height:48px;margin-top:8px;border:1px solid #45415A;border-radius:12px;background:#fff;font:600 16px/1 ' + F + ';color:#45415A;cursor:pointer;';
+    cancel.addEventListener('click', close);
+    sheet.appendChild(cancel);
+    wrap.appendChild(sheet);
+    wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+    wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    document.body.appendChild(wrap);
+    sheet.querySelector('button')?.focus();
+  };
+
   const mountStockTap = (card, product) => {
     let box = card.querySelector('[data-field="lok-stock-tap"]');
     if (!box) {
@@ -1892,20 +2149,21 @@ const LokaliProductsPage = (() => {
     const rows = stockLine(p); // every storefront (Choice grid 2026-12; was card-payment storefronts only)
     if (!rows) { box.innerHTML = ''; box.style.display = 'none'; return; }
     box.style.display = 'flex';
-    const btn = 'min-height:40px;padding:0 12px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;';
+    // v6 look (2026-12-07): quiet 44px buttons with an ink edge; violet is kept for the page's one main button.
+    const btn = 'min-height:44px;padding:0 14px;border-radius:12px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;';
     const waiting = stockQueue().some((t) => t.products_id === p.id);
     box.innerHTML = rows.map((r, i) =>
-      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-        '<span style="font-size:14px;color:#1A1829;min-width:84px;"><b>' + r.n + '</b> ' + (r.label ? chEsc(r.label) : 'in stock') + '</span>' +
-        '<button type="button" data-st="-1" data-i="' + i + '"' + (r.n < 1 ? ' disabled' : '') + ' style="' + btn + 'border:0;background:#6002EE;color:#fff;' + (r.n < 1 ? 'opacity:.45;cursor:default;' : '') + '">Sold 1</button>' +
-        '<button type="button" data-st="1" data-i="' + i + '" style="' + btn + 'border:1px solid #D9CFFB;background:#fff;color:#6002EE;">Made 1 more</button>' +
+      '<div class="lok-st-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<span class="lok-st-n" style="font-size:12px;color:' + (r.n < 1 ? '#B0006A;font-weight:700' : '#6E6A85') + ';width:100%;">' + (r.n < 1 && !r.label ? 'Sold out' : '<b style="font-weight:600;">' + r.n + '</b> ' + (r.label ? chEsc(r.label) : 'in stock')) + '</span>' +
+        '<button type="button" class="lok-st-sold" data-st="-1" data-i="' + i + '"' + (r.n < 1 ? ' disabled' : '') + ' style="' + btn + 'flex:1 1 0;border:1px solid #45415A;background:#fff;color:#45415A;' + (r.n < 1 ? 'opacity:.45;cursor:default;' : '') + '">Sold 1</button>' +
+        '<button type="button" class="lok-st-made" data-st="1" data-i="' + i + '" style="' + btn + 'flex:1 1 0;border:1px solid #45415A;background:#fff;color:#45415A;">Made 1 more</button>' +
       '</div>' +
       (r.sub && box._open && box._open.i === i
         ? '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0 4px;">' +
-            '<span style="font-size:12px;color:#6E6A85;width:100%;">' + (box._open.d < 0 ? 'Sold which ' : 'Made which ') + chEsc(String(r.subName || 'one').toLowerCase()) + '?</span>' +
+            '<span style="font-size:14px;color:#6E6A85;width:100%;">' + (box._open.d < 0 ? 'Sold which ' : 'Made which ') + chEsc(String(r.subName || 'one').toLowerCase()) + '?</span>' +
             r.sub.map((c, ci) => {
               const off = box._open.d < 0 && c.n < 1;
-              return '<button type="button" data-sq="' + ci + '"' + (off ? ' disabled' : '') + ' style="' + btn + 'border:1px solid #D9CFFB;background:#F7F3FF;color:#1A1829;' + (off ? 'opacity:.45;cursor:default;' : '') + '">' + chEsc(c.label) + ' · ' + c.n + '</button>';
+              return '<button type="button" data-sq="' + ci + '"' + (off ? ' disabled' : '') + ' style="' + btn + 'border:1px solid #E7E1F3;background:#fff;color:#45415A;' + (off ? 'opacity:.45;cursor:default;' : '') + '">' + chEsc(c.label) + ' · ' + c.n + '</button>';
             }).join('') +
             '<button type="button" data-sq-x="1" style="' + btn + 'border:0;background:none;color:#6E6A85;text-decoration:underline;">Cancel</button>' +
           '</div>'
@@ -1949,7 +2207,7 @@ const LokaliProductsPage = (() => {
     if (!fillEligible(url) || !btn) return;
     const SAPI = window.LokaliSupabaseAPI;
     btn.disabled = true; btn.textContent = 'Reading the page…';
-    const say = (t, bad) => { if (hint) { hint.textContent = t; hint.style.color = bad ? '#B1006A' : '#1D6A45'; } };
+    const say = (t, bad) => { if (hint) { hint.textContent = t; hint.style.color = bad ? '#B0006A' : '#17634A'; } };
     try {
       const res = await SAPI.media.preview(url);
       const d = res && res.data;
@@ -2075,16 +2333,16 @@ const LokaliProductsPage = (() => {
     if (!body) return;
 
     // the organised form already titles this section; the inline heading is for the un-organised layout
-    const title = (window.LokaliListingUI && window.LokaliListingUI.organize ? '' : '<div style="font-size:13px;line-height:1.45;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#4A4761;margin-bottom:8px;">Photos</div>') +
+    const title = (window.LokaliListingUI && window.LokaliListingUI.organize ? '' : '<div style="font-size:14px;line-height:1.45;font-weight:600;letter-spacing:.02em;color:#45415A;margin-bottom:8px;">Photos</div>') +
       '<a href="/vendor-resources/product-photo-guide" target="_blank" rel="noopener" ' +
-      'style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#6002EE;text-decoration:none;margin:-2px 0 12px;">' +
-      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><circle cx="12" cy="12" r="9" stroke="#6002EE" stroke-width="2"/><path d="M12 11v5M12 8h.01" stroke="#6002EE" stroke-width="2" stroke-linecap="round"/></svg>' +
+      'style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#45415A;text-decoration:none;margin:-2px 0 12px;">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><circle cx="12" cy="12" r="9" stroke="#45415A" stroke-width="2"/><path d="M12 11v5M12 8h.01" stroke="#45415A" stroke-width="2" stroke-linecap="round"/></svg>' +
       'Photo size &amp; tips guide</a>';
 
     // Locked: plan allows a single photo per listing (no plan does since 2026-09-20)
     if (!_hasGallery) {
       body.innerHTML = title +
-        '<div style="color:#4A4761;font-size:14px;line-height:1.5;">' +
+        '<div style="color:#45415A;font-size:14px;line-height:1.5;">' +
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true" focusable="false" style="width:1em;height:1em;vertical-align:-.125em;flex-shrink:0;"><path d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"/></svg> Add <strong>more photos</strong> with Pro &amp; Featured: 5 photos per' +
         ' listing on Pro, 10 on Featured, so customers see more before they buy.</div>';
       // #149: Free vendors still have a card crop to control (their standalone
@@ -2100,10 +2358,10 @@ const LokaliProductsPage = (() => {
       return;
     }
 
-    body.innerHTML = title + '<div style="font-size:13px;line-height:1.45;color:#6E6A85;">Loading photos…</div>';
+    body.innerHTML = title + '<div style="font-size:14px;line-height:1.45;color:#6E6A85;">Loading photos…</div>';
     const res = await window.LokaliAPI.products.listPhotos(productId);
     if (res.error) {
-      body.innerHTML = title + '<div style="font-size:13px;line-height:1.45;color:#B1006A;">Couldn’t load your photos. Refresh to try again.</div>';
+      body.innerHTML = title + '<div style="font-size:14px;line-height:1.45;color:#B0006A;">Couldn’t load your photos. Refresh to try again.</div>';
       return;
     }
     const raw = res.data;
@@ -2205,32 +2463,32 @@ const LokaliProductsPage = (() => {
   // "Made with AI" tick box. "N of M photos" stays in the first line: the form
   // header's counter reads it (lcPhotoCap).
   const PR_CSS =
-    '.lok-pr-head{font-size:12.5px;line-height:1.45;color:#6E6A85;margin:0 0 10px;white-space:normal}' +
-    '.lok-pr-list{display:flex;flex-direction:column;gap:10px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal}' +
-    '.lok-pr{border:1px solid #E7E1F3;border-radius:14px;padding:10px;display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;background:#fff;max-width:560px}' +
+    '.lok-pr-head{font-size:14px;line-height:1.45;color:#6E6A85;margin:0 0 10px;white-space:normal}' +
+    '.lok-pr-list{display:flex;flex-direction:column;gap:0;border-top:1px solid #E7E1F3;max-width:560px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal}' +
+    '.lok-pr{border:0;border-bottom:1px solid #E7E1F3;border-radius:0;padding:12px 0;display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;background:#fff;max-width:560px}' +
     '.lok-pr.lok-pr-mvon{grid-template-columns:84px minmax(0,1fr) 44px}' +
     '.lok-pr-th{width:84px;height:84px;border-radius:10px;overflow:hidden;background:#F7F6FC}' +
     '.lok-pr-th img{width:100%;height:100%;object-fit:cover;display:block}' +
     '.lok-pr-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-height:24px}' +
-    '.lok-pr-nm{font-size:13.5px;font-weight:700;color:#45415A}' +
-    '.lok-pr-pill{font-size:11px;font-weight:700;color:#6002EE;background:#F3EBFF;border-radius:999px;padding:3px 8px;white-space:nowrap}' +
+    '.lok-pr-nm{font-size:16px;font-weight:700;color:#45415A}' +
+    '.lok-pr-pill{font-size:12px;font-weight:700;color:#6E6A85;background:#fff;border:1px solid #E7E1F3;border-radius:999px;padding:2px 8px;white-space:nowrap}' +
     '.lok-pr-hint{font-size:12px;line-height:1.4;color:#6E6A85;margin-top:4px}' +
-    '.lok-pr-link{border:0;background:none;color:#6002EE;font:700 13px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;padding:12px 6px;margin:-12px -6px;cursor:pointer;min-height:44px}' +
-    '.lok-pr-link:focus-visible,.lok-pr button:focus-visible{outline:3px solid #E5D4FD;outline-offset:2px}' +
+    '.lok-pr-link{border:0;background:none;color:#45415A;text-decoration:underline;text-decoration-color:#C9C2DA;text-underline-offset:3px;font:600 14px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;padding:12px 6px;margin:-12px -6px;cursor:pointer;min-height:44px}' +
+    '.lok-pr-link:focus-visible,.lok-pr button:focus-visible{outline:2px solid #9478DC;outline-offset:2px}' +
     '.lok-pr-mv{display:flex;flex-direction:column;gap:6px}' +
-    '.lok-pr-mv button{width:44px;height:40px;border-radius:10px;border:1px solid #E7E1F3;background:#fff;color:#45415A;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}' +
+    '.lok-pr-mv button{width:44px;height:44px;border-radius:10px;border:1px solid #E7E1F3;background:#fff;color:#45415A;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}' +
     '.lok-pr-mv button:disabled{color:#CFC9DC;cursor:default}' +
     '.lok-pr-bt{grid-column:1/-1;display:flex;gap:8px}' +
-    '.lok-pr-bt button{flex:1;height:44px;border-radius:10px;border:1px solid #E5D4FD;background:#F3EBFF;color:#6002EE;font:700 13px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 8px}' +
-    '.lok-pr-bt button.lok-pr-rm{background:#fff;border-color:#E7E1F3;color:#45415A}' +
+    '.lok-pr-bt button{flex:1;height:44px;border-radius:12px;border:1px solid #45415A;background:#fff;color:#45415A;font:600 14px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 8px}' +
+    '.lok-pr-bt button.lok-pr-rm{background:#fff;border-color:#E7E1F3;color:#B0006A}' +
     '.lok-pr-bt button:disabled{opacity:.6;cursor:progress}' +
     '.lok-pr-bt svg{width:15px;height:15px;flex:none}' +
     '.lok-pr-ai{grid-column:1/-1;border-top:1px solid #E7E1F3}' +
     '.lok-pr-ai:empty{display:none}' +
-    '.lok-pr-add{width:100%;max-width:560px;height:56px;border-radius:14px;border:1px solid #E5D4FD;background:#F3EBFF;color:#6002EE;font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}' +
+    '.lok-pr-add{width:100%;max-width:560px;height:56px;margin-top:12px;border-radius:14px;border:1.5px dashed #CFC4E6;background:#fff;color:#45415A;font:700 16px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}' +
     '.lok-pr-add b{font-size:22px;font-weight:500;line-height:1}' +
-    '.lok-pr-more{font-size:12.5px;color:#6E6A85;text-align:center;max-width:560px}' +
-    '.lok-pr-note{margin-top:10px;max-width:560px;background:#E6EFFB;color:#1D4E9E;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45;white-space:normal}';
+    '.lok-pr-more{font-size:12px;color:#6E6A85;text-align:center;max-width:560px}' +
+    '.lok-pr-note{margin-top:10px;max-width:560px;background:#E6EFFB;color:#1D4E9E;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.45;white-space:normal}';
   const PR_ICON = {
     rep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M20 10A8 8 0 0 0 6 6L4 10"/><path d="M4 14a8 8 0 0 0 14 4l2-4"/></svg>',
     rm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>',
@@ -2642,7 +2900,7 @@ const LokaliProductsPage = (() => {
     '<path d="M64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V173.3c0-17-6.7-33.3-18.7-45.3L352 50.7C340 38.7 323.7 32 306.7 32H64zm0 96c0-17.7 14.3-32 32-32H288c17.7 0 32 14.3 32 32v64c0 17.7-14.3 32-32 32H96c-17.7 0-32-14.3-32-32V128zM224 288a64 64 0 1 1 0 128 64 64 0 1 1 0-128z"/></svg>';
   const paintSaveBtn = (btn) => {
     if (!btn) return;
-    btn.innerHTML = SAVE_ICON_SVG + '<span style="text-transform:uppercase;letter-spacing:.05em;">Save listing</span>'; // save-and-undo step 4: one clear 'Save listing'
+    btn.innerHTML = SAVE_ICON_SVG + '<span>Save listing</span>'; // save-and-undo step 4: one clear 'Save listing'
     btn.style.fontFamily = "'Plus Jakarta Sans',system-ui,sans-serif";
     btn.style.display = 'flex';
     btn.style.alignItems = 'center';
@@ -2826,19 +3084,19 @@ const LokaliProductsPage = (() => {
     return new Promise(function (resolve) {
       var prev = document.activeElement;
       var overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:9990;background:rgba(51,37,78,.5);display:flex;align-items:center;justify-content:center;padding:20px;';
+      overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:9990;background:rgba(69,65,90,.35);display:flex;align-items:center;justify-content:center;padding:20px;'; overlay.classList.add('lok-dlg-ov');
       var card = document.createElement('div');
       card.setAttribute('role', 'dialog');
       card.setAttribute('aria-modal', 'true');
       card.setAttribute('aria-labelledby', 'lok-trash-title');
-      card.style.cssText = 'background:#fff;border-radius:14px;max-width:420px;width:100%;padding:22px 20px;box-sizing:border-box;font-family:"Plus Jakarta Sans",system-ui,sans-serif;box-shadow:0 12px 40px rgba(51,37,78,.28);';
+      card.classList.add('lok-dlg'); card.style.cssText = 'background:#fff;border-radius:20px;max-width:440px;width:100%;padding:22px 20px;box-sizing:border-box;font-family:"Plus Jakarta Sans",system-ui,sans-serif;box-shadow:0 12px 40px rgba(69,65,90,.22);';
       var btnBase = 'display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border-radius:10px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;';
       card.innerHTML =
-        '<div id="lok-trash-title" style="font-size:16px;font-weight:700;color:#1A1829;margin-bottom:6px;"></div>' +
-        '<p style="font-size:13.5px;color:#5A5570;line-height:1.5;margin:0 0 16px;">Hiding takes it off your public page. It moves to your Hidden list and you can bring it back anytime.</p>' +
+        '<div id="lok-trash-title" style="font-size:16px;font-weight:700;color:#45415A;margin-bottom:6px;"></div>' +
+        '<p style="font-size:14px;color:#6E6A85;line-height:1.5;margin:0 0 16px;">Hiding takes it off your public page. It moves to your Hidden list and you can bring it back anytime.</p>' +
         '<button type="button" data-trash-deactivate style="' + btnBase + 'border:1px solid #6002EE;background:#6002EE;color:#fff;margin-bottom:10px;">Hide it (keep it for later)</button>' +
-        '<button type="button" data-trash-delete style="' + btnBase + 'border:1px solid #F2C4CB;background:#fff;color:#C0152F;margin-bottom:10px;">' + (window.LokaliUndo ? 'Delete it (you can undo for a few seconds)' : 'Delete permanently (can’t be undone)') + '</button>' +
-        '<button type="button" data-trash-cancel style="' + btnBase + 'border:1px solid #E6E4F0;background:#fff;color:#5A5570;">Cancel</button>';
+        '<button type="button" data-trash-delete style="' + btnBase + 'border:1px solid #FDE6F2;background:#fff;color:#B0006A;margin-bottom:10px;">' + (window.LokaliUndo ? 'Delete it (you can undo for a few seconds)' : 'Delete permanently (can’t be undone)') + '</button>' +
+        '<button type="button" data-trash-cancel style="' + btnBase + 'border:1px solid #E7E1F3;background:#fff;color:#6E6A85;">Cancel</button>';
       overlay.appendChild(card);
       // The name goes in as text, never markup.
       card.querySelector('#lok-trash-title').textContent = 'Remove “' + itemName + '”?';
@@ -3137,45 +3395,45 @@ const LokaliProductsPage = (() => {
     return new Promise(function (resolve) {
       var prev = document.activeElement;
       var overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:9990;background:rgba(51,37,78,.5);display:flex;align-items:center;justify-content:center;padding:20px;';
+      overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:9990;background:rgba(69,65,90,.35);display:flex;align-items:center;justify-content:center;padding:20px;'; overlay.classList.add('lok-dlg-ov');
       var card = document.createElement('div');
       card.setAttribute('role', 'dialog');
       card.setAttribute('aria-modal', 'true');
       card.setAttribute('aria-labelledby', 'lok-import-title');
-      card.style.cssText = 'background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:88vh;display:flex;flex-direction:column;padding:22px 20px;box-sizing:border-box;font-family:"Plus Jakarta Sans",system-ui,sans-serif;box-shadow:0 12px 40px rgba(51,37,78,.28);';
+      card.classList.add('lok-dlg'); card.style.cssText = 'background:#fff;border-radius:20px;max-width:760px;width:100%;max-height:88vh;display:flex;flex-direction:column;padding:22px 20px;box-sizing:border-box;font-family:"Plus Jakarta Sans",system-ui,sans-serif;box-shadow:0 12px 40px rgba(69,65,90,.22);';
       var btnBase = 'display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;';
       var newCount = items.filter(function (it) { return !it.dup; }).length;
       var dupCount = items.length - newCount;
       card.innerHTML =
-        '<div id="lok-import-title" style="font-size:17px;font-weight:700;color:#1A1829;margin-bottom:4px;">Import products from a spreadsheet</div>' +
-        '<p data-import-sub style="font-size:13.5px;color:#5A5570;line-height:1.5;margin:0 0 12px;"></p>' +
-        '<p style="font-size:13px;line-height:1.45;color:#6E6A85;margin:-6px 0 12px;"><a href="/vendor-resources/import-guide" target="_blank" rel="noopener" style="color:#6002EE;font-weight:600;text-decoration:none;">How importing works</a> (opens the guide in a new tab)</p>' +
+        '<div id="lok-import-title" style="font-size:19px;font-weight:800;color:#45415A;margin-bottom:4px;">Import products from a spreadsheet</div>' +
+        '<p data-import-sub style="font-size:14px;color:#6E6A85;line-height:1.5;margin:0 0 12px;"></p>' +
+        '<p style="font-size:14px;line-height:1.45;color:#6E6A85;margin:-6px 0 12px;"><a href="/vendor-resources/import-guide" target="_blank" rel="noopener" style="color:#45415A;font-weight:600;text-decoration:none;">How importing works</a> (opens the guide in a new tab)</p>' +
         (platform === 'etsy' || platform === 'shopify'
           ? '<div style="margin:0 0 12px;">' +
-              '<label for="lok-import-store" style="display:block;font-size:12.5px;line-height:1.45;font-weight:600;color:#4A4761;margin-bottom:5px;">' +
+              '<label for="lok-import-store" style="display:block;font-size:12px;line-height:1.45;font-weight:600;color:#45415A;margin-bottom:5px;">' +
                 (platform === 'etsy' ? 'Your Etsy shop name <span style="font-weight:500;color:#6E6A85;">(the part after etsy.com/shop/) · adds a "Buy on Etsy" link to every item</span>'
                                      : 'Your store address <span style="font-weight:500;color:#6E6A85;">(for example, mystore.com) · adds the exact product link to every item</span>') +
               '</label>' +
-              '<input id="lok-import-store" type="text" autocomplete="off" spellcheck="false" placeholder="' + (platform === 'etsy' ? 'MyShopName' : 'mystore.com') + '" style="width:100%;max-width:360px;box-sizing:border-box;padding:9px 12px;border:1px solid #E6E4F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1A1829;background:#fff;" />' +
+              '<input id="lok-import-store" type="text" autocomplete="off" spellcheck="false" placeholder="' + (platform === 'etsy' ? 'MyShopName' : 'mystore.com') + '" style="width:100%;max-width:360px;box-sizing:border-box;padding:9px 12px;border:1px solid #E7E1F3;border-radius:10px;font-size:14px;font-family:inherit;color:#45415A;background:#fff;" />' +
             '</div>'
           : '') +
-        '<div style="display:flex;gap:14px;align-items:center;font-size:13px;line-height:1.45;color:#6E6A85;margin-bottom:8px;">' +
-          '<button type="button" data-import-all style="background:none;border:0;padding:0;color:#6002EE;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;">Select all new</button>' +
-          '<button type="button" data-import-none style="background:none;border:0;padding:0;color:#6002EE;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;">Select none</button>' +
+        '<div style="display:flex;gap:14px;align-items:center;font-size:14px;line-height:1.45;color:#6E6A85;margin-bottom:8px;">' +
+          '<button type="button" data-import-all style="background:none;border:0;padding:0;color:#45415A;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;">Select all new</button>' +
+          '<button type="button" data-import-none style="background:none;border:0;padding:0;color:#45415A;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;">Select none</button>' +
           '<span data-import-count style="margin-left:auto;"></span></div>' +
-        '<div style="flex:1 1 auto;min-height:0;overflow:auto;border:1px solid #E6E4F0;border-radius:10px;">' +
-          '<table style="width:100%;border-collapse:collapse;font-size:13.5px;color:#1A1829;">' +
+        '<div style="flex:1 1 auto;min-height:0;overflow:auto;border:1px solid #E7E1F3;border-radius:10px;">' +
+          '<table style="width:100%;border-collapse:collapse;font-size:14px;color:#45415A;">' +
             '<thead><tr style="position:sticky;top:0;background:#F7F6FC;">' +
               '<th style="width:36px;padding:9px 10px;"></th>' +
               '<th style="width:44px;padding:9px 6px;"></th>' +
-              '<th style="text-align:left;padding:9px 10px;font-weight:600;color:#4A4761;">Title</th>' +
-              '<th style="text-align:right;padding:9px 10px;font-weight:600;color:#4A4761;white-space:nowrap;">Price</th>' +
-              '<th style="text-align:right;padding:9px 10px;font-weight:600;color:#4A4761;white-space:nowrap;">Qty</th>' +
-              '<th style="text-align:left;padding:9px 10px;font-weight:600;color:#4A4761;">Status</th>' +
+              '<th style="text-align:left;padding:9px 10px;font-weight:600;color:#45415A;">Title</th>' +
+              '<th style="text-align:right;padding:9px 10px;font-weight:600;color:#45415A;white-space:nowrap;">Price</th>' +
+              '<th style="text-align:right;padding:9px 10px;font-weight:600;color:#45415A;white-space:nowrap;">Qty</th>' +
+              '<th style="text-align:left;padding:9px 10px;font-weight:600;color:#45415A;">Status</th>' +
             '</tr></thead><tbody data-import-rows></tbody></table></div>' +
-        '<p style="font-size:12.5px;color:#6E6A85;line-height:1.5;margin:12px 0 0;">Imported items go <strong>live on your storefront</strong> as soon as their photos are copied in (up to your plan\u2019s limit per item), marked as shipping. Open any item later to add a Specialty, pickup or delivery, or a friendlier title.</p>' +
+        '<p style="font-size:12px;color:#6E6A85;line-height:1.5;margin:12px 0 0;">Imported items go <strong>live on your storefront</strong> as soon as their photos are copied in (up to your plan\u2019s limit per item), marked as shipping. Open any item later to add a Specialty, pickup or delivery, or a friendlier title.</p>' +
         '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">' +
-          '<button type="button" data-import-cancel style="' + btnBase + 'border:1px solid #E6E4F0;background:#fff;color:#5A5570;">Cancel</button>' +
+          '<button type="button" data-import-cancel style="' + btnBase + 'border:1px solid #E7E1F3;background:#fff;color:#6E6A85;">Cancel</button>' +
           '<button type="button" data-import-go style="' + btnBase + 'border:1px solid #6002EE;background:#6002EE;color:#fff;"></button>' +
         '</div>';
       overlay.appendChild(card);
@@ -3187,7 +3445,7 @@ const LokaliProductsPage = (() => {
       var tbody = card.querySelector('[data-import-rows]');
       items.forEach(function (it, i) {
         var tr = document.createElement('tr');
-        tr.style.cssText = 'border-top:1px solid #EEEDF6;' + (it.dup ? 'color:#6E6A85;' : '');
+        tr.style.cssText = 'border-top:1px solid #E7E1F3;' + (it.dup ? 'color:#6E6A85;' : '');
         var tdC = document.createElement('td'); tdC.style.cssText = 'padding:8px 10px;text-align:center;';
         var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = it.checked; cb.setAttribute('aria-label', 'Import ' + it.title);
         cb.addEventListener('change', function () { it.checked = cb.checked; updateCount(); });
@@ -3198,7 +3456,7 @@ const LokaliProductsPage = (() => {
         if (it.images && it.images[0]) {
           var im = document.createElement('img');
           im.src = it.images[0]; im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
-          im.style.cssText = 'width:36px;height:36px;object-fit:cover;border-radius:7px;background:#F3EBFF;display:block;';
+          im.style.cssText = 'width:36px;height:36px;object-fit:cover;border-radius:7px;background:#F6F4FA;display:block;';
           im.addEventListener('error', function () { im.style.visibility = 'hidden'; });
           tdI.appendChild(im);
         }
@@ -3208,13 +3466,13 @@ const LokaliProductsPage = (() => {
         var tdS = document.createElement('td'); tdS.style.cssText = 'padding:8px 10px;white-space:nowrap;font-size:12px;';
         var chip = document.createElement('span');
         chip.style.cssText = it.dup
-          ? 'display:inline-block;padding:2px 9px;border-radius:999px;background:#F1EFF7;color:#6E6A85;font-weight:600;'
-          : 'display:inline-block;padding:2px 9px;border-radius:999px;background:#EAFAF2;color:#1D6A45;font-weight:600;';
+          ? 'display:inline-block;padding:2px 9px;border-radius:999px;background:#fff;border:1px solid #E7E1F3;color:#6E6A85;font-weight:600;'
+          : 'display:inline-block;padding:2px 9px;border-radius:999px;background:#fff;border:1px solid #E7E1F3;color:#6E6A85;font-weight:600;'; // v6: plain tags for both
         chip.textContent = it.dup ? 'Already listed' : 'New';
         tdS.appendChild(chip);
         var linkChip = document.createElement('span');
         linkChip.setAttribute('data-import-linkchip', '1');
-        linkChip.style.cssText = 'display:none;margin-left:6px;padding:2px 9px;border-radius:999px;background:#F3EBFF;color:#4D02C0;font-weight:600;';
+        linkChip.style.cssText = 'display:none;margin-left:6px;padding:2px 9px;border-radius:999px;background:#fff;border:1px solid #E7E1F3;color:#6E6A85;font-weight:600;';
         linkChip.textContent = 'Buy link';
         tdS.appendChild(linkChip);
         tr.appendChild(tdC); tr.appendChild(tdI); tr.appendChild(tdT); tr.appendChild(tdP); tr.appendChild(tdQ); tr.appendChild(tdS);
@@ -3353,8 +3611,8 @@ const LokaliProductsPage = (() => {
     var box = document.createElement('div');
     box.id = 'lok-import-summary';
     box.setAttribute('role', 'status');
-    box.style.cssText = 'margin:0 0 14px;padding:12px 14px;border-radius:10px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:13.5px;line-height:1.5;' +
-      (tone === 'error' ? 'background:#FCEBEB;color:#791F1F;border:1px solid #F7C1C1;' : 'background:#EAFAF2;color:#1D6A45;border:1px solid #C8E6C9;');
+    box.style.cssText = 'margin:0 0 14px;padding:12px 14px;border-radius:10px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:14px;line-height:1.5;' +
+      (tone === 'error' ? 'background:#FDE6F2;color:#B0006A;border:1px solid #FDE6F2;' : 'background:#fff;color:#17634A;border:1px solid #E7E1F3;');
     box.textContent = text;
     host.insertBefore(box, host.firstChild);
     setTimeout(function () { if (box.parentNode) box.remove(); }, 15000);
@@ -3401,15 +3659,22 @@ const LokaliProductsPage = (() => {
       var css = document.createElement('style');
       css.id = 'lok-import-css';
       css.textContent =
-        '#lok-import-btn{display:inline-flex;align-items:center;gap:8px;margin-left:auto;margin-right:10px;padding:0 16px;min-height:38px;box-sizing:border-box;border:1px solid #E6E4F0;border-radius:12px;background:#fff;color:#4A4761;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s,background .15s;}' +
-        '#lok-import-btn:hover{border-color:#6002EE;color:#6002EE;background:#FBFAFF;}' +
-        '#lok-import-btn:focus-visible{outline:2px solid #6002EE;outline-offset:2px;}' +
+        // v6 look (2026-12-07): quiet 44px button with an ink edge; the help is a plain text link.
+        '#lok-import-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-left:auto;margin-right:12px;padding:0 16px;min-height:44px;box-sizing:border-box;border:1px solid #45415A;border-radius:12px;background:#fff;color:#45415A;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:16px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;transition:background .15s;}' +
+        '#lok-import-btn:hover{background:#F6F4FA;}' +
+        '#lok-import-btn:focus-visible{outline:2px solid #9478DC;outline-offset:2px;}' +
         '#lok-import-btn svg{width:16px;height:16px;flex:0 0 auto;}' +
         '#lok-import-btn .lok-import-short{display:none;}' +
-        '#lok-import-help{margin-left:auto;margin-right:14px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:13px;line-height:1.45;font-weight:600;color:#6002EE;text-decoration:none;white-space:nowrap;}' +
-        '#lok-import-help:hover{text-decoration:underline;}' +
+        '#lok-import-help{margin-left:auto;margin-right:14px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:14px;line-height:1.45;font-weight:600;color:#45415A;text-decoration:underline;text-decoration-color:#C9C2DA;text-underline-offset:3px;white-space:nowrap;display:inline-flex;align-items:center;min-height:44px;}' +
+        '#lok-import-help:hover{text-decoration-color:#45415A;}' +
+        'body.lok-pg-product #lok-import-help{color:#45415A!important;}' +
         '#lok-import-help + #lok-import-btn{margin-left:0;}' +
-        '@media (max-width:640px){#lok-import-help{display:none;}#lok-import-btn{padding:0 12px;margin-right:8px;}#lok-import-btn .lok-import-full{display:none;}#lok-import-btn .lok-import-short{display:inline;}}';
+        // Phone: Add a product full width first, then Import + the help link on one row.
+        '@media (max-width:640px){:has(> #lok-import-btn){flex-wrap:wrap!important;gap:8px 12px!important;}' +
+        ':has(> #lok-import-btn) > :not(#lok-import-btn):not(#lok-import-help):not(#products-add-btn){order:-2;flex:1 1 100%;}' +
+        ':has(> #lok-import-btn) > #products-add-btn{order:-1;flex:1 1 100%!important;width:100%!important;margin:0!important;}' +
+        '#lok-import-btn{order:0;flex:1 1 0;margin:0;padding:0 12px;}#lok-import-help{order:1;flex:1 1 0;margin:0;justify-content:center;}' +
+        '#lok-import-btn .lok-import-full{display:none;}#lok-import-btn .lok-import-short{display:inline;}}';
       document.head.appendChild(css);
     }
     var btn = document.createElement('button');
@@ -3419,7 +3684,7 @@ const LokaliProductsPage = (() => {
     // Font Awesome Free 6 "file-import" (CC BY 4.0), currentColor.
     btn.innerHTML =
       '<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d="M128 64c0-35.3 28.7-64 64-64H352V128c0 17.7 14.3 32 32 32H512V448c0 35.3-28.7 64-64 64H192c-35.3 0-64-28.7-64-64V336H302.1l-39 39c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0l80-80c9.4-9.4 9.4-24.6 0-33.9l-80-80c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l39 39H128V64zm0 224v48H24c-13.3 0-24-10.7-24-24s10.7-24 24-24H128zM512 128H384V0L512 128z"/></svg>' +
-      '<span class="lok-import-full">Import from spreadsheet</span><span class="lok-import-short">Import</span>';
+      '<span class="lok-import-full">Import from a spreadsheet</span><span class="lok-import-short">Import</span>';
     btn.addEventListener('click', function (ev) { ev.preventDefault(); openImportPicker(); });
     // "How it works" sits before the button and takes the margin-left:auto slot,
     // so the trio (help · Import · Add product) hugs the right edge together.
@@ -3525,13 +3790,13 @@ const LokaliProductsPage = (() => {
     if (!box) {
       box = document.createElement('div');
       box.id = 'products-load-error';
-      box.style.cssText = 'font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:#fff;border:1px solid #E6E4F0;border-radius:12px;padding:24px 20px;margin:8px 0;text-align:center;';
+      box.style.cssText = 'font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:#fff;border:1px solid #E7E1F3;border-radius:12px;padding:24px 20px;margin:8px 0;text-align:center;';
       stack.appendChild(box);
     }
     box.innerHTML =
-      '<div style="font-size:15px;font-weight:600;color:#1A1829;margin-bottom:4px;">Couldn’t load your products</div>' +
-      '<div style="font-size:13px;line-height:1.45;color:#6B6580;margin-bottom:14px;">Check your connection and try again.</div>' +
-      '<button type="button" data-load-retry style="font-family:inherit;font-size:14px;font-weight:600;min-height:44px;padding:10px 24px;border-radius:10px;border:1px solid #6002EE;background:#6002EE;color:#fff;cursor:pointer;">Try again</button>';
+      '<div style="font-size:19px;font-weight:800;color:#45415A;margin-bottom:6px;">Couldn’t load your products</div>' +
+      '<div style="font-size:16px;line-height:1.5;color:#6E6A85;margin-bottom:16px;">Check your connection and try again.</div>' +
+      '<button type="button" data-load-retry style="font-family:inherit;font-size:16px;font-weight:600;min-height:44px;padding:10px 24px;border-radius:12px;border:1px solid #45415A;background:#fff;color:#45415A;cursor:pointer;">Try again</button>';
     var btn = box.querySelector('[data-load-retry]');
     btn.addEventListener('click', function () {
       btn.disabled = true;
@@ -3664,8 +3929,8 @@ const LokaliProductsPage = (() => {
     wrap.id = 'lok-product-leadtime';
     wrap.style.cssText = "margin:14px 0 0;width:100%;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif;";
     wrap.innerHTML =
-      '<div style="font-size:13px;line-height:1.45;font-weight:600;color:#1A1829;margin-bottom:2px;">Lead time <span style="font-weight:400;color:#6E6A85;">(optional)</span></div>' +
-      '<p style="font-size:12.5px;line-height:1.45;color:#6E6A85;margin:0 0 8px;">How long until this is ready for the customer? Shown on your listing so people know what to expect.</p>' +
+      '<div style="font-size:14px;line-height:1.45;font-weight:600;color:#45415A;margin-bottom:2px;">Lead time <span style="font-weight:400;color:#6E6A85;">(optional)</span></div>' +
+      '<p style="font-size:12px;line-height:1.45;color:#6E6A85;margin:0 0 8px;">How long until this is ready for the customer? Shown on your listing so people know what to expect.</p>' +
       '<div data-lead-presets style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px;"></div>' +
       '<input data-lead-input class="w-input" maxlength="' + LEAD_MAXLEN + '" placeholder="For example, ready in about 2 weeks" style="width:100%;box-sizing:border-box;font-family:inherit;">' +
       '<p style="font-size:12px;color:#6E6A85;margin:8px 0 0;line-height:1.45;">Tap a suggestion or write your own. This is a heads-up for customers. It doesn’t block anyone from ordering.</p>';
@@ -3689,9 +3954,9 @@ const LokaliProductsPage = (() => {
       b.type = 'button';
       b.textContent = label;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.style.cssText = 'font-family:inherit;font-size:13.5px;padding:7px 13px;border-radius:999px;cursor:pointer;line-height:1.3;transition:all .12s;' +
-        (on ? 'background:#F1F0F5;border:1px solid #4A4761;color:#1A1829;font-weight:600;'
-            : 'background:#fff;border:1px solid #CCCCCC;color:#5A5570;');
+      b.style.cssText = 'font-family:inherit;font-size:14px;padding:7px 13px;border-radius:999px;cursor:pointer;line-height:1.3;transition:all .12s;' +
+        (on ? 'background:#F1F0F5;border:1px solid #45415A;color:#45415A;font-weight:600;'
+            : 'background:#fff;border:1px solid #E7E1F3;color:#6E6A85;');
       b.addEventListener('click', () => {
         _leadTime = on ? null : label;
         syncLeadInput();
@@ -3792,7 +4057,7 @@ const LokaliProductsPage = (() => {
     } catch (e) { _galAvailable = false; }
   };
 
-  const galBtnCss = 'font-family:inherit;font-size:13.5px;font-weight:600;padding:9px 16px;border-radius:12px;cursor:pointer;line-height:1.2;';
+  const galBtnCss = 'font-family:inherit;font-size:16px;font-weight:600;padding:0 16px;min-height:44px;border-radius:12px;cursor:pointer;line-height:1.2;';
 
   const renderArtistsPanel = () => {
     if (!_galAvailable) return;
@@ -3802,31 +4067,31 @@ const LokaliProductsPage = (() => {
     if (!panel) {
       panel = document.createElement('details');
       panel.id = 'lok-gallery-artists';
-      panel.style.cssText = 'margin:14px 0 18px;width:100%;box-sizing:border-box;background:#fff;border:1px solid #E6E4F0;border-radius:14px;padding:12px 18px;font-family:' + GAL_FONT + ';';
+      panel.style.cssText = 'margin:14px 0 18px;width:100%;box-sizing:border-box;background:#fff;border:1px solid #E7E1F3;border-radius:14px;padding:12px 18px;font-family:' + GAL_FONT + ';';
       panel.addEventListener('toggle', () => { _galPanelOpen = panel.open; });
       add.parentNode.parentNode.insertBefore(panel, add.parentNode.nextSibling);
     }
     panel.innerHTML = '';
     const sum = document.createElement('summary');
-    sum.style.cssText = 'cursor:pointer;font-size:14.5px;font-weight:700;color:#1A1829;list-style-position:inside;';
+    sum.style.cssText = 'cursor:pointer;font-size:14px;font-weight:700;color:#45415A;list-style-position:inside;';
     sum.textContent = W.title + ' (' + _galArtists.length + ')';
     const hint = document.createElement('span');
-    hint.style.cssText = 'font-weight:500;font-size:12.5px;line-height:1.45;color:#6B6880;margin-left:8px;';
+    hint.style.cssText = 'font-weight:500;font-size:12px;line-height:1.45;color:#6E6A85;margin-left:8px;';
     hint.textContent = 'A Featured perk: group your listings';
     sum.appendChild(hint);
     panel.appendChild(sum);
     const help = document.createElement('p');
-    help.style.cssText = 'font-size:13px;color:#6B6880;margin:10px 0 12px;line-height:1.5;';
+    help.style.cssText = 'font-size:14px;color:#6E6A85;margin:10px 0 12px;line-height:1.5;';
     help.textContent = _galArtists.length ? W.help : W.helpEmpty;
     panel.appendChild(help);
 
     // What the storefront calls its groups.
     const pick = document.createElement('div');
     pick.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;';
-    const pl = document.createElement('span'); pl.style.cssText = 'font-size:13px;line-height:1.45;font-weight:600;color:#1A1829;margin-right:2px;';
+    const pl = document.createElement('span'); pl.style.cssText = 'font-size:14px;line-height:1.45;font-weight:600;color:#45415A;margin-right:2px;';
     pl.textContent = 'What do you call these?';
     pick.appendChild(pl);
-    const pickMsg = document.createElement('span'); pickMsg.style.cssText = 'font-size:12.5px;line-height:1.45;color:#B42318;';
+    const pickMsg = document.createElement('span'); pickMsg.style.cssText = 'font-size:12px;line-height:1.45;color:#B42318;';
     // Two words on offer (F 2026-11-19: Makers was one choice too many). A stored
     // 'makers' still renders everywhere; it just is not offered.
     ['collections', 'artists'].forEach((key) => {
@@ -3834,8 +4099,8 @@ const LokaliProductsPage = (() => {
       const b = document.createElement('button'); b.type = 'button';
       b.textContent = GAL_WORDS[key].title;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.style.cssText = 'font-family:inherit;font-size:13px;padding:6px 13px;border-radius:999px;cursor:pointer;line-height:1.3;' +
-        (on ? 'background:#F3EBFF;border:1px solid #6002EE;color:#6002EE;font-weight:600;' : 'background:#fff;border:1px solid #CCCCCC;color:#5A5570;');
+      b.style.cssText = 'font-family:inherit;font-size:14px;padding:6px 13px;border-radius:999px;cursor:pointer;line-height:1.3;' +
+        (on ? 'background:#fff;border:1.5px solid #45415A;color:#45415A;font-weight:600;' : 'background:#fff;border:1px solid #E7E1F3;color:#6E6A85;');
       b.addEventListener('click', async () => {
         if (on) return;
         const prev = _galLabel;
@@ -3858,7 +4123,7 @@ const LokaliProductsPage = (() => {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #F1F0F5;';
       const av = document.createElement('div');
-      av.style.cssText = 'flex:none;width:40px;height:40px;border-radius:50%;background:#F3EBFF;color:#6002EE;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;overflow:hidden;';
+      av.style.cssText = 'flex:none;width:40px;height:40px;border-radius:50%;background:#F6F4FA;color:#45415A;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;overflow:hidden;';
       if (a.photo_url && /^https:\/\//.test(a.photo_url)) {
         const im = document.createElement('img'); im.src = a.photo_url; im.alt = '';
         im.style.cssText = 'width:100%;height:100%;object-fit:cover;'; av.appendChild(im);
@@ -3884,13 +4149,13 @@ const LokaliProductsPage = (() => {
         });
       }
       const txt = document.createElement('div'); txt.style.cssText = 'flex:1;min-width:0;';
-      const nm = document.createElement('div'); nm.style.cssText = 'font-size:14px;font-weight:600;color:#1A1829;'; nm.textContent = a.name;
-      const sub = document.createElement('div'); sub.style.cssText = 'font-size:12.5px;line-height:1.45;color:#6B6880;';
+      const nm = document.createElement('div'); nm.style.cssText = 'font-size:14px;font-weight:600;color:#45415A;'; nm.textContent = a.name;
+      const sub = document.createElement('div'); sub.style.cssText = 'font-size:12px;line-height:1.45;color:#6E6A85;';
       const n = products.filter((p) => p.artist_id === a.id).length;
       sub.textContent = (a.origin ? a.origin + ' · ' : '') + n + ' ' + (n === 1 ? W.count1 : W.countN);
       txt.appendChild(nm); txt.appendChild(sub);
       const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = 'Remove';
-      rm.style.cssText = galBtnCss + 'background:#fff;border:1px solid #E6E4F0;color:#4A4761;padding:7px 12px;';
+      rm.style.cssText = galBtnCss + 'background:#fff;border:1px solid #E7E1F3;color:#45415A;padding:7px 12px;';
       rm.addEventListener('click', async () => {
         const q = galArtMode()
           ? 'Remove ' + a.name + '? Their pieces stay listed, without a name beside them.'
@@ -4041,76 +4306,82 @@ const LokaliProductsPage = (() => {
     return { chips: out, kinds: useKinds };
   };
 
+  // v6 look (2026-12-07): white panel with thin lines, ink text, 44px targets,
+  // 52x32 switches with the word On/Off, sky "what shoppers see" box, no
+  // FEATURED chip (the page already says it). Same selectors as before.
   const GP_CSS = [
-    '#lok-gallery-page{margin:14px 0 20px;width:100%;box-sizing:border-box;background:linear-gradient(#fff,#FBF8FF);border:2px solid #E9DDFF;border-radius:18px;overflow:hidden;font-family:' + GAL_FONT + ';color:#2A2838;}',
+    '#lok-gallery-page{margin:8px 0 20px;width:100%;box-sizing:border-box;background:#fff;border:0;border-top:1px solid #E7E1F3;border-bottom:1px solid #E7E1F3;border-radius:0;overflow:hidden;font-family:' + GAL_FONT + ';color:#45415A;}',
     '#lok-gallery-page *{box-sizing:border-box;font-family:inherit;}',
-    '.lokgp-h{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #E7E2F3;flex-wrap:wrap;}',
-    '.lokgp-ic{width:40px;height:40px;border-radius:12px;background:#F3EBFF;color:#6002EE;display:flex;align-items:center;justify-content:center;flex:none;}',
-    '.lokgp-h h3{font-size:16.5px;font-weight:700;margin:0;color:#1A1829;line-height:1.3;}',
-    '.lokgp-h p{font-size:13px;line-height:1.45;color:#6B6880;margin:2px 0 0;}',
+    '.lokgp-h{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #E7E1F3;flex-wrap:wrap;}',
+    '.lokgp-ic{width:40px;height:40px;border-radius:12px;background:#EEE6FD;color:#45415A;display:flex;align-items:center;justify-content:center;flex:none;}',
+    '.lokgp-h h3{font-size:19px;font-weight:800;margin:0;color:#45415A;line-height:1.3;}',
+    '.lokgp-h p{font-size:14px;line-height:1.45;color:#6E6A85;margin:2px 0 0;}',
     '.lokgp-sp{flex:1;}',
-    '.lokgp-feat{font-size:11px;font-weight:700;letter-spacing:.05em;color:#6002EE;background:#F3EBFF;padding:4px 9px;border-radius:999px;}',
-    '.lokgp-tabs{display:flex;gap:4px;padding:6px 12px 0;border-bottom:1px solid #E7E2F3;}',
-    '.lokgp-tabs button{border:0;background:none;font-size:14px;font-weight:600;color:#6B6880;padding:10px 12px;border-bottom:2.5px solid transparent;cursor:pointer;}',
-    '.lokgp-tabs button[aria-selected="true"]{color:#6002EE;border-color:#6002EE;}',
-    '.lokgp-b{padding:16px 18px 18px;}',
+    '.lokgp-feat{display:none!important;}',
+    '.lokgp-tabs{display:flex;gap:4px;padding:6px 0 0;border-bottom:1px solid #E7E1F3;}',
+    '.lokgp-tabs button{border:0;background:none;font-size:14px;font-weight:600;color:#6E6A85;padding:0 12px;min-height:44px;border-bottom:2.5px solid transparent;cursor:pointer;}',
+    '.lokgp-tabs button[aria-selected="true"]{color:#45415A;border-color:#9478DC;}',
+    '.lokgp-b{padding:16px 0 18px;}',
     '.lokgp-opts{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:12px;}',
-    '.lokgp-opt{position:relative;text-align:left;border:1.5px solid #E7E2F3;border-radius:14px;padding:10px;background:#fff;cursor:pointer;}',
-    '.lokgp-opt[aria-pressed="true"]{border-color:#6002EE;box-shadow:0 0 0 3px #F3EBFF;}',
-    '.lokgp-opt b{display:block;font-size:14.5px;margin:8px 0 2px;color:#1A1829;}',
-    '.lokgp-opt span{display:block;font-size:12.5px;color:#6B6880;line-height:1.4;}',
-    '.lokgp-now{display:inline-block!important;font-size:11px!important;font-weight:700;color:#0E8A5F!important;background:#E6F6EF;padding:3px 8px;border-radius:999px;margin-top:6px;}',
-    '.lokgp-th{height:84px;border-radius:9px;background:#F4F2FA;padding:6px;display:flex;flex-direction:column;gap:4px;overflow:hidden;}',
+    '.lokgp-opt{position:relative;text-align:left;border:1px solid #E7E1F3;border-radius:14px;padding:10px;background:#fff;cursor:pointer;}',
+    '.lokgp-opt[aria-pressed="true"]{border:1.5px solid #45415A;}',
+    '.lokgp-opt b{display:block;font-size:16px;margin:8px 0 2px;color:#45415A;}',
+    '.lokgp-opt span{display:block;font-size:14px;color:#6E6A85;line-height:1.4;}',
+    '.lokgp-now{display:inline-block!important;font-size:12px!important;font-weight:700;color:#17634A!important;background:#fff;border:1px solid #E7E1F3;padding:2px 8px;border-radius:999px;margin-top:6px;}',
+    '.lokgp-th{height:84px;border-radius:9px;background:#F6F4FA;padding:6px;display:flex;flex-direction:column;gap:4px;overflow:hidden;}',
     '.lokgp-th i{display:block;border-radius:4px;}',
     '.lokgp-cl .a{height:18px;background:linear-gradient(90deg,#D9CCF7,#EEE6FF);}',
     '.lokgp-cl .r{flex:1;display:flex;gap:4px;}.lokgp-cl .s{width:34%;background:#fff;}.lokgp-cl .m{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:3px;}.lokgp-cl .m i{background:#fff;}',
-    '.lokgp-gl .a{height:32px;background:linear-gradient(160deg,#8D5CF0,#4A1FB8);}',
+    '.lokgp-gl .a{height:32px;background:linear-gradient(160deg,#B8A2EC,#9478DC);}',
     '.lokgp-gl .g{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;}.lokgp-gl .g i{background:#CDBEF2;}.lokgp-gl .g i:nth-child(2n){background:#E3D8FA;}',
     '.lokgp-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;}',
-    '.lokgp-btn{font-size:13.5px;font-weight:600;line-height:1.2;padding:10px 16px;border-radius:999px;border:1.5px solid #6002EE;background:#6002EE;color:#fff;cursor:pointer;text-decoration:none;display:inline-block;}',
-    '.lokgp-btn.q{background:#fff;color:#6002EE;}',
+    '.lokgp-btn{font-size:16px;font-weight:600;line-height:1.2;padding:0 16px;min-height:44px;border-radius:12px;border:1px solid #45415A;background:#fff;color:#45415A;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;}',
+    '.lokgp-btn.q{background:#fff;color:#45415A;}',
+    '.lokgp-btn:focus-visible,.lokgp-mini:focus-visible,.lokgp-link:focus-visible,.lokgp-sw:focus-visible,.lokgp-pill:focus-visible{outline:2px solid #9478DC;outline-offset:2px;}',
     '.lokgp-btn[disabled]{opacity:.5;cursor:default;}',
-    '.lokgp-note{font-size:12.5px;color:#6B6880;line-height:1.45;margin:10px 0 0;}',
-    '.lokgp-err{font-size:13px;line-height:1.45;color:#B42318;margin:10px 0 0;}',
-    '.lokgp-lbl{font-size:13px;line-height:1.45;font-weight:700;color:#1A1829;margin:0 0 8px;}',
-    '.lokgp-two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start;}',
-    '.lokgp-radio{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1.5px solid #E7E2F3;border-radius:12px;padding:10px 12px;margin:0 0 8px;background:#fff;cursor:pointer;}',
-    '.lokgp-radio[aria-pressed="true"]{border-color:#6002EE;background:#FCFAFF;}',
-    '.lokgp-dot{flex:none;width:17px;height:17px;border-radius:50%;border:2px solid #D8D4E4;margin-top:2px;}',
-    '.lokgp-radio[aria-pressed="true"] .lokgp-dot{border-color:#6002EE;background:radial-gradient(#6002EE 45%,#fff 50%);}',
-    '.lokgp-radio b{display:block;font-size:13.5px;color:#1A1829;}.lokgp-radio span{font-size:12.5px;color:#6B6880;line-height:1.4;}',
-    '.lokgp-pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;}',
-    '.lokgp-pill{font-size:13px;padding:6px 13px;border-radius:999px;border:1px solid #D8D4E4;background:#fff;color:#5A5570;cursor:pointer;}',
-    '.lokgp-pill[aria-pressed="true"]{background:#F3EBFF;border-color:#6002EE;color:#6002EE;font-weight:600;}',
-    '.lokgp-list{border:1px solid #E7E2F3;border-radius:12px;background:#fff;overflow:hidden;}',
-    '.lokgp-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-top:1px solid #F1F0F5;}',
+    '.lokgp-note{font-size:14px;color:#6E6A85;line-height:1.5;margin:10px 0 0;}',
+    '.lokgp-err{font-size:14px;line-height:1.45;color:#B0006A;background:#FDE6F2;border-radius:10px;padding:8px 12px;margin:10px 0 0;}',
+    '.lokgp-lbl{font-size:14px;line-height:1.45;font-weight:600;color:#45415A;margin:0 0 8px;}',
+    '.lokgp-two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start;}',
+    '.lokgp-radio{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:0;border-bottom:1px solid #E7E1F3;border-radius:0;padding:14px 0;margin:0;min-height:56px;background:#fff;cursor:pointer;}',
+    '.lokgp-radio[aria-pressed="true"]{background:#fff;}',
+    '.lokgp-dot{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid #8A84A3;margin-top:0;}',
+    '.lokgp-radio[aria-pressed="true"] .lokgp-dot{border-color:#45415A;background:radial-gradient(#45415A 40%,#fff 46%);}',
+    '.lokgp-radio b{display:block;font-size:16px;color:#45415A;}.lokgp-radio span{font-size:14px;color:#6E6A85;line-height:1.4;}',
+    '.lokgp-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;}',
+    '.lokgp-pill{font-size:14px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #E7E1F3;background:#fff;color:#45415A;cursor:pointer;}',
+    '.lokgp-pill[aria-pressed="true"]{border:1.5px solid #45415A;font-weight:600;}',
+    '.lokgp-list{border:0;border-top:1px solid #E7E1F3;border-radius:0;background:#fff;overflow:hidden;}',
+    '.lokgp-row{display:flex;align-items:center;gap:10px;padding:12px 0;min-height:72px;border-top:1px solid #E7E1F3;}',
     '.lokgp-row:first-child{border-top:0;}',
-    '.lokgp-av{flex:none;width:36px;height:36px;border-radius:10px;background:#F3EBFF;color:#6002EE;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;overflow:hidden;}',
+    '.lokgp-av{flex:none;width:48px;height:48px;border-radius:12px;background:#EEE6FD;color:#45415A;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;overflow:hidden;}',
     '.lokgp-av img{width:100%;height:100%;object-fit:cover;}',
-    '.lokgp-nm{flex:1;min-width:0;}.lokgp-nm b{display:block;font-size:14px;font-weight:600;color:#1A1829;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.lokgp-nm span{font-size:12px;line-height:1.45;color:#6B6880;}',
-    '.lokgp-row.off .lokgp-nm,.lokgp-row.off .lokgp-av{opacity:.45;}',
-    '.lokgp-mini{width:28px;height:28px;border-radius:8px;border:1px solid #E7E2F3;background:#fff;color:#6B6880;cursor:pointer;font-size:13px;line-height:1;flex:none;}',
+    '.lokgp-nm{flex:1;min-width:0;}.lokgp-nm b{display:block;font-size:16px;font-weight:700;color:#45415A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.lokgp-nm span{font-size:12px;line-height:1.45;color:#6E6A85;}',
+    '.lokgp-row.off .lokgp-nm,.lokgp-row.off .lokgp-av{opacity:.5;}',
+    '.lokgp-mini{width:44px;height:44px;border-radius:12px;border:1px solid #E7E1F3;background:#fff;color:#45415A;cursor:pointer;font-size:16px;line-height:1;flex:none;}',
     '.lokgp-mini[disabled]{opacity:.35;cursor:default;}',
-    '.lokgp-link{font-size:12.5px;font-weight:600;color:#6002EE;background:none;border:0;padding:4px 6px;cursor:pointer;flex:none;}',
-    '.lokgp-sw{position:relative;width:36px;height:20px;border-radius:999px;border:0;background:#6002EE;cursor:pointer;flex:none;}',
-    '.lokgp-sw:after{content:"";position:absolute;top:3px;right:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:right .15s;}',
-    '.lokgp-sw[aria-checked="false"]{background:#D8D4E4;}.lokgp-sw[aria-checked="false"]:after{right:19px;}',
-    '.lokgp-pick{padding:8px 10px 10px 56px;border-top:1px dashed #E9DDFF;background:#FCFAFF;}',
-    '.lokgp-pick label{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;cursor:pointer;color:#2A2838;}',
-    '.lokgp-pick input{width:16px;height:16px;accent-color:#6002EE;flex:none;}',
-    '.lokgp-add{border-top:1px dashed #E9DDFF;background:#FCFAFF;padding:10px 12px;}',
-    '.lokgp-add summary{cursor:pointer;color:#6002EE;font-size:14px;font-weight:600;}',
-    '.lokgp-prev{border:1px solid #E7E2F3;border-radius:12px;background:#fff;overflow:hidden;}',
-    '.lokgp-prev .t{font-size:12.5px;font-weight:600;color:#4A4761;padding:8px 12px;border-bottom:1px solid #E7E2F3;background:#FBFAFE;}',
-    '.lokgp-prev .c{display:flex;flex-wrap:wrap;gap:6px;padding:12px;}',
-    '.lokgp-prev .c span{font-size:12px;font-weight:600;border:1px solid #E7E2F3;border-radius:999px;padding:5px 10px;color:#3B3850;}',
-    '.lokgp-prev .c span.on{border-color:#6002EE;background:#F3EBFF;color:#6002EE;}',
-    '.lokgp-prev .c small{font-weight:500;color:#6B6880;margin-left:3px;}',
-    '.lokgp-prev p{font-size:12px;color:#6B6880;margin:0;padding:12px 12px 10px;line-height:1.45;}',
+    '.lokgp-link{font-size:14px;font-weight:600;color:#45415A;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;flex:none;}',
+    '.lokgp-sw{position:relative;width:52px;height:32px;border-radius:999px;border:1.5px solid #9478DC;background:#9478DC;cursor:pointer;flex:none;margin-left:34px;}',
+    '.lokgp-sw:after{content:"";position:absolute;top:3.5px;right:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:right .15s;}',
+    '.lokgp-sw:before{content:"On";position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);font-size:14px;font-weight:600;color:#45415A;}',
+    '.lokgp-sw[aria-checked="false"]{background:#fff;border-color:#8A84A3;}.lokgp-sw[aria-checked="false"]:after{right:23px;background:#8A84A3;}.lokgp-sw[aria-checked="false"]:before{content:"Off";}',
+    '.lokgp-pick{padding:14px;margin:0 0 12px;border:0;border-radius:14px;background:#F6F4FA;}',
+    '.lokgp-pick label{display:flex;align-items:center;gap:10px;font-size:16px;min-height:44px;padding:0;cursor:pointer;color:#45415A;}',
+    '.lokgp-pick input{width:20px;height:20px;accent-color:#45415A;flex:none;}',
+    '.lokgp-add{border-top:1px solid #E7E1F3;background:#fff;padding:0;}',
+    '.lokgp-add summary{cursor:pointer;color:#45415A;font-size:16px;font-weight:700;min-height:56px;display:flex;align-items:center;}',
+    '.lokgp-prev{border:0;border-radius:16px;background:#E6EFFB;overflow:hidden;max-width:320px;}',
+    '.lokgp-prev .t{font-size:14px;font-weight:700;color:#1D4E9E;padding:14px 14px 0;border-bottom:0;background:none;}',
+    '.lokgp-prev .c{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;}',
+    '.lokgp-prev .c span{font-size:14px;font-weight:500;border:1px solid #fff;background:#fff;border-radius:999px;padding:6px 12px;color:#45415A;}',
+    '.lokgp-prev .c span.on{border:1.5px solid #45415A;background:#fff;color:#45415A;font-weight:700;}',
+    '.lokgp-prev .c small{font-weight:500;color:#6E6A85;margin-left:3px;}',
+    '.lokgp-prev p{font-size:12px;color:#1D4E9E;margin:0;padding:0 14px 14px;line-height:1.45;}',
     '.lokgp-prev .c + p{padding-top:0;}',
+    '.lokgp-prev a,.lokgp-prev button{color:#1D4E9E!important;}',
     '.lokgp-radio,.lokgp-opt{white-space:normal;}',
-    '@media (max-width:767px){.lokgp-opts,.lokgp-two{grid-template-columns:minmax(0,1fr);}.lokgp-h{padding:12px 14px;}.lokgp-b{padding:14px;}.lokgp-pick{padding-left:12px;}' +
-      '.lokgp-row{flex-wrap:wrap;row-gap:6px;}.lokgp-nm{flex:1 1 calc(100% - 50px);}.lokgp-row .lokgp-mini:first-of-type{margin-left:46px;}}'
+    '@media (max-width:767px){.lokgp-opts,.lokgp-two{grid-template-columns:minmax(0,1fr);}.lokgp-h{padding:12px 0;}.lokgp-b{padding:14px 0;}.lokgp-prev{max-width:none;}' +
+      '.lokgp-row{flex-wrap:wrap;row-gap:6px;}.lokgp-nm{flex:1 1 calc(100% - 170px);}.lokgp-row .lokgp-sw{order:1;}.lokgp-row .lokgp-mini,.lokgp-row .lokgp-link{order:2;}.lokgp-row .lokgp-mini:first-of-type{margin-left:0;}}'
   ].join('');
 
   const gpEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -4219,8 +4490,8 @@ const LokaliProductsPage = (() => {
     body.appendChild(acts);
     body.appendChild(err);
     body.appendChild(gpEl('p', 'lokgp-note', _isProPlan
-      ? 'The big cover photo uses the first photos in your portfolio on the Profile page. Drag your best one to the front there.'
-      : 'The cover uses the one portfolio photo on your Profile page. No photo yet? Your name sits on a soft lavender band.'));
+      ? 'The big cover photo uses the first of your cover photos on the Profile page. Drag your best one to the front there.'
+      : 'The cover uses the one cover photo on your Profile page. No photo yet? Your name sits on a soft lavender band.'));
   };
 
   const gpColsTab = (body, W) => {
@@ -4271,7 +4542,7 @@ const LokaliProductsPage = (() => {
           if (r && r.error) throw new Error('hide');
         } catch (e) { a.is_hidden = !next; _galNotice = 'That did not save. Please try again.'; renderGalleryPanel(); }
       });
-      const rm = gpEl('button', 'lokgp-link', 'Remove'); rm.type = 'button'; rm.style.color = '#6B6880';
+      const rm = gpEl('button', 'lokgp-link', 'Remove'); rm.type = 'button'; rm.style.color = '#6E6A85';
       rm.addEventListener('click', async () => {
         const q = galArtMode()
           ? 'Remove ' + a.name + '? Their pieces stay listed, without a name beside them.'
@@ -4379,7 +4650,7 @@ const LokaliProductsPage = (() => {
       : (withListings >= 2 ? ['kinds', 'Group by kind instead'] : null);
     if (swap) {
       const l = gpEl('button', 'lokgp-link', swap[1]); l.type = 'button';
-      l.style.cssText = 'margin:0 12px 12px;padding:0;font-size:12.5px;';
+      l.style.cssText = 'margin:0 12px 12px;padding:0;font-size:12px;';
       l.addEventListener('click', async () => {
         const prev = _galBrowseBy; _galBrowseBy = swap[0]; renderGalleryPanel();
         if (!(await galPrefsSet({ browse_by: swap[0] }))) { _galBrowseBy = prev; _galNotice = 'That did not save. Please try again.'; renderGalleryPanel(); }
@@ -4395,11 +4666,11 @@ const LokaliProductsPage = (() => {
     const btnWord = opts && opts.save ? 'Save ' + W.one : W.add;
     const form = document.createElement('div');
     form.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;padding-top:12px;margin-top:4px;border-top:1px solid #F1F0F5;';
-    const mk = (ph, max) => { const i = document.createElement('input'); i.className = 'w-input'; i.placeholder = ph; i.maxLength = max; i.style.cssText = 'width:100%;box-sizing:border-box;font-family:inherit;margin:0;'; return i; };
+    const mk = (ph, max) => { const i = document.createElement('input'); i.className = 'w-input'; i.placeholder = ph; i.maxLength = max; i.style.cssText = 'width:100%;box-sizing:border-box;font-family:inherit;margin:0;min-height:48px;border:1px solid #9478DC;border-radius:12px;font-size:16px;color:#45415A;'; return i; };
     const fName = mk(W.name, 80);
     const fOrigin = mk('Where they are from (optional)', 60);
     const fBio = document.createElement('textarea'); fBio.className = 'w-input'; fBio.placeholder = W.bio; fBio.maxLength = 600; fBio.rows = 2;
-    fBio.style.cssText = 'width:100%;box-sizing:border-box;font-family:inherit;margin:0;grid-column:1/-1;min-height:64px;';
+    fBio.style.cssText = 'width:100%;box-sizing:border-box;font-family:inherit;margin:0;grid-column:1/-1;min-height:96px;border:1px solid #9478DC;border-radius:12px;font-size:16px;color:#45415A;';
     // Photo picker in the dashboard's own style: the browser's file button is
     // hidden and a quiet button stands in for it, with the chosen file's name beside it.
     const photoWrap = document.createElement('div');
@@ -4408,23 +4679,23 @@ const LokaliProductsPage = (() => {
     fPhoto.id = 'lok-collection-photo';
     fPhoto.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);';
     const photoBtn = document.createElement('label'); photoBtn.htmlFor = 'lok-collection-photo';
-    photoBtn.style.cssText = 'display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid #E6E4F0;border-radius:12px;background:#fff;color:#4A4761;font-size:13.5px;font-weight:600;line-height:1.2;cursor:pointer;';
+    photoBtn.style.cssText = 'display:inline-flex;align-items:center;gap:8px;padding:0 14px;min-height:44px;border:1.5px dashed #CFC4E6;border-radius:12px;background:#fff;color:#45415A;font-size:14px;font-weight:600;line-height:1.2;cursor:pointer;';
     photoBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>';
     const photoBtnTxt = document.createElement('span'); photoBtnTxt.textContent = galArtMode() ? 'Add a photo (optional)' : 'Add a cover photo (optional)';
     photoBtn.appendChild(photoBtnTxt);
-    const photoName = document.createElement('span'); photoName.style.cssText = 'font-size:12.5px;line-height:1.45;color:#6B6880;';
+    const photoName = document.createElement('span'); photoName.style.cssText = 'font-size:12px;line-height:1.45;color:#6E6A85;';
     photoName.textContent = '';
     fPhoto.addEventListener('change', () => {
       const f = fPhoto.files && fPhoto.files[0];
       photoName.textContent = f ? f.name : '';
       photoBtnTxt.textContent = f ? 'Change photo' : (galArtMode() ? 'Add a photo (optional)' : 'Add a cover photo (optional)');
     });
-    fPhoto.addEventListener('focus', () => { photoBtn.style.outline = '2px solid #6002EE'; photoBtn.style.outlineOffset = '2px'; });
+    fPhoto.addEventListener('focus', () => { photoBtn.style.outline = '2px solid #9478DC'; photoBtn.style.outlineOffset = '2px'; });
     fPhoto.addEventListener('blur', () => { photoBtn.style.outline = ''; });
     photoWrap.appendChild(fPhoto); photoWrap.appendChild(photoBtn); photoWrap.appendChild(photoName);
-    const msg = document.createElement('div'); msg.style.cssText = 'grid-column:1/-1;font-size:13px;color:#B42318;min-height:1em;';
+    const msg = document.createElement('div'); msg.style.cssText = 'grid-column:1/-1;font-size:14px;color:#B42318;min-height:1em;';
     const addB = document.createElement('button'); addB.type = 'button'; addB.textContent = btnWord;
-    addB.style.cssText = galBtnCss + 'background:#6002EE;border:1px solid #6002EE;color:#fff;justify-self:start;';
+    addB.style.cssText = galBtnCss + 'background:#fff;border:1px solid #45415A;color:#45415A;justify-self:start;'; // v6: quiet, the page's violet button is Add a product
     addB.addEventListener('click', async () => {
       const name = fName.value.trim();
       msg.textContent = '';
@@ -4469,10 +4740,10 @@ const LokaliProductsPage = (() => {
     wrap.id = 'lok-artwork-details';
     wrap.style.cssText = 'margin:14px 0 16px;width:100%;box-sizing:border-box;font-family:' + GAL_FONT + ';';
     wrap.innerHTML =
-      '<div style="font-size:13px;line-height:1.45;font-weight:600;color:#1A1829;margin-bottom:2px;"><span data-gal-title></span> <span style="font-weight:400;color:#6E6A85;">(optional)</span></div>' +
-      '<p data-gal-sub style="font-size:12.5px;line-height:1.45;color:#6E6A85;margin:0 0 8px;"></p>' +
+      '<div style="font-size:14px;line-height:1.45;font-weight:600;color:#45415A;margin-bottom:2px;"><span data-gal-title></span> <span style="font-weight:400;color:#6E6A85;">(optional)</span></div>' +
+      '<p data-gal-sub style="font-size:12px;line-height:1.45;color:#6E6A85;margin:0 0 8px;"></p>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">' +
-      '<select data-gal-artist class="w-select" style="width:100%;box-sizing:border-box;font-family:inherit;margin:0;background-color:#fff;color:#1A1829;border:1px solid #CCCCCC;border-radius:8px;min-height:42px;padding:8px 12px;"></select>' +
+      '<select data-gal-artist class="w-select" style="width:100%;box-sizing:border-box;font-family:inherit;margin:0;background-color:#fff;color:#45415A;border:1px solid #E7E1F3;border-radius:8px;min-height:42px;padding:8px 12px;"></select>' +
       '<input data-gal-medium class="w-input" maxlength="80" placeholder="Medium, for example oil on canvas" style="width:100%;box-sizing:border-box;font-family:inherit;margin:0;">' +
       '<input data-gal-dims class="w-input" maxlength="60" placeholder="Size, for example 24 x 36 in" style="width:100%;box-sizing:border-box;font-family:inherit;margin:0;">' +
       '</div>' +
@@ -4522,8 +4793,8 @@ const LokaliProductsPage = (() => {
         const b = document.createElement('button'); b.type = 'button';
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
         b.textContent = (on ? '\u2713 ' : '') + a.name;
-        b.style.cssText = 'font-family:inherit;font-size:13px;padding:7px 13px;border-radius:999px;cursor:pointer;line-height:1.3;' +
-          (on ? 'background:#F3EBFF;border:1px solid #6002EE;color:#6002EE;font-weight:600;' : 'background:#fff;border:1px solid #CCCCCC;color:#5A5570;');
+        b.style.cssText = 'font-family:inherit;font-size:14px;padding:7px 13px;border-radius:999px;cursor:pointer;line-height:1.3;' +
+          (on ? 'background:#fff;border:1.5px solid #45415A;color:#45415A;font-weight:600;' : 'background:#fff;border:1px solid #E7E1F3;color:#6E6A85;');
         b.addEventListener('click', () => {
           const i = _galSel.indexOf(a.id);
           if (i >= 0) _galSel.splice(i, 1); else _galSel.push(a.id);
@@ -4623,19 +4894,19 @@ const LokaliProductsPage = (() => {
     // explicitly placed w-node cells — a new direct grid child gets
     // auto-placed into a leftover cell (it rendered top-right, clipped, on
     // first ship). Inside the cell = normal flow in SERVICE DETAILS.
-    wrap.style.cssText = "margin:14px 0 0;width:100%;box-sizing:border-box;background:#eee6ff;border-radius:8px;padding:12px 14px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;";
+    wrap.style.cssText = "margin:14px 0 0;width:100%;box-sizing:border-box;background:#F6F4FA;border-radius:8px;padding:12px 14px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;";
     wrap.innerHTML =
-      '<div style="font-size:13px;line-height:1.45;font-weight:600;color:#33254E;margin-bottom:2px;">What kind of product is this?</div>' +
-      '<p style="font-size:12.5px;line-height:1.45;color:#5A5570;margin:0 0 10px;">Shoppers use this to narrow The Market. Pick the closest match, or leave it on None.</p>' +
-      '<select data-subcat-select aria-label="What kind of product is this?" style="display:block;width:100%;max-width:420px;font-family:inherit;font-size:16px;padding:9px 12px;border:1px solid #C9BDE8;border-radius:8px;background:#fff;color:#1A1829;cursor:pointer;box-sizing:border-box;"></select>' +
+      '<div style="font-size:14px;line-height:1.45;font-weight:600;color:#33254E;margin-bottom:2px;">What kind of product is this?</div>' +
+      '<p style="font-size:12px;line-height:1.45;color:#6E6A85;margin:0 0 10px;">Shoppers use this to narrow The Market. Pick the closest match, or leave it on None.</p>' +
+      '<select data-subcat-select aria-label="What kind of product is this?" style="display:block;width:100%;max-width:420px;font-family:inherit;font-size:16px;padding:9px 12px;min-height:48px;border:1px solid #9478DC;border-radius:12px;background:#fff;color:#45415A;cursor:pointer;box-sizing:border-box;"></select>' +
       '<p data-subcat-note style="display:none;font-size:12px;color:#6B6787;margin:8px 0 0;line-height:1.45;"></p>' +
       // The suggest box is folded behind one link: most vendors only ever pick
       // from the list, and the open input + button read like a required field.
-      '<button type="button" data-subcat-fold style="display:inline-block;margin-top:10px;padding:0;border:0;background:none;font-family:inherit;font-size:12.5px;font-weight:600;color:#6002EE;cursor:pointer;text-decoration:underline;">None of these fit? Suggest a new one</button>' +
+      '<button type="button" data-subcat-fold style="display:inline-block;margin-top:10px;padding:0;border:0;background:none;font-family:inherit;font-size:12px;font-weight:600;color:#45415A;cursor:pointer;text-decoration:underline;">None of these fit? Suggest a new one</button>' +
       '<div data-subcat-suggest-wrap style="display:none;border-top:1px dashed #DCD2F2;margin-top:12px;padding-top:10px;">' +
         '<div style="display:flex;gap:6px;">' +
-          '<input data-subcat-suggest maxlength="40" placeholder="For example, power washing" style="flex:1;min-width:0;font-family:inherit;font-size:16px;padding:8px 12px;border:1px solid #C9BDE8;border-radius:8px;background:#fff;color:#1A1829;">' +
-          '<button type="button" data-subcat-suggest-btn style="font-family:inherit;font-size:13px;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid #6002EE;background:#6002EE;color:#fff;cursor:pointer;">Suggest</button>' +
+          '<input data-subcat-suggest maxlength="40" placeholder="For example, power washing" style="flex:1;min-width:0;font-family:inherit;font-size:16px;padding:8px 12px;border:1px solid #C9BDE8;border-radius:8px;background:#fff;color:#45415A;">' +
+          '<button type="button" data-subcat-suggest-btn style="font-family:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #45415A;background:#fff;color:#45415A;cursor:pointer;">Suggest</button>' +
         '</div>' +
         '<p style="font-size:12px;color:#6E6A85;margin:8px 0 0;line-height:1.45;">We review new ones first so the filters stay tidy. Once approved, yours shows up here for everyone.</p>' +
         '<p data-subcat-hint style="font-size:12px;color:#6B6787;margin:8px 0 0;line-height:1.45;"></p>' +
@@ -4731,7 +5002,7 @@ const LokaliProductsPage = (() => {
     hint.appendChild(document.createTextNode('Did you mean '));
     const link = document.createElement('span');
     link.textContent = match.label;
-    link.style.cssText = 'color:#6002EE;font-weight:600;cursor:pointer;text-decoration:underline;';
+    link.style.cssText = 'color:#45415A;font-weight:600;cursor:pointer;text-decoration:underline;';
     link.addEventListener('click', () => {
       if (_subcatList.some(s => s.slug === match.slug)) {
         _selectedSubcat = match.slug;
@@ -4868,7 +5139,7 @@ const LokaliProductsPage = (() => {
     const box = document.createElement('div');
     box.id = 'lok-draft-note';
     box.setAttribute('role', 'status');
-    box.style.cssText = 'font-family:"Plus Jakarta Sans",system-ui,sans-serif;display:block;box-sizing:border-box;width:100%;max-width:100%;flex:0 0 100%;background:#F1ECFE;border:1px solid #D4BFF9;border-radius:12px;padding:12px 14px;margin:10px 0 14px;font-size:14px;line-height:1.45;color:#2E2A47;';
+    box.style.cssText = 'font-family:"Plus Jakarta Sans",system-ui,sans-serif;display:block;box-sizing:border-box;width:100%;max-width:100%;flex:0 0 100%;background:#F6F4FA;border:1px solid #D4BFF9;border-radius:12px;padding:12px 14px;margin:10px 0 14px;font-size:14px;line-height:1.45;color:#2E2A47;';
     const msg = document.createElement('div');
     msg.textContent = 'We kept the ' + 'item' + ' you were adding, photos included. Pick up where you left off.';
     msg.style.cssText = 'white-space:normal;overflow-wrap:anywhere;margin-bottom:8px;';
