@@ -74,7 +74,7 @@
         addrInput.value = addr.slice(0, 120);
         addrInput.dispatchEvent(new Event('input', { bubbles: true }));
         if (nameInput && !isAddr && p.displayName) {
-          nameInput.value = String(p.displayName).slice(0, 80);
+          nameInput.value = (String(p.displayName).split(',')[0].trim() || String(p.displayName)).slice(0, 80);
           nameInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
       }).catch(function () {
