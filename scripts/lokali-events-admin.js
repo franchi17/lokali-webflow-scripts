@@ -33,6 +33,103 @@
 
   function $(sel, r) { return (r || document).querySelector(sel); }
   function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  // Place search (F 2026-12-06 "pull the name of the location from the address ... the same
+  // autocomplete we use for a vendor's address"). Google Places, same site key
+  // (window.LOKALI_GMAPS_KEY). Typing in the address box lists places AND addresses near The
+  // Woodlands; picking a business fills the place name too, picking a street address fills only
+  // the address. No key, no Google, or an error: the boxes stay plain text boxes.
+  function lokPlaceSearch(addrInput, nameInput) {
+    var KEY = (typeof window.LOKALI_GMAPS_KEY === 'string') ? window.LOKALI_GMAPS_KEY.trim() : '';
+    if (!addrInput || addrInput.__lokPS) return;
+    addrInput.__lokPS = true;
+    addrInput.setAttribute('autocomplete', 'off');
+    var dd = null, items = [], active = -1, timer = null, token = null, dead = false;
+    var BIAS = { center: { lat: 30.1658, lng: -95.4613 }, radius: 40000 };
+    function ready() { return window.google && google.maps && google.maps.places && google.maps.places.AutocompleteSuggestion; }
+    function load(cb) {
+      if (ready()) return cb();
+      if (!KEY) return;
+      if (!document.querySelector('script[src*="maps.googleapis.com/maps/api/js"]')) {
+        var sc = document.createElement('script');
+        sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(KEY) + '&libraries=places&loading=async';
+        sc.async = true; document.head.appendChild(sc);
+      }
+      var n = 0; (function wait() { if (ready()) return cb(); if (++n < 60) setTimeout(wait, 200); })();
+    }
+    function hide() { if (dd) dd.style.display = 'none'; active = -1; }
+    function place() {
+      var r = addrInput.getBoundingClientRect();
+      dd.style.left = (r.left + window.scrollX) + 'px'; dd.style.top = (r.bottom + window.scrollY + 4) + 'px'; dd.style.width = r.width + 'px';
+    }
+    function setActive(i) { items.forEach(function (it, j) { it.row.style.background = j === i ? '#F6F2FF' : '#fff'; it.row.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); active = i; }
+    function pick(it) {
+      hide();
+      var pr = it.s.placePrediction; token = null;
+      var p = pr.toPlace();
+      p.fetchFields({ fields: ['displayName', 'formattedAddress', 'types'] }).then(function () {
+        var addr = String(p.formattedAddress || '').replace(/, USA$/, '');
+        var types = p.types || [];
+        var isAddr = types.some(function (t) { return /^(street_address|premise|subpremise|route|postal_code|locality|geocode)$/.test(t); });
+        addrInput.value = addr.slice(0, 120);
+        addrInput.dispatchEvent(new Event('input', { bubbles: true }));
+        if (nameInput && !isAddr && p.displayName) {
+          nameInput.value = String(p.displayName).slice(0, 80);
+          nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }).catch(function () {
+        addrInput.value = String(pr.text && pr.text.text || addrInput.value).slice(0, 120);
+        addrInput.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+    function render(list) {
+      if (!dd) {
+        dd = document.createElement('div'); dd.setAttribute('role', 'listbox');
+        dd.style.cssText = 'position:absolute;z-index:100000;background:#fff;border:1.5px solid #E6DFF5;border-radius:12px;overflow:hidden;font-family:"Plus Jakarta Sans",sans-serif;display:none;';
+        document.body.appendChild(dd);
+      }
+      dd.innerHTML = ''; items = [];
+      (list || []).slice(0, 5).forEach(function (sug) {
+        var pr = sug.placePrediction; if (!pr) return;
+        var main = pr.mainText ? pr.mainText.text : (pr.text ? pr.text.text : '');
+        var sec = pr.secondaryText ? pr.secondaryText.text : '';
+        var row = document.createElement('div'); row.setAttribute('role', 'option');
+        row.style.cssText = 'padding:10px 14px;cursor:pointer;border-top:1px solid #EEE8F8;font-size:14px;line-height:1.4;color:#2B2540;';
+        row.innerHTML = '<b style="font-weight:700;">' + esc(main) + '</b>' + (sec ? '<br><span style="font-size:13px;color:#6E6A85;">' + esc(sec.replace(/, USA$/, '')) + '</span>' : '');
+        var it = { row: row, s: sug };
+        row.addEventListener('mousedown', function (e) { e.preventDefault(); pick(it); });
+        row.addEventListener('mouseenter', function () { setActive(items.indexOf(it)); });
+        dd.appendChild(row); items.push(it);
+      });
+      if (!items.length) return hide();
+      items[0].row.style.borderTop = '0';
+      place(); dd.style.display = 'block';
+    }
+    addrInput.addEventListener('input', function (e) {
+      if (dead || !e.isTrusted) return;
+      var q = addrInput.value.trim();
+      if (timer) clearTimeout(timer);
+      if (q.length < 3) return hide();
+      timer = setTimeout(function () {
+        load(function () {
+          var P = google.maps.places;
+          if (!token) token = new P.AutocompleteSessionToken();
+          P.AutocompleteSuggestion.fetchAutocompleteSuggestions({ input: q, sessionToken: token, includedRegionCodes: ['us'], locationBias: BIAS })
+            .then(function (res) { if (addrInput.value.trim() === q) render(res && res.suggestions); })
+            .catch(function (err) { hide(); if (/denied|not enabled|not authorized|permission|forbidden|api key/i.test(String(err && err.message || err))) dead = true; });
+        });
+      }, 250);
+    });
+    addrInput.addEventListener('keydown', function (e) {
+      if (!dd || dd.style.display === 'none' || !items.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive((active + 1) % items.length); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((active - 1 + items.length) % items.length); }
+      else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick(items[active]); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); hide(); }
+    });
+    addrInput.addEventListener('blur', function () { setTimeout(hide, 150); });
+    window.addEventListener('scroll', function () { if (dd && dd.style.display === 'block') place(); }, true);
+  }
   function money(c) { var d = (Number(c) || 0) / 100; return '$' + d.toLocaleString('en-US', { minimumFractionDigits: (d % 1) ? 2 : 0, maximumFractionDigits: 2 }); }
   function tm(d) { return d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).toLowerCase().replace(/[  ]/g, ' ').replace(':00', ''); }
   function when(s, e) {
@@ -387,8 +484,8 @@
         '<p class="lkea-m" style="margin-top:6px;">Sales tax on tickets depends on the kind of event, so we ask once.</p></div>' +
       '<p class="lkea-m" data-freenote style="display:none;margin-top:8px;">No card, no Lokali fee. Guests reserve with their name and email, confirm by email, and land on the same guest list.</p>' +
       '<label class="lkea-lbl" for="lkea-cap" data-caplbl>Tickets available</label><input class="lkea-in" id="lkea-cap" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="40">' +
-      '<label class="lkea-lbl" for="lkea-pname">Name of the place (optional)</label><input class="lkea-in" id="lkea-pname" maxlength="80" placeholder="Your shop, a studio, a park">' +
-      '<label class="lkea-lbl" for="lkea-place">Address</label><input class="lkea-in" id="lkea-place" maxlength="120">' +
+      '<label class="lkea-lbl" for="lkea-place">Address</label><input class="lkea-in" id="lkea-place" maxlength="120" placeholder="Start typing a place or an address">' +
+      '<label class="lkea-lbl" for="lkea-pname">Name of the place (optional)</label><input class="lkea-in" id="lkea-pname" maxlength="80" placeholder="Fills in when you pick a place, or type it">' +
       '<span class="lkea-lbl">If you cancel the event</span><p class="lkea-m" data-cancelnote style="background:#F3EBFF;border-radius:10px;padding:10px 12px;color:#45415A;">Everyone gets a full refund, with one button.</p>' +
       '<div data-paidonly2><span class="lkea-lbl">If a guest can\'t come</span><div class="lkea-chips" data-refund>' +
         '<button type="button" class="lkea-chip" data-v="none">No refunds</button><button type="button" class="lkea-chip" data-v="2d">Up to 2 days before</button><button type="button" class="lkea-chip" data-v="7d">Up to 7 days before</button></div></div>' +
@@ -417,6 +514,7 @@
     $('#lkea-cap', f).value = ev.capacity || '';
     $('#lkea-place', f).value = ev.place || '';
     $('#lkea-pname', f).value = ev.place_name || '';
+    lokPlaceSearch($('#lkea-place', f), $('#lkea-pname', f));
     $('#lkea-max', f).value = ev.max_per_buyer || 10;
     $('[data-wait]', f).checked = ev.waitlist_enabled !== false;
     var refund = ev.guest_refund || '2d';
