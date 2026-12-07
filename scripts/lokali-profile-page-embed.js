@@ -3000,6 +3000,19 @@ var LokaliProfilePage = (function () {
       '.lok7-change:focus-visible,.lok7-link:focus-visible,.lok7-tile:focus-visible,.lok7-chipbtn:focus-visible,.lok7-sh-row:focus-visible,.lok7-sh-x:focus-visible,.lok7-mini:focus-visible,.lok7-frame:focus-visible{outline:3px solid #9478DC;outline-offset:2px;}',
       // ---- sections: thin heads, no boxes
       '.lok7-h{font:800 19px/1.3 ' + _V7F + ';color:#45415A;margin:40px 0 4px;letter-spacing:-.01em;}',
+      // ---- 2026-12-07 (F: 'hard to tell what's a section... looks like one big form'): each
+      // section is its own white card with a number and, once complete, a Done tag. The number and
+      // the tag are drawn by CSS from data-n / data-done on the heading, so the heading's words
+      // (which other code reads) stay exactly as they were.
+      'html.lok7 ' + F + ' section.section-12.lok7-card{background:#fff !important;border:1px solid #D3C6F1 !important;border-radius:16px !important;padding:16px 16px 18px !important;margin:16px 0 0 !important;}',
+      '@media (min-width:600px){html.lok7 ' + F + ' section.section-12.lok7-card{padding:20px 22px 22px !important;}}',
+      'html.lok7 .lok7-card > .lok7-h{margin:0 0 4px;display:flex;align-items:center;gap:10px;}',
+      'html.lok7 .lok7-card > .lok7-h[data-n]::before{content:attr(data-n);flex:none;width:26px;height:26px;border-radius:50%;background:#EEE6FD;color:#6002EE;font:700 13px/26px ' + _V7F + ';text-align:center;letter-spacing:0;}',
+      'html.lok7 .lok7-card > .lok7-h[data-done="1"]::after{content:"Done";margin-left:auto;flex:none;font:600 12.5px/1 ' + _V7F + ';letter-spacing:0;color:#17634A;background:#EAFAF2;border-radius:999px;padding:6px 10px;}',
+      'html.lok7 .lok7-card .lok7-fold-ck{width:0;overflow:hidden;margin-right:-12px;}',
+      'html.lok7 .lok7-card .lok7-fold:last-child,html.lok7 .lok7-card .lok7-rows:last-child{border-bottom:0;}',
+      'html.lok7 .lok7-card > .lok7-fold:last-child .lok7-fold-row{margin-bottom:-8px;}',
+      'html.lok7 #lok-complete-strip{margin-bottom:4px;}',
       '.lok7-sub{font:400 14px/1.45 ' + _V7F + ';color:#6E6A85;margin:0 0 4px;}',
       // ---- fields
       'html.lok7 ' + F + ' .input-heading{font:600 14px/1.4 ' + _V7F + ' !important;color:#45415A !important;margin:16px 0 6px !important;opacity:1 !important;text-transform:none !important;letter-spacing:0 !important;}',
@@ -3189,8 +3202,29 @@ var LokaliProfilePage = (function () {
 
   // The new head of a section. The Webflow / _mkCard heading row stays in the
   // DOM (hidden by the CSS above) because sections are found by its words.
+  var _V7_SEC_N = { 'About your business': 1, 'Cover photos': 2, 'Your card in The Market': 3, 'How customers reach you': 4, 'Meet the vendor': 5 };
+  // Which section cards say Done. Reads the same checks the basics ring uses.
+  function _v7SecDone(es) {
+    var d = {}; (es || []).forEach(function (e) { d[e.key] = !!e.done; });
+    var meet = _v7.folds && _v7.folds.meet && _v7.folds.meet.btn ? !/^Add/.test(_v7.folds.meet.btn.textContent || '') : !!(_vendor && _vendor.owner_bio);
+    var state = {
+      1: d.name && d.desc && d.tagline && d.category,
+      2: !!(_v7.pfLoaded && _pfPhotos && _pfPhotos.length),
+      3: d.logo,
+      4: d.address,
+      5: meet
+    };
+    var hs = document.querySelectorAll('.lok7-card > .lok7-h[data-n]');
+    for (var i = 0; i < hs.length; i++) {
+      var on = state[hs[i].getAttribute('data-n')] ? '1' : '0';
+      if (hs[i].getAttribute('data-done') !== on) hs[i].setAttribute('data-done', on);
+    }
+  }
   function _v7SecHead(sec, title, sub) {
     var h = _v7El('h2', 'lok7-h', title);
+    var n = _V7_SEC_N[title];
+    if (n) h.setAttribute('data-n', String(n));
+    if (sec.classList) sec.classList.add('lok7-card');
     sec.insertBefore(h, sec.firstChild);
     if (!sub) return h;
     var p = _v7El('p', 'lok7-sub', sub);
@@ -3891,6 +3925,7 @@ var LokaliProfilePage = (function () {
     var es = _rfEssentials(); // the same six checks as before
     es.forEach(function (e) { if (e.key === 'logo' && !e.done && _uploadedProfilePhotoUrl) e.done = true; }); // a logo uploaded this visit counts at once
     var done = es.filter(function (e) { return e.done; }).length, total = es.length;
+    try { _v7SecDone(es); } catch (eSd) {}
     var next = null;
     for (var i = 0; i < es.length; i++) { if (!es[i].done) { next = es[i]; break; } }
     var l1, l2, act = null, actKey = null;
