@@ -740,8 +740,8 @@
       function chip(label, n, g, idx) {
         var b = ce('button', 'lkp-chip' + (state.group === g ? ' on' : '') + (idx >= 3 && g !== state.group ? ' x' : '') + (idx >= 7 && g !== state.group ? ' xx' : ''));
         b.type = 'button';
-        b.appendChild(document.createTextNode(label + ' '));
-        b.appendChild(ce('small', null, String(n)));
+        // No counts on the buttons (F 2026-12-06): in a small shop "New in 2" reads as thin.
+        b.appendChild(document.createTextNode(label));
         b.setAttribute('aria-pressed', state.group === g ? 'true' : 'false');
         b.addEventListener('click', function () { state.group = g; render(true); });
         chips.appendChild(b);
@@ -868,7 +868,7 @@
       var opts = [];
       function opt(label, n, g) {
         var b = ce('button', 'lkp-opt' + (pick.group === g ? ' on' : '')); b.type = 'button';
-        b.appendChild(ce('span', null, label)); b.appendChild(ce('small', null, String(n))); b.appendChild(ce('i'));
+        b.appendChild(ce('span', null, label)); b.appendChild(ce('i')); // no count, same as the buttons
         b.addEventListener('click', function () { pick.group = g; opts.forEach(function (o) { o.el.classList.toggle('on', o.g === g); }); updateGo(); });
         opts.push({ el: b, g: g }); sheet.appendChild(b);
       }

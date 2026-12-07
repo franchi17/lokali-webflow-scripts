@@ -3712,8 +3712,8 @@ const LokaliProductsPage = (() => {
   const GAL_FONT = "'Plus Jakarta Sans',system-ui,sans-serif";
   const galSAPI = () => window.LokaliSupabaseAPI;
   const GAL_WORDS = {
-    collections: { title: 'Collections', one: 'collection', none: 'No collection', add: 'Add collection', name: 'Collection name', bio: 'A few lines about this collection (optional)', count1: 'item', countN: 'items',
-      helpEmpty: 'Group your listings into collections, such as Holiday, Baby gifts or New in. Shoppers can tap one on your storefront to see just those items.',
+    collections: { title: 'Collections', one: 'collection', none: 'No collection', add: 'Add collection', name: 'Collection name', bio: 'About this collection (optional)', count1: 'item', countN: 'items',
+      helpEmpty: 'Group your listings, such as Holiday or Baby gifts. Shoppers tap one to see just those items.',
       help: 'Your storefront shows these above your listings. Open any listing to choose its collection.' },
     artists: { title: 'Artists', one: 'artist', none: 'No artist', add: 'Add artist', name: 'Artist name', bio: 'A few lines about the artist (optional)', count1: 'piece', countN: 'pieces',
       helpEmpty: 'Add your first artist and your storefront becomes a gallery: an artists row, and each piece shows who made it.',
@@ -4084,12 +4084,13 @@ const LokaliProductsPage = (() => {
     '.lokgp-add{border-top:1px dashed #E9DDFF;background:#FCFAFF;padding:10px 12px;}',
     '.lokgp-add summary{cursor:pointer;color:#6002EE;font-size:14px;font-weight:600;}',
     '.lokgp-prev{border:1px solid #E7E2F3;border-radius:12px;background:#fff;overflow:hidden;}',
-    '.lokgp-prev .t{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6B6880;padding:8px 12px;border-bottom:1px solid #E7E2F3;background:#FBFAFE;}',
+    '.lokgp-prev .t{font-size:12.5px;font-weight:600;color:#4A4761;padding:8px 12px;border-bottom:1px solid #E7E2F3;background:#FBFAFE;}',
     '.lokgp-prev .c{display:flex;flex-wrap:wrap;gap:6px;padding:12px;}',
     '.lokgp-prev .c span{font-size:12px;font-weight:600;border:1px solid #E7E2F3;border-radius:999px;padding:5px 10px;color:#3B3850;}',
     '.lokgp-prev .c span.on{border-color:#6002EE;background:#F3EBFF;color:#6002EE;}',
     '.lokgp-prev .c small{font-weight:500;color:#6B6880;margin-left:3px;}',
-    '.lokgp-prev p{font-size:12px;color:#6B6880;margin:0;padding:0 12px 12px;line-height:1.45;}',
+    '.lokgp-prev p{font-size:12px;color:#6B6880;margin:0;padding:12px 12px 10px;line-height:1.45;}',
+    '.lokgp-prev .c + p{padding-top:0;}',
     '.lokgp-radio,.lokgp-opt{white-space:normal;}',
     '@media (max-width:767px){.lokgp-opts,.lokgp-two{grid-template-columns:minmax(0,1fr);}.lokgp-h{padding:12px 14px;}.lokgp-b{padding:14px;}.lokgp-pick{padding-left:12px;}' +
       '.lokgp-row{flex-wrap:wrap;row-gap:6px;}.lokgp-nm{flex:1 1 calc(100% - 50px);}.lokgp-row .lokgp-mini:first-of-type{margin-left:46px;}}'
@@ -4138,7 +4139,8 @@ const LokaliProductsPage = (() => {
     ic.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>';
     const ht = gpEl('div');
     ht.appendChild(gpEl('h3', null, 'Your ' + W.title.toLowerCase()));
-    ht.appendChild(gpEl('p', null, shown + ' ' + (shown === 1 ? W.one : W.title.toLowerCase()) + ' on show. Shoppers always see all your listings; ' + W.title.toLowerCase() + ' appear as filters above them once you have two.'));
+    // F 2026-12-06: one line, no repeats. Empty: what a collection is. Otherwise: the count.
+    ht.appendChild(gpEl('p', null, _galArtists.length ? shown + ' of ' + _galArtists.length + ' on show' : W.helpEmpty));
     h.appendChild(ic); h.appendChild(ht); h.appendChild(gpEl('span', 'lokgp-sp'));
     if (_isFeaturedPlan) h.appendChild(gpEl('span', 'lokgp-feat', 'FEATURED'));
     if (_galSlug) {
@@ -4211,40 +4213,9 @@ const LokaliProductsPage = (() => {
     const err = gpEl('p', 'lokgp-err'); err.style.display = 'none';
     const fail = (m) => { err.textContent = m || 'That did not save. Please try again.'; err.style.display = ''; };
 
-    // what shoppers narrow by
-    left.appendChild(gpEl('p', 'lokgp-lbl', 'On the Gallery page, shoppers narrow your work by'));
-    [['collections', 'My own ' + W.title.toLowerCase(), 'You name them, put them in order and choose which listings go in each.'],
-     ['kinds', "Lokali's kinds", "Picked from each listing's kind. Kinds with only one listing are left out so the row stays tidy."]].forEach(([k, name, desc]) => {
-      const b = gpEl('button', 'lokgp-radio'); b.type = 'button';
-      b.setAttribute('aria-pressed', _galBrowseBy === k ? 'true' : 'false');
-      b.appendChild(gpEl('span', 'lokgp-dot'));
-      const t = gpEl('div'); t.appendChild(gpEl('b', null, name)); t.appendChild(gpEl('span', null, desc)); b.appendChild(t);
-      b.addEventListener('click', async () => {
-        if (_galBrowseBy === k) return;
-        const prev = _galBrowseBy; _galBrowseBy = k; renderGalleryPanel();
-        if (!(await galPrefsSet({ browse_by: k }))) { _galBrowseBy = prev; _galNotice = 'That did not save. Please try again.'; renderGalleryPanel(); }
-      });
-      left.appendChild(b);
-    });
-
-    // the word
-    left.appendChild(gpEl('p', 'lokgp-lbl', 'Call them')).style.marginTop = '14px';
-    const pills = gpEl('div', 'lokgp-pills');
-    ['collections', 'artists'].forEach((key) => {
-      const on = _galLabel === key;
-      const b = gpEl('button', 'lokgp-pill', GAL_WORDS[key].title); b.type = 'button';
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.addEventListener('click', async () => {
-        if (on) return;
-        const prev = _galLabel; _galLabel = key; renderGalleryPanel(); syncGalleryFields();
-        if (!(await galLabelSet(_galVendorId, key))) { _galLabel = prev; _galNotice = 'That did not save. Please try again.'; renderGalleryPanel(); syncGalleryFields(); }
-      });
-      pills.appendChild(b);
-    });
-    left.appendChild(pills);
-
+    // F 2026-12-06: the "narrow by" cards became one link under the preview, and the
+    // Collections / Artists word switch is gone (a storefront's saved word is kept).
     // the list
-    left.appendChild(gpEl('p', 'lokgp-lbl', _galArtists.length ? 'Your ' + W.title.toLowerCase() + ', in the order shoppers see them' : 'Your ' + W.title.toLowerCase()));
     const list = gpEl('div', 'lokgp-list');
     const move = async (i, d) => {
       const j = i + d; if (j < 0 || j >= _galArtists.length) return;
@@ -4267,11 +4238,11 @@ const LokaliProductsPage = (() => {
       else av.textContent = String(a.name || '?').trim().charAt(0).toUpperCase();
       const nm = gpEl('div', 'lokgp-nm'); nm.appendChild(gpEl('b', null, a.name));
       const n = galCount(a.id);
-      nm.appendChild(gpEl('span', null, n + ' ' + (n === 1 ? W.count1 : W.countN) + (a.is_hidden ? ' · hidden from shoppers' : '')));
+      nm.appendChild(gpEl('span', null, n + ' ' + (n === 1 ? W.count1 : W.countN) + (a.is_hidden ? ' · hidden' : '')));
       const up = gpEl('button', 'lokgp-mini', '↑'); up.type = 'button'; up.setAttribute('aria-label', 'Move ' + a.name + ' up'); up.disabled = i === 0;
       const dn = gpEl('button', 'lokgp-mini', '↓'); dn.type = 'button'; dn.setAttribute('aria-label', 'Move ' + a.name + ' down'); dn.disabled = i === _galArtists.length - 1;
       up.addEventListener('click', () => move(i, -1)); dn.addEventListener('click', () => move(i, 1));
-      const items = gpEl('button', 'lokgp-link', _galPicking === a.id ? 'Done' : 'Choose listings'); items.type = 'button';
+      const items = gpEl('button', 'lokgp-link', _galPicking === a.id ? 'Done' : 'Pick listings'); items.type = 'button';
       items.addEventListener('click', () => { _galPicking = _galPicking === a.id ? null : a.id; renderGalleryPanel(); });
       const sw = gpEl('button', 'lokgp-sw'); sw.type = 'button'; sw.setAttribute('role', 'switch');
       sw.setAttribute('aria-checked', a.is_hidden ? 'false' : 'true'); sw.setAttribute('aria-label', 'Show ' + a.name + ' to shoppers');
@@ -4339,7 +4310,7 @@ const LokaliProductsPage = (() => {
             cb.disabled = false;
             const sub = row.querySelector('.lokgp-nm span');
             const nn = galCount(a.id);
-            if (sub) sub.textContent = nn + ' ' + (nn === 1 ? W.count1 : W.countN) + (a.is_hidden ? ' · hidden from shoppers' : '');
+            if (sub) sub.textContent = nn + ' ' + (nn === 1 ? W.count1 : W.countN) + (a.is_hidden ? ' · hidden' : '');
             gpDrawPreview(right, W);
           });
           lab.appendChild(cb); lab.appendChild(document.createTextNode(p.product_name || 'Untitled listing'));
@@ -4348,15 +4319,21 @@ const LokaliProductsPage = (() => {
         list.appendChild(pk);
       }
     });
-    const addWrap = document.createElement('details'); addWrap.className = 'lokgp-add';
-    addWrap.open = !_galArtists.length;
-    addWrap.appendChild(gpEl('summary', null, '+ ' + W.add));
-    addWrap.appendChild(galBuildAddForm());
-    list.appendChild(addWrap);
+    if (_galArtists.length) {
+      const addWrap = document.createElement('details'); addWrap.className = 'lokgp-add';
+      addWrap.appendChild(gpEl('summary', null, '+ ' + W.add));
+      addWrap.appendChild(galBuildAddForm({ save: true }));
+      list.appendChild(addWrap);
+    } else {
+      // No collections yet: the form is the whole job, so no "+ Add" heading above it.
+      const f = galBuildAddForm({ save: true });
+      f.style.borderTop = '0'; f.style.margin = '0'; f.style.padding = '14px';
+      list.appendChild(f);
+    }
     left.appendChild(list);
     const unsorted = products.filter((p) => !(_galLinks[p.id] || []).length).length;
     if (_galArtists.length && unsorted) {
-      left.appendChild(gpEl('p', 'lokgp-note', unsorted + (unsorted === 1 ? ' listing is' : ' listings are') + ' in no ' + W.one + ' yet. ' + (unsorted === 1 ? 'It still shows' : 'They still show') + ' under "All". Tap "Choose listings" on a ' + W.one + ', or open any listing to pick.'));
+      left.appendChild(gpEl('p', 'lokgp-note', unsorted + (unsorted === 1 ? ' listing isn\'t' : ' listings aren\'t') + ' in ' + (galArtMode() ? 'an ' : 'a ') + W.one + ' yet. Shoppers still see ' + (unsorted === 1 ? 'it' : 'them') + ' under All.'));
     }
     left.appendChild(err);
     gpDrawPreview(right, W);
@@ -4365,22 +4342,40 @@ const LokaliProductsPage = (() => {
   const gpDrawPreview = (host, W) => {
     host.innerHTML = '';
     const box = gpEl('div', 'lokgp-prev');
-    box.appendChild(gpEl('div', 't', 'Buttons shoppers see on the Gallery page'));
+    box.appendChild(gpEl('div', 't', 'What shoppers see above your listings'));
     const { chips, kinds } = galShopperChips();
-    const c = gpEl('div', 'c');
-    chips.forEach((x) => { const s = gpEl('span', x.on ? 'on' : null, x.t); s.appendChild(gpEl('small', null, String(x.n))); c.appendChild(s); });
-    box.appendChild(c);
+    // Same as the storefront: names only, no counts (F 2026-12-06).
+    if (chips.length >= 3) {
+      const c = gpEl('div', 'c');
+      chips.forEach((x) => { c.appendChild(gpEl('span', x.on ? 'on' : null, x.t)); });
+      box.appendChild(c);
+    }
+    const wl = W.title.toLowerCase();
+    const withListings = _galArtists.filter((a) => !a.is_hidden && galCount(a.id) > 0).length;
     let why = '';
-    if (chips.length < 3) why = 'The row only appears once there are at least two buttons to choose from.';
-    else if (kinds && _galBrowseBy === 'collections') why = 'No ' + W.title.toLowerCase() + ' with listings on show yet, so shoppers get Lokali\'s kinds for now.';
+    if (_galBrowseBy === 'kinds') why = chips.length >= 3 ? 'Shoppers see your listings grouped by kind.' : 'Once two kinds have two listings each, they show here.';
+    else if (chips.length < 3) why = 'Add two ' + wl + ' with listings and they show here.';
+    else if (kinds) why = (_galArtists.length ? 'Until two ' + wl + ' have listings' : 'Until you add two ' + wl) + ', shoppers see your listings grouped by kind.';
     if (why) box.appendChild(gpEl('p', null, why));
-    if (_galLook !== 'gallery') box.appendChild(gpEl('p', null, 'Your storefront is on the Classic look. Switch on the Look tab to show these.'));
+    // The old "narrow by" choice, now one quiet link.
+    const swap = (_galBrowseBy === 'kinds') ? ['collections', 'Use my ' + wl + ' instead']
+      : (withListings >= 2 ? ['kinds', 'Group by kind instead'] : null);
+    if (swap) {
+      const l = gpEl('button', 'lokgp-link', swap[1]); l.type = 'button';
+      l.style.cssText = 'margin:0 12px 12px;padding:0;font-size:12.5px;';
+      l.addEventListener('click', async () => {
+        const prev = _galBrowseBy; _galBrowseBy = swap[0]; renderGalleryPanel();
+        if (!(await galPrefsSet({ browse_by: swap[0] }))) { _galBrowseBy = prev; _galNotice = 'That did not save. Please try again.'; renderGalleryPanel(); }
+      });
+      box.appendChild(l);
+    }
     host.appendChild(box);
   };
 
   // The add-a-collection form, shared by the older box and the Gallery panel.
-  const galBuildAddForm = () => {
+  const galBuildAddForm = (opts) => {
     const W = galW();
+    const btnWord = opts && opts.save ? 'Save ' + W.one : W.add;
     const form = document.createElement('div');
     form.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;padding-top:12px;margin-top:4px;border-top:1px solid #F1F0F5;';
     const mk = (ph, max) => { const i = document.createElement('input'); i.className = 'w-input'; i.placeholder = ph; i.maxLength = max; i.style.cssText = 'width:100%;box-sizing:border-box;font-family:inherit;margin:0;'; return i; };
@@ -4398,26 +4393,26 @@ const LokaliProductsPage = (() => {
     const photoBtn = document.createElement('label'); photoBtn.htmlFor = 'lok-collection-photo';
     photoBtn.style.cssText = 'display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid #E6E4F0;border-radius:12px;background:#fff;color:#4A4761;font-size:13.5px;font-weight:600;line-height:1.2;cursor:pointer;';
     photoBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>';
-    const photoBtnTxt = document.createElement('span'); photoBtnTxt.textContent = galArtMode() ? 'Add a photo' : 'Add a cover photo';
+    const photoBtnTxt = document.createElement('span'); photoBtnTxt.textContent = galArtMode() ? 'Add a photo (optional)' : 'Add a cover photo (optional)';
     photoBtn.appendChild(photoBtnTxt);
     const photoName = document.createElement('span'); photoName.style.cssText = 'font-size:12.5px;line-height:1.45;color:#6B6880;';
-    photoName.textContent = 'Optional';
+    photoName.textContent = '';
     fPhoto.addEventListener('change', () => {
       const f = fPhoto.files && fPhoto.files[0];
-      photoName.textContent = f ? f.name : 'Optional';
-      photoBtnTxt.textContent = f ? 'Change photo' : (galArtMode() ? 'Add a photo' : 'Add a cover photo');
+      photoName.textContent = f ? f.name : '';
+      photoBtnTxt.textContent = f ? 'Change photo' : (galArtMode() ? 'Add a photo (optional)' : 'Add a cover photo (optional)');
     });
     fPhoto.addEventListener('focus', () => { photoBtn.style.outline = '2px solid #6002EE'; photoBtn.style.outlineOffset = '2px'; });
     fPhoto.addEventListener('blur', () => { photoBtn.style.outline = ''; });
     photoWrap.appendChild(fPhoto); photoWrap.appendChild(photoBtn); photoWrap.appendChild(photoName);
     const msg = document.createElement('div'); msg.style.cssText = 'grid-column:1/-1;font-size:13px;color:#B42318;min-height:1em;';
-    const addB = document.createElement('button'); addB.type = 'button'; addB.textContent = W.add;
+    const addB = document.createElement('button'); addB.type = 'button'; addB.textContent = btnWord;
     addB.style.cssText = galBtnCss + 'background:#6002EE;border:1px solid #6002EE;color:#fff;justify-self:start;';
     addB.addEventListener('click', async () => {
       const name = fName.value.trim();
       msg.textContent = '';
       if (!name) { msg.textContent = 'Enter a name first.'; fName.focus(); return; }
-      addB.disabled = true; addB.textContent = 'Adding…';
+      addB.disabled = true; addB.textContent = 'Saving…';
       try {
         let photo = null;
         const file = fPhoto.files && fPhoto.files[0];
@@ -4438,7 +4433,7 @@ const LokaliProductsPage = (() => {
         const m = String((e && e.message) || '');
         msg.textContent = /LOKALI_LIMIT_REACHED:/.test(m) ? m.split('LOKALI_LIMIT_REACHED:')[1].trim()
           : (m === 'photo' ? 'The photo did not upload. Try a smaller image, or add it without one.' : 'That did not save. Please try again.');
-        addB.disabled = false; addB.textContent = W.add;
+        addB.disabled = false; addB.textContent = btnWord;
       }
     });
     if (!galArtMode()) fName.style.gridColumn = '1/-1'; // alone on its row: as wide as the description under it
