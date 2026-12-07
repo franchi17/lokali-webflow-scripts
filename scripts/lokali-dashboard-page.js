@@ -1234,6 +1234,37 @@
   var A2HS_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
   var a2hsPrompt = null;
   var a2hsMounted = false;
+  // ── Take payments in one tap (F 2026-12-06 'Build the take payments home screen card';
+  // drawing: docs/design/take-payment-home-screen-2026-12/dashboard-phone-calm.png).
+  // A storefront with card payments ON gets this card at the TOP of the home page in
+  // place of the plain home-screen card: the icon it adds opens Orders, with Take a
+  // payment at the top. Same gates as the plain card (phone, not already inside the
+  // app, not closed in the last 30 days), with its own close key so a vendor who closed
+  // the plain card still sees this once.
+  // How the icon opens Orders: whenever this page runs FROM the home-screen icon, it
+  // asks vendor_checkout_live and sets localStorage lok_icon_orders = '1' (cards on) or
+  // removes it (cards off). A few lines in the site HEAD code send an icon launch of
+  // '/' (start_url /?src=homescreen) to /vendor-dashboard/orders when that flag is set
+  // AND a login is stored. Shoppers never get the flag, so their icon opens the homepage.
+  // iPhone: the icon keeps its own storage, so the flag is set the first time the vendor
+  // logs in from the icon (step 4 of the card). Android shares storage: set on install.
+  var TAKE_KEY = 'lokali_a2hs_take_dismissed';
+  var ICON_ORDERS_KEY = 'lok_icon_orders';
+  var a2hsV = null, a2hsLive = null, a2hsChecking = false, iconOrdersDone = false;
+  function checkoutLive(v) {
+    var c = window.LokaliSupabase;
+    if (!v || v.id == null || !c || typeof c.rpc !== 'function') return Promise.resolve(false);
+    return Promise.resolve(c.rpc('vendor_checkout_live', { p_vendors_id: v.id }))
+      .then(function (r) { return !!(r && !r.error && r.data === true); })
+      .catch(function () { return false; });
+  }
+  function rememberIconOrders() {
+    if (iconOrdersDone || !a2hsV) return;
+    iconOrdersDone = true;
+    checkoutLive(a2hsV).then(function (live) {
+      try { if (live) localStorage.setItem(ICON_ORDERS_KEY, '1'); else localStorage.removeItem(ICON_ORDERS_KEY); } catch (e) {}
+    });
+  }
   try {
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
@@ -1244,6 +1275,10 @@
       var c = document.querySelector('[data-a2hs]');
       if (c && c.parentNode) c.parentNode.removeChild(c);
       try { localStorage.setItem(A2HS_KEY, String(Date.now())); } catch (err) {}
+      try { localStorage.setItem(TAKE_KEY, String(Date.now())); } catch (err) {}
+      // Android: the installed app shares this browser's storage, so the very first
+      // launch from the icon can already open Orders (see rememberIconOrders).
+      if (a2hsLive === true) { try { localStorage.setItem(ICON_ORDERS_KEY, '1'); } catch (err) {} }
     });
   } catch (err) {}
 
@@ -1268,17 +1303,125 @@
   var A2HS_ICO_PHONE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512" fill="currentColor" aria-hidden="true" focusable="false" style="width:20px;height:20px;"><path d="M16 64C16 28.7 44.7 0 80 0L304 0c35.3 0 64 28.7 64 64l0 384c0 35.3-28.7 64-64 64L80 512c-35.3 0-64-28.7-64-64L16 64zM224 448a32 32 0 1 0 -64 0 32 32 0 1 0 64 0zM304 64L80 64l0 320 224 0 0-320z"/></svg>';
   var A2HS_ICO_SHARE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true" focusable="false" style="width:13px;height:13px;vertical-align:-2px;margin:0 2px;"><path d="M246.6 9.4c-12.5-12.5-32.8-12.5-45.3 0l-128 128c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 109.3 192 320c0 17.7 14.3 32 32 32s32-14.3 32-32l0-210.7 73.4 73.4c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3l-128-128zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64c0 53 43 96 96 96l256 0c53 0 96-43 96-96l0-64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64c0 17.7-14.3 32-32 32L96 448c-17.7 0-32-14.3-32-32l0-64z"/></svg>';
 
-  function renderHomeScreenCard() {
+  function takeSnoozed() {
+    try {
+      var t = parseInt(localStorage.getItem(TAKE_KEY) || '0', 10);
+      return t && (Date.now() - t) < A2HS_SNOOZE_MS;
+    } catch (e) { return false; }
+  }
+  function takeDismiss() {
+    try { localStorage.setItem(TAKE_KEY, String(Date.now())); } catch (e) {}
+    var c = document.querySelector('[data-a2hs-take]');
+    if (c && c.parentNode) c.parentNode.removeChild(c);
+  }
+  function takeStyles() {
+    if (document.getElementById('lok-ths-css')) return;
+    var st = document.createElement('style');
+    st.id = 'lok-ths-css';
+    st.textContent = [
+      '.lok-ths{position:relative;font-family:"Plus Jakarta Sans",-apple-system,sans-serif;background:#fff;border:1px solid #E7E1F3;border-radius:16px;padding:16px;margin:0 0 16px;color:#1A1829;line-height:1.5;}',
+      '.lok-ths *{box-sizing:border-box;font-family:inherit;}',
+      '.lok-ths-row{display:flex;gap:12px;align-items:flex-start;}',
+      '.lok-ths-ico{width:40px;height:40px;border-radius:12px;background:#F7F5FB;display:flex;align-items:center;justify-content:center;flex:none;}',
+      '.lok-ths-ico span{width:18px;height:28px;border:2.5px solid #6E6A85;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#45415A;line-height:1;}',
+      '.lok-ths-main{min-width:0;padding-right:28px;}',
+      '.lok-ths-title{font-size:16px;font-weight:700;margin:0 0 4px;}',
+      '.lok-ths-new{display:inline-block;background:#E0F5EB;color:#17634A;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:2px;}',
+      '.lok-ths-sub{font-size:13.5px;color:#4A4761;margin:0;}',
+      '.lok-ths-sub b,.lok-ths-steps b{font-weight:700;color:#1A1829;}',
+      '.lok-ths-show{margin-top:12px;min-height:44px;background:#fff;color:#45415A;border:1.5px solid #D9CCF5;border-radius:999px;padding:0 18px;font-size:14px;font-weight:700;cursor:pointer;}',
+      '.lok-ths-show:focus-visible,.lok-ths-btn:focus-visible,.lok-ths-x:focus-visible,.lok-ths-link:focus-visible{outline:2px solid #6002EE;outline-offset:2px;}',
+      '.lok-ths-x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:none;background:none;color:#6E6A85;font-size:16px;line-height:1;cursor:pointer;}',
+      '.lok-ths-lead{font-size:13.5px;font-weight:600;color:#2E2A3D;margin:14px 0 2px;}',
+      '.lok-ths-steps{list-style:none;margin:0;padding:0;}',
+      '.lok-ths-steps li{display:flex;gap:9px;font-size:13.5px;line-height:1.45;margin:8px 0 0;color:#4A4761;}',
+      '.lok-ths-steps li > span{flex:none;width:21px;height:21px;border-radius:50%;background:#F3EBFF;color:#45415A;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;}',
+      '.lok-ths-btn{margin-top:12px;min-height:44px;background:#6002EE;color:#fff;border:none;border-radius:999px;padding:0 20px;font-size:14px;font-weight:700;cursor:pointer;}',
+      '.lok-ths-link{display:inline-block;margin-top:12px;color:#45415A;font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;}'
+    ].join('');
+    document.head.appendChild(st);
+  }
+  function renderTakeCard(isIOS, ua) {
+    var top = homeTopAnchor();
+    if (!top || !top.parentNode || takeSnoozed()) return;
+    takeStyles();
+    a2hsMounted = true;
+    var chrome = /CriOS/.test(ua || '');
+    var how;
+    if (isIOS) {
+      how = '<p class="lok-ths-lead">On this iPhone, in ' + (chrome ? 'Chrome' : 'Safari') + ':</p><ol class="lok-ths-steps">' +
+        (chrome
+          ? '<li><span>1</span><div>Tap <b>Share</b> ' + A2HS_ICO_SHARE + ' in the address bar.</div></li>'
+          : '<li><span>1</span><div>Tap <b>•••</b> next to the address, then <b>Share</b>. (Older iPhones: tap Share ' + A2HS_ICO_SHARE + ' at the bottom.)</div></li>') +
+        '<li><span>2</span><div>Tap <b>Add to Home Screen</b>. Don\'t see it? Scroll down the list.</div></li>' +
+        '<li><span>3</span><div>Keep <b>Open as Web App</b> on, then tap <b>Add</b>.</div></li>' +
+        '<li><span>4</span><div><b>Open the new icon now and log in.</b> Do this at home, not at the market. The icon keeps its own login.</div></li>' +
+        '</ol>';
+    } else {
+      how = '<p class="lok-ths-lead">On this phone:</p><ol class="lok-ths-steps">' +
+        '<li><span>1</span><div>Tap <b>Add to home screen</b> below, then <b>Install</b> (not "Create shortcut").</div></li>' +
+        '<li><span>2</span><div>Tap the new Lokali icon. It opens Orders, ready to take a payment.</div></li>' +
+        '</ol><button type="button" class="lok-ths-btn" data-a2hs-install>Add to home screen</button>';
+    }
+    how += '<div><a class="lok-ths-link" href="/vendor-resources/getting-paid#take">See the full guide &rarr;</a></div>';
+
+    var card = document.createElement('div');
+    card.className = 'lok-ths';
+    card.setAttribute('data-a2hs', '');
+    card.setAttribute('data-a2hs-take', '');
+    card.innerHTML =
+      '<button type="button" class="lok-ths-x" data-ths-close aria-label="Close">✕</button>' +
+      '<div class="lok-ths-row"><div class="lok-ths-ico" aria-hidden="true"><span>L</span></div>' +
+        '<div class="lok-ths-main">' +
+          '<p class="lok-ths-title">Take payments in one tap<span class="lok-ths-new" data-ths-new>New</span></p>' +
+          '<p class="lok-ths-sub">Add Lokali to your home screen. Tapping it opens Orders, with <b>Take a payment</b> at the top. No app store needed.</p>' +
+          '<button type="button" class="lok-ths-show" data-ths-show aria-expanded="false" aria-controls="lok-ths-how">Show me how</button>' +
+        '</div></div>' +
+      '<div id="lok-ths-how" data-ths-how hidden>' + how + '</div>';
+    card.querySelector('[data-ths-close]').addEventListener('click', takeDismiss);
+    card.querySelector('[data-ths-show]').addEventListener('click', function () {
+      var b = this, h = card.querySelector('[data-ths-how]'), n = card.querySelector('[data-ths-new]');
+      h.hidden = false; b.setAttribute('aria-expanded', 'true'); b.style.display = 'none';
+      if (n) n.style.display = 'none';
+    });
+    var install = card.querySelector('[data-a2hs-install]');
+    if (install) install.addEventListener('click', function () {
+      if (!a2hsPrompt) return;
+      var p = a2hsPrompt; a2hsPrompt = null;
+      try {
+        p.prompt();
+        if (p.userChoice) p.userChoice.then(function (r) {
+          if (r && r.outcome === 'accepted') {
+            try { localStorage.setItem(ICON_ORDERS_KEY, '1'); } catch (e) {}
+            takeDismiss();
+          } else install.style.display = 'none'; // the prompt can only be shown once
+        }).catch(function () {});
+      } catch (e) { install.style.display = 'none'; }
+    });
+    top.parentNode.insertBefore(card, top);
+  }
+
+  function renderHomeScreenCard(v) {
+    if (v) a2hsV = v;
+    if (!a2hsV) return; // the Android listener can fire before the page has its storefront
+    if (a2hsStandalone()) { rememberIconOrders(); return; }
     if (a2hsMounted) return;
     var anchor = homeBottomAnchor();
     if (!anchor || !anchor.parentNode) return;
-    if (a2hsStandalone() || a2hsSnoozed()) return;
     var coarse = false;
     try { coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) {}
     if (!coarse) return;
     var ua = navigator.userAgent || '';
     var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (!isIOS && !a2hsPrompt) return; // Android: wait for beforeinstallprompt (re-called from the listener)
+    if (a2hsLive === null) {
+      if (a2hsChecking) return;
+      a2hsChecking = true;
+      checkoutLive(a2hsV).then(function (live) { a2hsLive = live; a2hsChecking = false; renderHomeScreenCard(); });
+      return;
+    }
+    if (a2hsLive) { renderTakeCard(isIOS, ua); return; }
+    if (a2hsSnoozed()) return;
 
     gamStyles();
     a2hsMounted = true;
@@ -1359,7 +1502,7 @@
 
     // Milestones + referral cards + home-screen card (best-effort; mount after the quick actions now)
     renderGamification(v && v.id);
-    renderHomeScreenCard();
+    renderHomeScreenCard(v);
   }
 
   // ── #90 first-run setup wizard ─────────────────────────────────────────────
