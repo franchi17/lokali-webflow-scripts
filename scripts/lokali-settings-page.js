@@ -1586,7 +1586,10 @@
     // Emails: by who they are from, one pause switch at the end.
     retitle('toggle-notify-inquiry', 'A customer sends you a message', 'Includes the reminder when a message is still waiting for a reply.');
     retitle('toggle-notify-review', 'Someone leaves a review', null);
-    retitle('toggle-notify-announcements', 'Product news and tips', null);
+    // F 2026-12-06 'Yes, rename it': the old name read like Lokali announcements, so a vendor
+    // could turn off their weekly tips AND monthly report without knowing (copy editor,
+    // product designer, vendor success review). Same words as every email footer.
+    retitle('toggle-notify-announcements', 'Tips and your monthly report', 'A small weekly step, check-ins and your monthly numbers.');
     retitle('toggle-notify-promotional', 'Offers and spotlight openings', null);
     ['toggle-notify-circle', 'toggle-notify-letter'].forEach(function (id) {
       var i = toggleInput(id); if (i) i.setAttribute('role', 'switch');
