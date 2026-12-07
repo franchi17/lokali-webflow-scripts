@@ -105,6 +105,13 @@ const LokaliServicesPage = (() => {
       S + ' .lok-gspot b,' + S + ' .lok-gspot span{font-size:14px;font-weight:600;color:#6E6A85;max-width:26ch;}',
       S + ' .lok-gspot span{font-weight:400;}',
       S + '.lok-grid{gap:16px;}',
+      // 2026-12-07 (F: 'the add service card is longer than the rest'): lokali-dashboard.js gives
+      // every card 16px underneath on top of the grid's own 16px gap, and the dashed tiles have
+      // none, so the tiles stretched 16px past the cards. One gap for everything. Also: no Webflow
+      // hover box around the whole grid, and the old (hidden) count line takes no row space.
+      S + '.lok-grid > .service-card[data-service-id]{margin-bottom:0 !important;}',
+      S + ',' + S + ':hover{border:0 !important;border-radius:0 !important;}',
+      S + '.lok-grid > .div-block-79{grid-column:1 / -1;margin:0 !important;}',
       // cards
       S + ' .lok-gc{border:1px solid #E7E1F3;border-radius:14px;}',
       S + ' .lok-gc:hover{border-color:#CFC4E6;box-shadow:0 4px 14px rgba(69,65,90,.08)!important;}',

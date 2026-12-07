@@ -101,6 +101,13 @@ const LokaliProductsPage = (() => {
       L + '.filter-bar select,' + L + '.filter-bar .select-field{height:48px!important;border:1px solid #9478DC!important;border-radius:12px!important;font:500 16px/1.2 ' + F + '!important;color:#45415A!important;padding:0 40px 0 14px!important;}',
       // ---------- list: sections ----------
       L + '.lok-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))!important;gap:16px!important;}',
+      // 2026-12-07 (F: 'the add card is longer than the rest'): same fix as Services. Cards lose the
+      // extra 16px underneath (the grid gap already spaces them), no Webflow hover box around the
+      // grid, and the old hidden count line takes no row space.
+      L + '.lok-grid > .product-card[data-product-id]{margin-bottom:0 !important;}',
+      '#products-stack,#products-stack:hover{border:0 !important;border-radius:0 !important;}',
+      L + '.lok-grid > .div-block-79{grid-column:1 / -1;margin:0 !important;}',
+      L + '.lok-grid > .lok-add-tile{margin-bottom:0 !important;}',
       L + '.lok-gsec{flex-direction:column!important;align-items:flex-start!important;gap:4px!important;margin:16px 0 0!important;}',
       L + '.lok-gsec h3{font:800 19px/1.3 ' + F + '!important;text-transform:none!important;letter-spacing:0!important;color:#45415A!important;}',
       L + '.lok-gsec span{font:500 14px/1.5 ' + F + '!important;color:#6E6A85!important;}',
