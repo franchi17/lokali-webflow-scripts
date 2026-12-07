@@ -3009,9 +3009,10 @@ var LokaliProfilePage = (function () {
       'html.lok7 .lok7-card > .lok7-h{margin:0 0 4px;display:flex;align-items:center;gap:10px;}',
       'html.lok7 .lok7-card > .lok7-h[data-n]::before{content:attr(data-n);flex:none;width:26px;height:26px;border-radius:50%;background:#EEE6FD;color:#6002EE;font:700 13px/26px ' + _V7F + ';text-align:center;letter-spacing:0;}',
       'html.lok7 .lok7-card > .lok7-h[data-done="1"]::after{content:"Done";margin-left:auto;flex:none;font:600 12.5px/1 ' + _V7F + ';letter-spacing:0;color:#17634A;background:#EAFAF2;border-radius:999px;padding:6px 10px;}',
-      'html.lok7 .lok7-card .lok7-fold-ck{width:0;overflow:hidden;margin-right:-12px;}',
-      'html.lok7 .lok7-card .lok7-fold:last-child,html.lok7 .lok7-card .lok7-rows:last-child{border-bottom:0;}',
-      'html.lok7 .lok7-card > .lok7-fold:last-child .lok7-fold-row{margin-bottom:-8px;}',
+      'html.lok7 .lok7-card .lok7-fold-ck{width:0;overflow:hidden;}',
+      'html.lok7 .lok7-card .lok7-fold-ck + .lok7-fold-txt{margin-left:-12px;}',
+      'html.lok7 .lok7-card .lok7-fold{border-bottom:0;margin-bottom:-10px;}',
+      'html.lok7 .lok7-card .lok7-fold-body{padding-bottom:14px;}',
       'html.lok7 #lok-complete-strip{margin-bottom:4px;}',
       '.lok7-sub{font:400 14px/1.45 ' + _V7F + ';color:#6E6A85;margin:0 0 4px;}',
       // ---- fields
