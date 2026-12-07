@@ -1248,9 +1248,38 @@
   // AND a login is stored. Shoppers never get the flag, so their icon opens the homepage.
   // iPhone: the icon keeps its own storage, so the flag is set the first time the vendor
   // logs in from the icon (step 4 of the card). Android shares storage: set on install.
+  // Two icons (F 2026-12-06 'Build it now', after the pink-L drawing): inside the icon the
+  // vendor picks what THIS icon opens (lok_icon_choice = 'take' | 'dash'); the flag the head
+  // code reads becomes '1' (Take a payment) or 'dash' (My dashboard). iPhone icons keep their
+  // own storage, so each icon keeps its own choice. A second, pink "Lokali Pay" icon comes from
+  // the Safari card's pink switch (or ?payicon=1): it swaps the apple-touch-icon to the pink L
+  // (the logo's last L, #EE0290), names it Lokali Pay, drops the manifest link so the iPhone
+  // keeps this page's address as the icon's start (?icon=pay), and the head code then stores
+  // 'take' for that icon on its first launch. Android allows one icon: its press-and-hold menu
+  // (manifest shortcuts, served by the Worker) offers Take a payment and the dashboard.
   var TAKE_KEY = 'lokali_a2hs_take_dismissed';
   var ICON_ORDERS_KEY = 'lok_icon_orders';
+  var ICON_CHOICE_KEY = 'lok_icon_choice';
+  var PAY_ICON_URL = (function () {
+    var file = 'lokali-pay-icon-180.png';
+    try {
+      var s = document.currentScript && document.currentScript.src;
+      if (s && /\/scripts\/lokali-dashboard-page(\.min)?\.js/.test(s)) return s.replace(/\/scripts\/lokali-dashboard-page.*$/, '/assets/' + file);
+    } catch (e) {}
+    return 'https://cdn.jsdelivr.net/gh/franchi17/lokali-webflow-scripts@main/assets/' + file;
+  })();
   var a2hsV = null, a2hsLive = null, a2hsChecking = false, iconOrdersDone = false;
+  var wantPayIcon = false;
+  try { wantPayIcon = new URLSearchParams(window.location.search).get('payicon') === '1'; } catch (e) {}
+  function iconChoice() {
+    try { var c = localStorage.getItem(ICON_CHOICE_KEY); return (c === 'dash' || c === 'take') ? c : ''; } catch (e) { return ''; }
+  }
+  function writeIconFlag(live) {
+    try {
+      if (!live) localStorage.removeItem(ICON_ORDERS_KEY);
+      else localStorage.setItem(ICON_ORDERS_KEY, iconChoice() === 'dash' ? 'dash' : '1');
+    } catch (e) {}
+  }
   function checkoutLive(v) {
     var c = window.LokaliSupabase;
     if (!v || v.id == null || !c || typeof c.rpc !== 'function') return Promise.resolve(false);
@@ -1262,8 +1291,75 @@
     if (iconOrdersDone || !a2hsV) return;
     iconOrdersDone = true;
     checkoutLive(a2hsV).then(function (live) {
-      try { if (live) localStorage.setItem(ICON_ORDERS_KEY, '1'); else localStorage.removeItem(ICON_ORDERS_KEY); } catch (e) {}
+      a2hsLive = live;
+      writeIconFlag(live);
+      if (live) renderIconChoice();
     });
+  }
+
+  // Inside the icon only, card payments on: "This Lokali icon opens: Take a payment / My dashboard".
+  function renderIconChoice() {
+    var top = homeTopAnchor();
+    if (!top || !top.parentNode || document.querySelector('[data-icon-choice]')) return;
+    takeStyles();
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var cur = iconChoice() === 'dash' ? 'dash' : 'take';
+    var opt = function (val, label) {
+      return '<label class="lok-ths-opt"><input type="radio" name="lok-icon-opens" value="' + val + '"' + (cur === val ? ' checked' : '') + '><span>' + label + '</span></label>';
+    };
+    var more = isIOS
+      ? '<button type="button" class="lok-ths-more" data-ic-more aria-expanded="false" aria-controls="lok-ic-pay">Want two icons? Add a pink Lokali Pay icon</button>' +
+        '<div id="lok-ic-pay" data-ic-pay hidden><p class="lok-ths-sub" style="margin-top:8px;">Each icon remembers its own choice. Copy this link, open it in <b>Safari</b>, and follow the steps there. You\'ll log in once in the new icon.</p>' +
+        '<button type="button" class="lok-ths-btn" data-ic-copy>Copy link</button></div>'
+      : '<p class="lok-ths-sub" style="margin-top:10px;">Tip: press and hold the Lokali icon to open either one.</p>';
+    var card = document.createElement('div');
+    card.className = 'lok-ths';
+    card.setAttribute('data-icon-choice', '');
+    card.innerHTML =
+      '<fieldset class="lok-ths-set"><legend class="lok-ths-title">This Lokali icon opens</legend>' +
+        '<div class="lok-ths-opts">' + opt('take', 'Take a payment') + opt('dash', 'My dashboard') + '</div></fieldset>' +
+      '<p class="lok-ths-saved" data-ic-saved aria-live="polite"></p>' + more;
+    var saved = card.querySelector('[data-ic-saved]');
+    Array.prototype.forEach.call(card.querySelectorAll('input[name="lok-icon-opens"]'), function (r) {
+      r.addEventListener('change', function () {
+        if (!r.checked) return;
+        try { localStorage.setItem(ICON_CHOICE_KEY, r.value); } catch (e) {}
+        writeIconFlag(true);
+        saved.textContent = 'Saved. Next time you tap this icon it opens ' + (r.value === 'dash' ? 'your dashboard.' : 'Take a payment.');
+      });
+    });
+    var mb = card.querySelector('[data-ic-more]');
+    if (mb) mb.addEventListener('click', function () {
+      var box = card.querySelector('[data-ic-pay]');
+      box.hidden = !box.hidden;
+      mb.setAttribute('aria-expanded', box.hidden ? 'false' : 'true');
+    });
+    var cp = card.querySelector('[data-ic-copy]');
+    if (cp) cp.addEventListener('click', function () {
+      var link = window.location.origin + '/vendor-dashboard/dashboard?payicon=1';
+      var done = function () { cp.textContent = 'Link copied'; };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, function () { window.prompt('Copy this link:', link); });
+        else window.prompt('Copy this link:', link);
+      } catch (e) { window.prompt('Copy this link:', link); }
+    });
+    top.parentNode.insertBefore(card, top);
+  }
+
+  // Safari only: turn the icon this page would add into the pink "Lokali Pay" one.
+  function usePayIcon() {
+    try {
+      var links = document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="apple-touch-icon-precomposed"]');
+      if (!links.length) { var l = document.createElement('link'); l.rel = 'apple-touch-icon'; document.head.appendChild(l); links = [l]; }
+      Array.prototype.forEach.call(links, function (l) { l.href = PAY_ICON_URL; l.setAttribute('sizes', '180x180'); });
+      var m = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (!m) { m = document.createElement('meta'); m.name = 'apple-mobile-web-app-title'; document.head.appendChild(m); }
+      m.content = 'Lokali Pay';
+      // Without the manifest, the iPhone takes the name, picture and start address from this page.
+      Array.prototype.forEach.call(document.querySelectorAll('link[rel="manifest"]'), function (x) { x.parentNode.removeChild(x); });
+      if (window.history && history.replaceState) history.replaceState(null, '', window.location.pathname + '?icon=pay');
+    } catch (e) {}
   }
   try {
     window.addEventListener('beforeinstallprompt', function (e) {
@@ -1278,7 +1374,7 @@
       try { localStorage.setItem(TAKE_KEY, String(Date.now())); } catch (err) {}
       // Android: the installed app shares this browser's storage, so the very first
       // launch from the icon can already open Orders (see rememberIconOrders).
-      if (a2hsLive === true) { try { localStorage.setItem(ICON_ORDERS_KEY, '1'); } catch (err) {} }
+      if (a2hsLive === true) writeIconFlag(true);
     });
   } catch (err) {}
 
@@ -1337,13 +1433,27 @@
       '.lok-ths-steps li{display:flex;gap:9px;font-size:13.5px;line-height:1.45;margin:8px 0 0;color:#4A4761;}',
       '.lok-ths-steps li > span{flex:none;width:21px;height:21px;border-radius:50%;background:#F3EBFF;color:#45415A;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;}',
       '.lok-ths-btn{margin-top:12px;min-height:44px;background:#6002EE;color:#fff;border:none;border-radius:999px;padding:0 20px;font-size:14px;font-weight:700;cursor:pointer;}',
-      '.lok-ths-link{display:inline-block;margin-top:12px;color:#45415A;font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;}'
+      '.lok-ths-link{display:inline-block;margin-top:12px;color:#45415A;font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;}',
+      '.lok-ths-ico-pay{background:#EE0290;}',
+      '.lok-ths-ico-pay span{border:none;width:auto;height:auto;color:#fff;font-size:22px;}',
+      '.lok-ths-pink{margin-top:14px;padding-top:12px;border-top:1px solid #F0EAFA;}',
+      '.lok-ths-more{margin-top:6px;min-height:44px;background:none;border:none;padding:0;color:#45415A;font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;}',
+      '.lok-ths-more:focus-visible,.lok-ths-opt input:focus-visible + span{outline:2px solid #6002EE;outline-offset:2px;}',
+      '.lok-ths-set{border:none;margin:0;padding:0;min-width:0;}',
+      '.lok-ths-set legend{padding:0;margin:0 0 10px;}',
+      '.lok-ths-opts{display:flex;gap:8px;flex-wrap:wrap;}',
+      '.lok-ths-opt{position:relative;flex:1 1 140px;cursor:pointer;}',
+      '.lok-ths-opt input{position:absolute;opacity:0;width:1px;height:1px;}',
+      '.lok-ths-opt span{display:flex;align-items:center;justify-content:center;min-height:44px;border:1.5px solid #E2D8F7;border-radius:12px;padding:0 12px;font-size:14px;font-weight:600;color:#45415A;background:#fff;}',
+      '.lok-ths-opt input:checked + span{border-color:#6002EE;background:#F7F2FF;color:#1A1829;font-weight:700;}',
+      '.lok-ths-saved{font-size:13px;color:#17634A;font-weight:600;margin:8px 0 0;min-height:0;}',
+      '.lok-ths-saved:empty{display:none;}'
     ].join('');
     document.head.appendChild(st);
   }
   function renderTakeCard(isIOS, ua) {
     var top = homeTopAnchor();
-    if (!top || !top.parentNode || takeSnoozed()) return;
+    if (!top || !top.parentNode || (takeSnoozed() && !(isIOS && wantPayIcon))) return;
     takeStyles();
     a2hsMounted = true;
     var chrome = /CriOS/.test(ua || '');
@@ -1354,9 +1464,11 @@
           ? '<li><span>1</span><div>Tap <b>Share</b> ' + A2HS_ICO_SHARE + ' in the address bar.</div></li>'
           : '<li><span>1</span><div>Tap <b>•••</b> next to the address, then <b>Share</b>. (Older iPhones: tap Share ' + A2HS_ICO_SHARE + ' at the bottom.)</div></li>') +
         '<li><span>2</span><div>Tap <b>Add to Home Screen</b>. Don\'t see it? Scroll down the list.</div></li>' +
-        '<li><span>3</span><div>Keep <b>Open as Web App</b> on, then tap <b>Add</b>.</div></li>' +
+        '<li><span>3</span><div data-ths-step3>Keep <b>Open as Web App</b> on, then tap <b>Add</b>.</div></li>' +
         '<li><span>4</span><div><b>Open the new icon now and log in.</b> Do this at home, not at the market. The icon keeps its own login.</div></li>' +
-        '</ol>';
+        '</ol>' +
+        '<div class="lok-ths-pink" data-ths-pinkbox><p class="lok-ths-sub">Want one icon for payments and one for your dashboard?</p>' +
+        '<button type="button" class="lok-ths-more" data-ths-pink>Make this one a pink Lokali Pay icon</button></div>';
     } else {
       how = '<p class="lok-ths-lead">On this phone:</p><ol class="lok-ths-steps">' +
         '<li><span>1</span><div>Tap <b>Add to home screen</b> below, then <b>Install</b> (not "Create shortcut").</div></li>' +
@@ -1384,6 +1496,22 @@
       h.hidden = false; b.setAttribute('aria-expanded', 'true'); b.style.display = 'none';
       if (n) n.style.display = 'none';
     });
+    var pinkOn = function () {
+      usePayIcon();
+      var ico = card.querySelector('.lok-ths-ico');
+      if (ico) ico.className = 'lok-ths-ico lok-ths-ico-pay';
+      var s3 = card.querySelector('[data-ths-step3]');
+      if (s3) s3.innerHTML = 'Name it <b>Lokali Pay</b>, keep <b>Open as Web App</b> on, then tap <b>Add</b>.';
+      var pb = card.querySelector('[data-ths-pinkbox]');
+      if (pb) pb.innerHTML = '<p class="lok-ths-sub"><b>Pink Lokali Pay icon ready.</b> Follow the steps above. It opens Take a payment. You can set your other Lokali icon to open your dashboard.</p>';
+    };
+    var pinkBtn = card.querySelector('[data-ths-pink]');
+    if (pinkBtn) pinkBtn.addEventListener('click', pinkOn);
+    if (isIOS && wantPayIcon) {
+      var sb = card.querySelector('[data-ths-show]');
+      if (sb) sb.click();
+      pinkOn();
+    }
     var install = card.querySelector('[data-a2hs-install]');
     if (install) install.addEventListener('click', function () {
       if (!a2hsPrompt) return;
@@ -1392,7 +1520,7 @@
         p.prompt();
         if (p.userChoice) p.userChoice.then(function (r) {
           if (r && r.outcome === 'accepted') {
-            try { localStorage.setItem(ICON_ORDERS_KEY, '1'); } catch (e) {}
+            writeIconFlag(true);
             takeDismiss();
           } else install.style.display = 'none'; // the prompt can only be shown once
         }).catch(function () {});
