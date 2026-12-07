@@ -301,7 +301,7 @@
       html += '<img class="lke-map" alt="Map of ' + esc(ev.place) + '" loading="lazy" src="https://maps.googleapis.com/maps/api/staticmap?center=' + q +
         '&zoom=15&size=640x300&scale=2&markers=color:0x6002EE%7C' + q + '&key=' + encodeURIComponent(key) + '" onerror="this.style.display=\'none\'">';
     }
-    html += '<div class="lke-where"><span>' + esc(ev.place) + '</span><a href="' + esc(directions(ev.place)) + '" target="_blank" rel="noopener">Directions</a></div>';
+    html += '<div class="lke-where"><span>' + (ev.place_name ? '<b>' + esc(ev.place_name) + '</b><br>' : '') + esc(ev.place) + '</span><a href="' + esc(directions(ev.place)) + '" target="_blank" rel="noopener">Directions</a></div>';
     if (open) html += '<p class="lke-note">' + (free ? 'Free. Spots close when the event starts.' : esc(refundLine(ev.guest_refund)) + ' Ticket sales close when the event starts.') + '</p>';
     html += '</div>';
     ovl.innerHTML = html;

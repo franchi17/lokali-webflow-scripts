@@ -134,13 +134,16 @@
       // and nothing grows into that space, so Login + burger sat beside the logo instead of
       // at the right edge — auto left margin pushes the whole right-side group flush right.
       '@media screen and (max-width:991px){.header-right-side{margin-left:auto;}}',
-      '.lok-burger{position:relative;width:30px;height:18px;flex:0 0 auto;}',
-      '.lok-burger span{position:absolute;left:0;right:0;height:3px;border-radius:20px;',
-      'background:#1A1829;transition:transform .25s ease,top .25s ease;}',
-      '.lok-burger span:first-child{top:3px;}',
-      '.lok-burger span:last-child{top:12px;}',
-      'html.lok-mnav-open .lok-burger span:first-child{top:7.5px;transform:rotate(45deg);}',
-      'html.lok-mnav-open .lok-burger span:last-child{top:7.5px;transform:rotate(-45deg);}',
+      // F 2026-12-06 'thin the public menu to match': same lines as the dashboard phone menu
+      // (lokali-dashboard-mobile-nav.js #lok-ham): 22px wide, 2px thick, #45415A.
+      '.lok-burger{position:relative;width:22px;height:14px;flex:0 0 auto;}',
+      '.lok-burger span{position:absolute;left:0;right:0;height:2px;border-radius:20px;',
+      'background:#45415A;transition:transform .25s ease,top .25s ease;}',
+      '.lok-burger span:first-child{top:2px;}',
+      '.lok-burger span:last-child{top:10px;}',
+      'html.lok-mnav-open .lok-burger span:first-child{top:6px;transform:rotate(45deg);}',
+      'html.lok-mnav-open .lok-burger span:last-child{top:6px;transform:rotate(-45deg);}',
+      '@media (prefers-reduced-motion:reduce){.lok-burger span{transition:none;}}',
       // #98 F5 — 992–1149px (iPad landscape / small laptop): the desktop nav's middle grid
       // track is too narrow and the links render UNDER the Login button (measured 15px overlap
       // at 1024). Rather than fight the grid, run the burger nav through that range too.

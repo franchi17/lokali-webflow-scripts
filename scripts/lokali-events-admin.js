@@ -33,6 +33,104 @@
 
   function $(sel, r) { return (r || document).querySelector(sel); }
   function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  // Place search (F 2026-12-06 "pull the name of the location from the address ... the same
+  // autocomplete we use for a vendor's address"). Google Places, same site key
+  // (window.LOKALI_GMAPS_KEY). Typing in the address box lists places AND addresses near The
+  // Woodlands; picking a business fills the place name too, picking a street address fills only
+  // the address. No key, no Google, or an error: the boxes stay plain text boxes.
+  function lokPlaceSearch(addrInput, nameInput) {
+    var KEY = (typeof window.LOKALI_GMAPS_KEY === 'string') ? window.LOKALI_GMAPS_KEY.trim() : '';
+    if (!addrInput || addrInput.__lokPS) return;
+    addrInput.__lokPS = true;
+    addrInput.setAttribute('autocomplete', 'off');
+    var dd = null, items = [], active = -1, timer = null, token = null, dead = false;
+    var BIAS = { center: { lat: 30.1658, lng: -95.4613 }, radius: 40000 };
+    function ready() { return window.google && google.maps && google.maps.places && google.maps.places.AutocompleteSuggestion; }
+    function load(cb) {
+      if (ready()) return cb();
+      if (!KEY) return;
+      if (!document.querySelector('script[src*="maps.googleapis.com/maps/api/js"]')) {
+        var sc = document.createElement('script');
+        sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(KEY) + '&libraries=places&loading=async';
+        sc.async = true; document.head.appendChild(sc);
+      }
+      var n = 0; (function wait() { if (ready()) return cb(); if (++n < 60) setTimeout(wait, 200); })();
+    }
+    function hide() { if (dd) dd.style.display = 'none'; active = -1; }
+    function place() {
+      var r = addrInput.getBoundingClientRect();
+      dd.style.left = (r.left + window.scrollX) + 'px'; dd.style.top = (r.bottom + window.scrollY + 6) + 'px'; dd.style.width = r.width + 'px';
+    }
+    function setActive(i) { items.forEach(function (it, j) { it.row.style.background = j === i ? '#F6F2FF' : '#fff'; it.row.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); active = i; }
+    function pick(it) {
+      hide();
+      var pr = it.s.placePrediction; token = null;
+      var p = pr.toPlace();
+      p.fetchFields({ fields: ['displayName', 'formattedAddress', 'types'] }).then(function () {
+        var addr = String(p.formattedAddress || '').replace(/, USA$/, '');
+        var types = p.types || [];
+        var isAddr = types.some(function (t) { return /^(street_address|premise|subpremise|route|postal_code|locality|geocode)$/.test(t); });
+        addrInput.value = addr.slice(0, 120);
+        addrInput.dispatchEvent(new Event('input', { bubbles: true }));
+        if (nameInput && !isAddr && p.displayName) {
+          nameInput.value = String(p.displayName).slice(0, 80);
+          nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }).catch(function () {
+        addrInput.value = String(pr.text && pr.text.text || addrInput.value).slice(0, 120);
+        addrInput.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+    function render(list) {
+      if (!dd) {
+        dd = document.createElement('div'); dd.setAttribute('role', 'listbox');
+        dd.style.cssText = 'position:absolute;z-index:100000;background:#fff;border:1.5px solid #E6DFF5;border-radius:12px;overflow:hidden;font-family:"Plus Jakarta Sans",sans-serif;display:none;box-shadow:0 8px 24px rgba(69,65,90,.10);';
+        document.body.appendChild(dd);
+      }
+      dd.innerHTML = ''; items = [];
+      (list || []).slice(0, 5).forEach(function (sug) {
+        var pr = sug.placePrediction; if (!pr) return;
+        var main = pr.mainText ? pr.mainText.text : (pr.text ? pr.text.text : '');
+        var sec = pr.secondaryText ? pr.secondaryText.text : '';
+        var row = document.createElement('div'); row.setAttribute('role', 'option');
+        row.style.cssText = 'padding:10px 14px;cursor:pointer;border-top:1px solid #EEE8F8;font-size:14px;line-height:1.4;color:#2B2540;';
+        row.innerHTML = '<b style="font-weight:700;">' + esc(main) + '</b>' + (sec ? '<br><span style="font-size:13px;color:#6E6A85;">' + esc(sec.replace(/, USA$/, '')) + '</span>' : '');
+        var it = { row: row, s: sug };
+        row.addEventListener('mousedown', function (e) { e.preventDefault(); pick(it); });
+        row.addEventListener('mouseenter', function () { setActive(items.indexOf(it)); });
+        dd.appendChild(row); items.push(it);
+      });
+      if (!items.length) return hide();
+      items[0].row.style.borderTop = '0';
+      var by = document.createElement('div'); by.style.cssText = 'padding:6px 14px;border-top:1px solid #EEE8F8;font-size:11px;color:#6E6A85;text-align:right;'; by.textContent = 'Powered by Google'; dd.appendChild(by);
+      place(); dd.style.display = 'block';
+    }
+    addrInput.addEventListener('input', function (e) {
+      if (dead || !e.isTrusted) return;
+      var q = addrInput.value.trim();
+      if (timer) clearTimeout(timer);
+      if (q.length < 3) return hide();
+      timer = setTimeout(function () {
+        load(function () {
+          var P = google.maps.places;
+          if (!token) token = new P.AutocompleteSessionToken();
+          P.AutocompleteSuggestion.fetchAutocompleteSuggestions({ input: q, sessionToken: token, includedRegionCodes: ['us'], locationBias: BIAS })
+            .then(function (res) { if (addrInput.value.trim() === q) render(res && res.suggestions); })
+            .catch(function (err) { hide(); if (/denied|not enabled|not authorized|permission|forbidden|api key/i.test(String(err && err.message || err))) dead = true; });
+        });
+      }, 250);
+    });
+    addrInput.addEventListener('keydown', function (e) {
+      if (!dd || dd.style.display === 'none' || !items.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive((active + 1) % items.length); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((active - 1 + items.length) % items.length); }
+      else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick(items[active]); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); hide(); }
+    });
+    addrInput.addEventListener('blur', function () { setTimeout(hide, 150); });
+    window.addEventListener('scroll', function () { if (dd && dd.style.display === 'block') place(); }, true);
+  }
   function money(c) { var d = (Number(c) || 0) / 100; return '$' + d.toLocaleString('en-US', { minimumFractionDigits: (d % 1) ? 2 : 0, maximumFractionDigits: 2 }); }
   function tm(d) { return d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).toLowerCase().replace(/[  ]/g, ' ').replace(':00', ''); }
   function when(s, e) {
@@ -104,7 +202,7 @@
       '.lkea-btn2{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #E5D4FD;background:#fff;color:#6002EE;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;}',
       '.lkea-link{border:0;background:none;color:#6002EE;font-weight:600;font-size:13px;cursor:pointer;padding:6px 0;}',
       '.lkea-lbl{display:block;font-size:13px;color:#6E6A85;margin:14px 0 4px;}',
-      '.lkea-in{width:100%;min-height:46px;border:1px solid #E7E1F3;border-radius:10px;padding:0 12px;font-size:16px;color:#1A1829;background:#fff;}',
+      '.lkea-in{width:100%;min-height:46px;border:1px solid #E7E1F3;border-radius:10px;padding:0 12px;font-size:16px;color:#1A1829;background:#fff;}.lkea-in:focus{outline:none;border-color:#6002EE;box-shadow:0 0 0 3px #E9DEFF;}',
       'textarea.lkea-in{min-height:96px;padding:10px 12px;line-height:1.5;}',
       '.lkea-chips{display:flex;gap:8px;flex-wrap:wrap;}',
       '.lkea-chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #E7E1F3;background:#fff;color:#45415A;font-size:13px;cursor:pointer;}',
@@ -337,7 +435,7 @@
     var v = VIEWS && VIEWS[String(ev.id)] ? Number(VIEWS[String(ev.id)].views) || 0 : 0;
     c.innerHTML = dateTile(ev) +
       '<div class="lkea-evb"><p class="lkea-t">' + esc(ev.title) + (ev.canceled_at ? ' <span class="lkea-m" style="display:inline;">· canceled</span>' : '') + '</p>' +
-      '<p class="lkea-m">' + (past ? '' : '<b class="lkea-cd">' + esc(countdown(ev)) + '</b> · ') + esc(timeRange(ev)) + ' · ' + esc(priceWord(ev)) + ' · ' + esc(ev.place) + '</p>' +
+      '<p class="lkea-m">' + (past ? '' : '<b class="lkea-cd">' + esc(countdown(ev)) + '</b> · ') + esc(timeRange(ev)) + ' · ' + esc(priceWord(ev)) + ' · ' + esc([ev.place_name, ev.place].filter(Boolean).join(', ')) + '</p>' +
       (past ? '' : '<div class="lkea-bar" aria-hidden="true"><i data-fill style="width:0%"></i></div>') +
       '<p class="lkea-m" data-sold style="margin-top:' + (past ? '4' : '0') + 'px;">' + esc(ev.capacity) + ' ' + unit + '</p>' +
       '<div class="lkea-acts">' + (past ? '' : '<button type="button" class="lkea-btn" data-s>Share with your customers</button>') +
@@ -365,8 +463,8 @@
   function showForm(ev, again) {
     var isNew = !ev || !!again;
     var srcId = again && ev ? ev.id : null;
-    if (again && ev) ev = { title: ev.title, description: ev.description, photo_url: ev.photo_url, starts_at: ev.starts_at, ends_at: ev.ends_at, place: ev.place, price_cents: ev.price_cents, capacity: ev.capacity, max_per_buyer: ev.max_per_buyer, guest_refund: ev.guest_refund, waitlist_enabled: ev.waitlist_enabled, event_kind: ev.event_kind || null };
-    ev = ev || { title: '', description: '', photo_url: '', starts_at: null, ends_at: null, place: V.address || V.business_name || '', price_cents: null, capacity: null, max_per_buyer: 10, guest_refund: '2d', waitlist_enabled: true };
+    if (again && ev) ev = { title: ev.title, description: ev.description, photo_url: ev.photo_url, starts_at: ev.starts_at, ends_at: ev.ends_at, place: ev.place, place_name: ev.place_name || null, price_cents: ev.price_cents, capacity: ev.capacity, max_per_buyer: ev.max_per_buyer, guest_refund: ev.guest_refund, waitlist_enabled: ev.waitlist_enabled, event_kind: ev.event_kind || null };
+    ev = ev || { title: '', description: '', photo_url: '', starts_at: null, ends_at: null, place: V.address || V.business_name || '', place_name: '', price_cents: null, capacity: null, max_per_buyer: 10, guest_refund: '2d', waitlist_enabled: true };
     var s = fromIso(ev.starts_at), e = fromIso(ev.ends_at);
     root.innerHTML = ''; root.className = 'lkea-nv';
     var back = document.createElement('button'); back.type = 'button'; back.className = 'lkea-link'; back.textContent = 'Back to events';
@@ -387,7 +485,8 @@
         '<p class="lkea-m" style="margin-top:6px;">Sales tax on tickets depends on the kind of event, so we ask once.</p></div>' +
       '<p class="lkea-m" data-freenote style="display:none;margin-top:8px;">No card, no Lokali fee. Guests reserve with their name and email, confirm by email, and land on the same guest list.</p>' +
       '<label class="lkea-lbl" for="lkea-cap" data-caplbl>Tickets available</label><input class="lkea-in" id="lkea-cap" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="40">' +
-      '<label class="lkea-lbl" for="lkea-place">Where is it?</label><input class="lkea-in" id="lkea-place" maxlength="120">' +
+      '<label class="lkea-lbl" for="lkea-place">Where is it?</label><input class="lkea-in" id="lkea-place" maxlength="120" placeholder="Start typing a place or an address">' +
+      '<label class="lkea-lbl" for="lkea-pname">Name of the place (optional)</label><input class="lkea-in" id="lkea-pname" maxlength="80" placeholder="Fills in when you pick from the list. You can also type it.">' +
       '<span class="lkea-lbl">If you cancel the event</span><p class="lkea-m" data-cancelnote style="background:#F3EBFF;border-radius:10px;padding:10px 12px;color:#45415A;">Everyone gets a full refund, with one button.</p>' +
       '<div data-paidonly2><span class="lkea-lbl">If a guest can\'t come</span><div class="lkea-chips" data-refund>' +
         '<button type="button" class="lkea-chip" data-v="none">No refunds</button><button type="button" class="lkea-chip" data-v="2d">Up to 2 days before</button><button type="button" class="lkea-chip" data-v="7d">Up to 7 days before</button></div></div>' +
@@ -415,6 +514,8 @@
     $('#lkea-price', f).value = ev.price_cents ? (ev.price_cents / 100) : '';
     $('#lkea-cap', f).value = ev.capacity || '';
     $('#lkea-place', f).value = ev.place || '';
+    $('#lkea-pname', f).value = ev.place_name || '';
+    lokPlaceSearch($('#lkea-place', f), $('#lkea-pname', f));
     $('#lkea-max', f).value = ev.max_per_buyer || 10;
     $('[data-wait]', f).checked = ev.waitlist_enabled !== false;
     var refund = ev.guest_refund || '2d';
@@ -526,13 +627,14 @@
       var price = kind === 'free' ? 0 : Math.round(parseFloat($('#lkea-price', f).value) * 100);
       var cap = parseInt($('#lkea-cap', f).value, 10);
       var place = $('#lkea-place', f).value.replace(/\s+/g, ' ').trim();
+      var placeName = $('#lkea-pname', f).value.replace(/\s+/g, ' ').trim().slice(0, 80) || null;
       var max = Math.max(1, Math.min(20, parseInt($('#lkea-max', f).value, 10) || 10));
       var problem = !title ? 'Add the event name.' : !starts ? 'Add the date and start time.' : (isNew && new Date(starts) < new Date()) ? 'That start time has already passed.'
         : (kind === 'paid' && !(price >= 100)) ? 'Add a ticket price of at least $1, or choose Free.' : price > 100000 ? 'Ticket price can be up to $1,000.' : (kind === 'paid' && !evKind) ? 'Choose what kind of event this is.'
         : !(cap >= 1 && cap <= 2000) ? 'Add how many tickets are available (1 to 2,000).' : !place ? 'Add where it is.' : '';
       if (problem) { msg.innerHTML = '<p class="lkea-err">' + esc(problem) + '</p>'; return; }
       var row = { title: title, description: $('#lkea-desc', f).value.trim() || null, photo_url: photo || null, starts_at: starts, ends_at: ends,
-        place: place, price_cents: price, capacity: cap, max_per_buyer: max, guest_refund: refund, waitlist_enabled: !!$('[data-wait]', f).checked,
+        place: place, place_name: placeName, price_cents: price, capacity: cap, max_per_buyer: max, guest_refund: refund, waitlist_enabled: !!$('[data-wait]', f).checked,
         event_kind: kind === 'paid' ? evKind : null };
       var btn = $('[data-save]', f); btn.disabled = true; btn.textContent = 'Saving';
       var oldCap = ev.capacity || 0;

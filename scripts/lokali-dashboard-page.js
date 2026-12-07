@@ -246,7 +246,8 @@
     '.lok-chip.live i{width:7px;height:7px;border-radius:50%;background:#1D6A45;display:inline-block;}',
     '.lok-chip.off{background:#F1ECFE;color:#5B21D6;}',
     '.lok-chip.paused{background:#EEEDF6;color:#4A4761;}',
-    '.lok-chip.plan{background:#FDE6F2;color:#B0006A;}',
+    // F 2026-12-06 (menu button review): plan chip was hot pink, off-palette; now lavender.
+    '.lok-chip.plan{background:#F3EBFF;color:#4B2BA8;}',
     '.lok-chip.plan.free{background:#EEEDF6;color:#4A4761;}',
     '#lok-hd .lok-btns{display:flex;gap:8px;flex-wrap:wrap;}',
     '.lok-btn{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:8px 14px;border-radius:9px;font-size:13px;font-weight:700;text-decoration:none;border:1px solid #E5D4FD;background:#fff;color:#6002EE;font-family:inherit;cursor:pointer;line-height:1.2;}',

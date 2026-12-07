@@ -846,7 +846,7 @@
       forVendor: function (vendorId, limit) {
         return withClient(function (c) {
           return c.from('vendor_posts')
-            .select('id,created_at,vendors_id,kind,body,place,starts_at,ends_at,repeats_weekly')
+            .select('id,created_at,vendors_id,kind,body,place,place_name,starts_at,ends_at,repeats_weekly')
             .eq('vendors_id', vendorId).is('deleted_at', null)
             .order('created_at', { ascending: false }).limit(limit || 12);
         });
@@ -856,9 +856,9 @@
         return withClient(function (c) {
           return c.from('vendor_posts').insert({
             vendors_id: vendorId, kind: f.kind, body: f.body || '',
-            place: f.place || null, starts_at: f.starts_at || null, ends_at: f.ends_at || null,
+            place: f.place || null, place_name: f.place_name || null, starts_at: f.starts_at || null, ends_at: f.ends_at || null,
             repeats_weekly: f.repeats_weekly === true
-          }).select('id,created_at,vendors_id,kind,body,place,starts_at,ends_at,repeats_weekly').single();
+          }).select('id,created_at,vendors_id,kind,body,place,place_name,starts_at,ends_at,repeats_weekly').single();
         });
       },
       remove: function (postId) {

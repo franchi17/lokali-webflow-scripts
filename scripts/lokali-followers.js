@@ -30,6 +30,104 @@
   var KIND_T = { where: "Where I'll be", 'new': 'New item', orders: 'Orders open', soldout: 'Sold out' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
+
+  // Place search (F 2026-12-06 "pull the name of the location from the address ... the same
+  // autocomplete we use for a vendor's address"). Google Places, same site key
+  // (window.LOKALI_GMAPS_KEY). Typing in the address box lists places AND addresses near The
+  // Woodlands; picking a business fills the place name too, picking a street address fills only
+  // the address. No key, no Google, or an error: the boxes stay plain text boxes.
+  function lokPlaceSearch(addrInput, nameInput) {
+    var KEY = (typeof window.LOKALI_GMAPS_KEY === 'string') ? window.LOKALI_GMAPS_KEY.trim() : '';
+    if (!addrInput || addrInput.__lokPS) return;
+    addrInput.__lokPS = true;
+    addrInput.setAttribute('autocomplete', 'off');
+    var dd = null, items = [], active = -1, timer = null, token = null, dead = false;
+    var BIAS = { center: { lat: 30.1658, lng: -95.4613 }, radius: 40000 };
+    function ready() { return window.google && google.maps && google.maps.places && google.maps.places.AutocompleteSuggestion; }
+    function load(cb) {
+      if (ready()) return cb();
+      if (!KEY) return;
+      if (!document.querySelector('script[src*="maps.googleapis.com/maps/api/js"]')) {
+        var sc = document.createElement('script');
+        sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(KEY) + '&libraries=places&loading=async';
+        sc.async = true; document.head.appendChild(sc);
+      }
+      var n = 0; (function wait() { if (ready()) return cb(); if (++n < 60) setTimeout(wait, 200); })();
+    }
+    function hide() { if (dd) dd.style.display = 'none'; active = -1; }
+    function place() {
+      var r = addrInput.getBoundingClientRect();
+      dd.style.left = (r.left + window.scrollX) + 'px'; dd.style.top = (r.bottom + window.scrollY + 6) + 'px'; dd.style.width = r.width + 'px';
+    }
+    function setActive(i) { items.forEach(function (it, j) { it.row.style.background = j === i ? '#F6F2FF' : '#fff'; it.row.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); active = i; }
+    function pick(it) {
+      hide();
+      var pr = it.s.placePrediction; token = null;
+      var p = pr.toPlace();
+      p.fetchFields({ fields: ['displayName', 'formattedAddress', 'types'] }).then(function () {
+        var addr = String(p.formattedAddress || '').replace(/, USA$/, '');
+        var types = p.types || [];
+        var isAddr = types.some(function (t) { return /^(street_address|premise|subpremise|route|postal_code|locality|geocode)$/.test(t); });
+        addrInput.value = addr.slice(0, 120);
+        addrInput.dispatchEvent(new Event('input', { bubbles: true }));
+        if (nameInput && !isAddr && p.displayName) {
+          nameInput.value = String(p.displayName).slice(0, 80);
+          nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }).catch(function () {
+        addrInput.value = String(pr.text && pr.text.text || addrInput.value).slice(0, 120);
+        addrInput.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+    function render(list) {
+      if (!dd) {
+        dd = document.createElement('div'); dd.setAttribute('role', 'listbox');
+        dd.style.cssText = 'position:absolute;z-index:100000;background:#fff;border:1.5px solid #E6DFF5;border-radius:12px;overflow:hidden;font-family:"Plus Jakarta Sans",sans-serif;display:none;box-shadow:0 8px 24px rgba(69,65,90,.10);';
+        document.body.appendChild(dd);
+      }
+      dd.innerHTML = ''; items = [];
+      (list || []).slice(0, 5).forEach(function (sug) {
+        var pr = sug.placePrediction; if (!pr) return;
+        var main = pr.mainText ? pr.mainText.text : (pr.text ? pr.text.text : '');
+        var sec = pr.secondaryText ? pr.secondaryText.text : '';
+        var row = document.createElement('div'); row.setAttribute('role', 'option');
+        row.style.cssText = 'padding:10px 14px;cursor:pointer;border-top:1px solid #EEE8F8;font-size:14px;line-height:1.4;color:#2B2540;';
+        row.innerHTML = '<b style="font-weight:700;">' + esc(main) + '</b>' + (sec ? '<br><span style="font-size:13px;color:#6E6A85;">' + esc(sec.replace(/, USA$/, '')) + '</span>' : '');
+        var it = { row: row, s: sug };
+        row.addEventListener('mousedown', function (e) { e.preventDefault(); pick(it); });
+        row.addEventListener('mouseenter', function () { setActive(items.indexOf(it)); });
+        dd.appendChild(row); items.push(it);
+      });
+      if (!items.length) return hide();
+      items[0].row.style.borderTop = '0';
+      var by = document.createElement('div'); by.style.cssText = 'padding:6px 14px;border-top:1px solid #EEE8F8;font-size:11px;color:#6E6A85;text-align:right;'; by.textContent = 'Powered by Google'; dd.appendChild(by);
+      place(); dd.style.display = 'block';
+    }
+    addrInput.addEventListener('input', function (e) {
+      if (dead || !e.isTrusted) return;
+      var q = addrInput.value.trim();
+      if (timer) clearTimeout(timer);
+      if (q.length < 3) return hide();
+      timer = setTimeout(function () {
+        load(function () {
+          var P = google.maps.places;
+          if (!token) token = new P.AutocompleteSessionToken();
+          P.AutocompleteSuggestion.fetchAutocompleteSuggestions({ input: q, sessionToken: token, includedRegionCodes: ['us'], locationBias: BIAS })
+            .then(function (res) { if (addrInput.value.trim() === q) render(res && res.suggestions); })
+            .catch(function (err) { hide(); if (/denied|not enabled|not authorized|permission|forbidden|api key/i.test(String(err && err.message || err))) dead = true; });
+        });
+      }, 250);
+    });
+    addrInput.addEventListener('keydown', function (e) {
+      if (!dd || dd.style.display === 'none' || !items.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive((active + 1) % items.length); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((active - 1 + items.length) % items.length); }
+      else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick(items[active]); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); hide(); }
+    });
+    addrInput.addEventListener('blur', function () { setTimeout(hide, 150); });
+    window.addEventListener('scroll', function () { if (dd && dd.style.display === 'block') place(); }, true);
+  }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function nextSaturday() {
     var d = new Date(); var add = (6 - d.getDay() + 7) % 7; if (add === 0) add = 7;
@@ -110,7 +208,7 @@
     // Under 10 followers the post form starts folded to its four choices; a
     // choice (or arriving with #post, as the dashboard's 'Write a post' links do) opens it.
     this.open = /(^|#)post\b/.test(String(location.hash || ''));
-    this.draft = { place: '', date: nextSaturday(), from: '09:00', to: '13:00', weekly: false, body: '' };
+    this.draft = { place_name: '', place: '', date: nextSaturday(), from: '09:00', to: '13:00', weekly: false, body: '' };
     var self = this;
     mount.addEventListener('click', function (e) { self.onClick(e); });
     mount.addEventListener('input', function (e) { self.onInput(e); });
@@ -207,8 +305,9 @@
   Page.prototype.post = function (btn) {
     var d = this.draft, self = this, f = { kind: this.kind, body: (d.body || '').trim() };
     if (this.kind === 'where') {
-      if (!(d.place || '').trim()) return this.fail('Add the place, for example the market name.');
+      if (!(d.place || '').trim()) return this.fail('Add where it is, so neighbors can find it on a map.');
       f.place = d.place.trim();
+      f.place_name = (d.place_name || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
       f.starts_at = localIso(d.date, d.from);
       f.ends_at = d.to ? localIso(d.date, d.to) : null;
       if (!f.starts_at) return this.fail('Pick a date and a start time.');
@@ -227,7 +326,7 @@
         return self.fail(/daily limit/i.test(m) ? 'You have reached 10 posts today. Try again tomorrow.' : 'Something went wrong on our end and your post was not saved. Please try again.');
       }
       if (res && res.data) self.posts.unshift(res.data);
-      self.draft.body = ''; self.draft.place = ''; self.err = '';
+      self.draft.body = ''; self.draft.place = ''; self.draft.place_name = ''; self.err = '';
       self.render(); toast('Posted. It is on your storefront now.');
     });
   };
@@ -264,7 +363,8 @@
     } else {
     if (k === 'where') {
       html += '<p class="lkf-sub" style="margin:0 0 10px;">For markets and pop-ups you are going to, including ones another vendor on Lokali hosts. Hosting your own, with a guest list or tickets? That is an Event.</p>' +
-        '<div class="lkf-row"><div class="lkf-f wide"><label for="lkf-place">Place</label><input class="lkf-in" id="lkf-place" data-d="place" maxlength="120" placeholder="e.g. Saturday farmers market" value="' + esc(d.place) + '"></div></div>' +
+        '<div class="lkf-row"><div class="lkf-f wide"><label for="lkf-place">Where is it?</label><input class="lkf-in" id="lkf-place" data-d="place" maxlength="120" placeholder="Start typing a place or an address" value="' + esc(d.place) + '"></div></div>' +
+        '<div class="lkf-row"><div class="lkf-f wide"><label for="lkf-pname">Name of the place (optional)</label><input class="lkf-in" id="lkf-pname" data-d="place_name" maxlength="80" placeholder="Fills in when you pick from the list. You can also type it." value="' + esc(d.place_name) + '"></div></div>' +
         '<div class="lkf-row">' +
           '<div class="lkf-f"><label for="lkf-date">Date</label><input class="lkf-in" type="date" id="lkf-date" data-d="date" value="' + esc(d.date) + '"></div>' +
           '<div class="lkf-f"><label for="lkf-from">From</label><input class="lkf-in" type="time" id="lkf-from" data-d="from" value="' + esc(d.from) + '"></div>' +
@@ -283,7 +383,7 @@
     html += '<div class="lkf-card"><h2 class="lkf-h2">Your recent posts</h2>';
     if (!this.posts.length) html += '<p class="lkf-sub" style="margin:6px 0 0;">Nothing posted yet. A good first one: where you will be this week.</p>';
     else html += this.posts.map(function (p) {
-      var title = p.kind === 'where' ? (p.place || '') : (p.body || '');
+      var title = p.kind === 'where' ? ([p.place_name, p.place].filter(Boolean).join(' · ')) : (p.body || '');
       var sub = p.kind === 'where' ? [whenText(p), p.body || ''].filter(Boolean).join(' · ') : '';
       return '<div class="lkf-post"><div style="min-width:0"><span class="lkf-pill">' + esc(KIND_T[p.kind] || 'Update') + '</span>' +
         '<p class="lkf-post-t">' + esc(title) + '</p>' + (sub ? '<p class="lkf-post-s">' + esc(sub) + '</p>' : '') + '</div>' +
@@ -291,6 +391,7 @@
     }).join('');
     html += '</div>';
     this.mount.innerHTML = html;
+    lokPlaceSearch(document.getElementById('lkf-place'), document.getElementById('lkf-pname'));
   };
 
   function boot() {
