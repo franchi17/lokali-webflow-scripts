@@ -9,7 +9,8 @@
  *   - the SEATS are the centerpiece: a huge live "N of 50 founding seats still open" on the
  *     left, all 50 seats on the right. Each taken seat shows that founding vendor's own photo
  *     (the public 'Run by' picture on their storefront; F 2026-11-23: vendor photos, not logos),
- *     falling back to their Market cover (work photo). Taken seats with no public storefront stay plain pink.
+ *     falling back to one of their products (SEAT_PHOTO) or their Market cover. Taken seats with no public
+ *     storefront show a hard-coded photo (EXTRA_SEATS); only a seat with no photo anywhere stays pink.
  *   - the perks become a numbered list, the steps three small cards, and the ending says
  *     "Seat N could have your name on it" with a gentle free-plan line.
  *   - dropped, per the sales guides (no pressure): "Customers notice" and "on the terms only
@@ -25,14 +26,22 @@
   'use strict';
   var CAP = 50;
   var HIDE_VENDORS = { '250': true };
-  // 2026-11-24 (F 'What if we put initials?'): founding seats that can't show a photo (the storefront
-  // is switched off or not public yet, so the public vendor list doesn't return it) show the business
-  // initials instead of a plain pink square. Order matters: when a seat starts returning a photo,
-  // the LAST entries drop off first, so list the seats least likely to get a photo first.
-  var INITIAL_SEATS = [
-    { ini: 'BB', name: 'Baxter Blue Woodworks' },
-    { ini: 'SL', name: 'Shuggie by Leah' }
+  // Founding seats the public vendor list can't return (storefront switched off or not public yet).
+  // 2026-11-24 they showed initials; F 2026-12-07: "I am trying to avoid the plain pink", so each now
+  // shows a photo: Russ's own face ("use his actual face") and Leah's necklace (she has no owner photo).
+  // The initials stay as the fallback if a photo fails. Order matters: when a seat starts returning a
+  // photo, the LAST entries drop off first, so list the seats least likely to get a photo first.
+  var MEDIA = 'https://api.golokali.com/storage/v1/object/public/vendor-media/';
+  var EXTRA_SEATS = [
+    { ini: 'BB', name: 'Baxter Blue Woodworks', url: MEDIA + '685/profile/bbw_owner.jpg' },
+    { ini: 'SL', name: 'Shuggie by Leah', url: MEDIA + '907/product/shg_01.jpg' }
   ];
+  // F 2026-12-07 "put the picture of the product if we don't have a picture of the vendor": a vendor
+  // with no owner photo whose Market cover is not a product (Noah's Grace = an event flyer) gets one
+  // of their products here instead. An owner photo, once added, still wins.
+  var SEAT_PHOTO = {
+    '785': MEDIA + '785/product/mv9jubvlqqc4y7.webp'
+  };
   var FONT = '"Plus Jakarta Sans",sans-serif';
 
   function $(s, r) { return (r || document).querySelector(s); }
@@ -112,12 +121,23 @@
         s.style.backgroundImage = 'url("' + seatPhotos[i].url + '")';
         if (typeof seatPhotos[i].fx === 'number' && typeof seatPhotos[i].fy === 'number') s.style.backgroundPosition = seatPhotos[i].fx + '% ' + seatPhotos[i].fy + '%';
       } else if (i < t && seatsLoaded) {
-        var extra = INITIAL_SEATS[i - seatPhotos.length];
-        if (extra) { s.className = 't ini'; s.textContent = extra.ini; s.title = extra.name; }
+        var extra = EXTRA_SEATS[i - seatPhotos.length];
+        if (extra) { s.title = extra.name; extraPhoto(s, extra); }
       }
       wall.appendChild(s);
     }
     wall.setAttribute('aria-label', taken == null ? 'The 50 founding seats' : taken + ' of 50 founding seats taken');
+  }
+
+  // Photo first; if it can't load, the business initials (never a plain pink seat).
+  function extraPhoto(s, extra) {
+    var u = safeUrl(extra.url);
+    function initials() { s.className = 't ini'; s.style.backgroundImage = ''; s.textContent = extra.ini; }
+    if (!u) { initials(); return; }
+    var probe = new Image();
+    probe.onerror = initials;
+    probe.src = u;
+    s.style.backgroundImage = 'url("' + u + '")';
   }
 
   function readCount(src) {
@@ -152,6 +172,8 @@
             var fx = o.owner_focus_x, fy = o.owner_focus_y;
             return { url: u, fx: (fx != null && fy != null) ? Number(fx) : undefined, fy: (fx != null && fy != null) ? Number(fy) : undefined };
           }
+          var pick = safeUrl(SEAT_PHOTO[String(id)]);
+          if (pick) return { url: pick };
           var c = map[id] || map[String(id)], cu = c && safeUrl(c.url);
           return cu ? { url: cu, fx: c.fx, fy: c.fy } : null;
         }).filter(Boolean);

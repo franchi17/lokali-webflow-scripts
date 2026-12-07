@@ -6,13 +6,13 @@
  * Every heading and paragraph that stays is the page's own element, MOVED into
  * the new layout (so the HTML crawlers read is the page's own); only the cover
  * photo, the quote, icons and buttons are new.
- *   - Cover: one neighbor's own storefront photo in a 4:5 frame on the bold
- *     deep pink (F 2026-11-22 'A, cover only'), the
- *     headline on a white card overlapping it. The neighbor ROTATES per visit
- *     (COVERS below, F 2026-11-22: "rotate between a few neighbors but make
- *     sure the images are good and would be received well"). Owner photos
- *     only: posed, well lit, no customers or children. Every vendor photo is
- *     capped near 800px, which is why the frame is not full-bleed.
+ *   - Cover (F 2026-12-07 'D, the wall'): the big white headline straight on
+ *     the deep pink, a white button and a one-line note; on the right a
+ *     honeycomb wall of owners' faces that runs off the right edge and is cut
+ *     the same at top and bottom. Faces are shuffled every visit and each one
+ *     links to that shop (FACES below). Owner photos only: posed, well lit,
+ *     no customers or children, no text, no black backgrounds. Thin 1px white
+ *     edge on each face. Under 1150px the wall drops below the words.
  *   - Under the cover: the opening line, three tags, a link to the letter.
  *   - "The people your neighbors actually recommend": one big quote (the
  *     three storefront cards are gone, so no single business is singled out).
@@ -26,8 +26,8 @@
  * #EE0290 big words, #B0006A buttons and small words. No violet inside the
  * page (violet stays in the header), no orange anywhere.
  *
- * Cover picks live in COVERS below: changing one is an edit here + a script
- * release (no SQL). Vendor rows are only consulted to drop a pick whose
+ * Wall faces live in FACES below: changing one is an edit here + a script
+ * release (no SQL). Vendor rows are only consulted to drop a face whose
  * storefront is no longer published.
  *
  * Deploy: Webflow REGISTERED script (`lokaliabout`, page-level on /about),
@@ -41,17 +41,46 @@
   var STYLE_ID = 'lok-about-style';
   var MEDIA = 'https://api.golokali.com/storage/v1/object/public/vendor-media/';
 
-  // ---- the cover rotation (F 2026-11-22) -------------------------------------
-  // Each owner gets a heads-up first (docs/marketing/site-consistency-2026-11/
-  // about-cover-notes.md); anyone who says no comes off this list.
-  var COVERS = [
-    { vid: 626, slug: 'yeehatx', name: 'Jessica', biz: 'YeeHaTx', what: 'Hat maker', cap: "Jessica, YeeHaTx. Hat maker.", img: MEDIA + '626/owner/muorhpcwha06kt.jpg', pos: '50% 30%', alt: 'Jessica of YeeHaTx with her hats' },
-    { vid: 539, slug: 'mias-table', name: 'Arelys', biz: "Mia's Table", what: 'Restaurant, Shenandoah', cap: "Arelys, Mia's Table. Restaurant, Shenandoah.", img: MEDIA + '539/owner/muylfkmqvv1iar.webp', pos: '60% 40%', alt: "Arelys at Mia's Table" },
-    { vid: 787, slug: 'yaneliz-rosado-law-firm-pllc', name: 'Yaneliz', biz: 'Yaneliz Rosado Law Firm', what: 'Attorney', cap: "Yaneliz, attorney. Yaneliz Rosado Law Firm.", img: MEDIA + '787/owner/mv8qq0ptghh23i.jpg', pos: '50% 25%', alt: 'Yaneliz, attorney' },
-    // 2026-11-24: Baxter Blue Woodworks removed from the rotation at F's request (five covers now).
-    { vid: 688, slug: 'aniko-lifestyle-wellness', name: 'Catherine', biz: 'ANIKO Lifestyle & Wellness', what: 'Wellness', cap: "Catherine, ANIKO Lifestyle & Wellness.", img: MEDIA + '688/owner/mv03xtkmr659cc.jpg', pos: '62% 30%', alt: 'Catherine of ANIKO Lifestyle & Wellness' },
-    { vid: 722, slug: 'the-og-pour-mobile-bar', name: 'The OG Pour', biz: 'The OG Pour Mobile Bar', what: 'Mobile bar', cap: "The OG Pour. Mobile bar.", img: MEDIA + '722/owner/mvpqpszsnvpebr.jpg', pos: '50% 30%', alt: 'The OG Pour mixing drinks at an event' }
-  ];
+  // ---- the wall of faces (F 2026-12-07 'D, the wall': "it makes it look full which is awesome") --
+  // Owners' OWN storefront photos only. Shuffled on every visit; the wall runs off the right edge
+  // and is cut by the same amount at the top and the bottom. Left out on purpose: Baxter Blue / Russ
+  // (685) and Echoed / Umoh (250) per F; F's own Pancha Ventures (92); photos with a child (238, 799),
+  // no face (788, 1136), a name printed on it (824), a black background (798); Zoom Drain (803, its
+  // 'owner' photo is a job photo). A storefront that stops being published drops off (reconcile()).
+  var FACES = [
+    [146, 'paperloom', 'Monica', '146/owner/mtkez2rr257slu.webp'],
+    [248, 'nolasko-insurance-advisors', 'Carlos', '248/owner/msqyvst9yb305xv2.jpg'],
+    [260, 'laso-business-consulting', 'Ernesto', '260/owner%20photo/ernestophotov2.jpg'],
+    [286, 'quori-and-lace', 'Gabriela', '286/owner/mszb2p2wwd6vhb.jpeg'],
+    [430, 'delightful-designs', 'Cristina', '430/owner/mu1rc658f6sjzo.webp'],
+    [431, 'madrone-painting-llc', 'Chris', '431/owner/mu74r5vvuvxyn0.webp'],
+    [446, 'maria-mendizabalfenix-flame-enterprises-llc', 'Maria', '446/owner/mtwh7llin2314tv2.jpg'],
+    [447, 'cherry-dot-store', 'Aleks', '447/owner/mu015u9p0hdh30.webp'],
+    [539, 'mias-table', 'Arelys', '539/owner/muylfkmqvv1iar.webp'],
+    [578, 'the-fairytale-spa-woodland', 'Cristina', '578/owner/muey6fuotahhot.webp'],
+    [610, 'engaged-minds-academy', 'Dominique', '610/owner/muif1hxqrmma6j.webp'],
+    [626, 'yeehatx', 'Jessica', '626/owner/muorhpcwha06kt.jpg'],
+    [628, 'dulce-vida-event-company', 'Kara', '628/owner/muq239zfa2e7xs.jpg'],
+    [629, 'prairie-view-am-extension', 'Alfredo', '629/owner/muq000gkca92d5.webp'],
+    [672, 'the-fitzpatrick-group', 'Kamela', '672/kamelascarbeck.webp'],
+    [684, 'fern-home-and-fashion', 'Cecille', '684/owner/mux0t8oio6gkeo.webp'],
+    [688, 'aniko-lifestyle-wellness', 'Catherine', '688/owner/mv03xtkmr659cc.jpg'],
+    [722, 'the-og-pour-mobile-bar', 'Oscar', '722/owner/mvpqpszsnvpebr.jpg'],
+    [787, 'yaneliz-rosado-law-firm-pllc', 'Yaneliz', '787/owner/mv8qq0ptghh23i.jpg'],
+    [792, 'ttr-crossfit', 'Valeria', '792/owner/mvs8ojeyqdijv9.webp'],
+    [797, 'moco-soda-co', 'Kimberly', '797/owner/mvogkc7v57hfjw.jpg'],
+    [802, 'grounding-fitness', 'Carola and Robert', '802/owner/mw58cbneb885kk.webp'],
+    [807, 'marigold-mum', 'Jenni', '807/owner/mwqhmymvshssif.webp'],
+    [810, 'sceptyr', 'Alexander', '810/owner/mwl1dun6biog7o.webp'],
+    [821, 'sunless-daze', 'Kasie', '821/owner/mw1c7yjpip1cup.webp'],
+    [833, 'narya-law', 'Josiah', '833/josiahplumley.jpg'],
+    [834, 'embrace-change-art-reiki-creative-wellness', 'Andrea', '834/owner/mwb2rlekk43394.webp'],
+    [854, 'enchanted-creations-forever-gifts', 'Olga', '854/owner/mwbool65ywtb3a.webp'],
+    [855, 'wealth-worthy-life', 'Diana', '855/owner/mwchanug0dft7t.webp'],
+    [906, 'alys-lovely-creations', 'Aly', '906/owner/mwk9bx27ivmnio.jpg'],
+    [1023, 'altar-aqua-studio', 'Dana and Oscar', '1023/owner/mwtki8odtisynv.webp'],
+    [1134, 'art-balloon-houston', 'Nallely', '1134/owner/mx6kpyelsogoec.webp']
+  ].map(function (r) { return { vid: r[0], slug: r[1], name: r[2], img: MEDIA + r[3] }; });
   // The nine open areas: `slug` = the alias the Market's ?area= accepts (as in lokali-home.js).
   var AREAS = { 'the woodlands': 'the-woodlands', 'woodforest': 'woodforest', 'shenandoah': 'shenandoah', 'conroe': 'conroe', 'spring': 'spring', 'tomball': 'tomball', 'katy': 'katy', 'sugar land': 'sugar-land', 'houston': 'houston' };
 
@@ -109,19 +138,19 @@
       '.lok-ab .lok-btn.lok-ghost{background:transparent;color:' + C.pd + '!important;}' +
       '.lok-ab .lok-btn.lok-ghost:hover{background:' + C.pk + ';}' +
       '.lok-ab .lok-btn:focus-visible,.lok-ab .lok-ul:focus-visible,.lok-ab a:focus-visible{outline:2px solid ' + C.pd + ';outline-offset:3px;}' +
-      // cover
-      '.lok-ab-cover{background:' + C.pd + ';padding:56px 0 0;}' +
-      '.lok-ab-cover .lok-cv-cap,.lok-ab-cover .lok-cv-cap b{color:#fff;}' +
-      '#lok-ab-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;}' +
-      '.lok-cv-ph{grid-column:2;grid-row:1;margin:0;max-width:560px;justify-self:end;width:100%;}' +
-      '.lok-cv-ph a{display:block;text-decoration:none!important;color:inherit;}' +
-      '.lok-cv-img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:4px;background:#F9D3E8;}' +
-      '.lok-cv-cap{margin-top:12px;font:500 13.5px/1.45 ' + F + ';color:' + C.body + ';}' +
-      '.lok-cv-cap b{font:800 11px/1 ' + F + ';letter-spacing:.14em;text-transform:uppercase;color:' + C.pd + ';margin-right:8px;}' +
-      '.lok-cv-cap a:hover span{text-decoration:underline;text-underline-offset:3px;}' +
-      '.lok-cv-card{grid-column:1;grid-row:1;position:relative;z-index:1;margin-right:-110px;background:#fff;border-radius:6px;padding:44px 44px 46px;box-shadow:0 20px 48px rgba(176,0,106,.10);}' +
-      '#lok-ab-hero h1{font-family:' + F + '!important;font-size:60px!important;line-height:1.02!important;font-weight:800!important;letter-spacing:-.035em!important;color:' + C.ink + '!important;margin:0 0 30px!important;text-wrap:balance;text-transform:none!important;}' +
-      '#lok-ab-hero h1 .lok-hl{color:' + C.pb + ';}' +
+      // cover: big white words on deep pink, a wall of faces on the right (F 2026-12-07 'D, the wall')
+      '.lok-ab-cover{position:relative;overflow:hidden;background:' + C.pd + ';}' +
+      '#lok-ab-hero{position:relative;z-index:2;min-height:640px;display:flex;align-items:center;padding-top:72px;padding-bottom:72px;}' +
+      '.lok-cv-txt{width:46%;max-width:560px;}' +
+      '#lok-ab-hero h1{font-family:' + F + '!important;font-size:80px!important;line-height:.98!important;font-weight:800!important;letter-spacing:-.04em!important;color:#fff!important;margin:0 0 34px!important;text-wrap:balance;text-transform:none!important;}' +
+      '#lok-ab-hero h1 .lok-hl{color:#FFC4E6;}' +
+      '.lok-ab .lok-btn.lok-btn-w{background:#fff;border-color:#fff;color:' + C.pd + '!important;padding:18px 32px;font-size:16px;}' +
+      '.lok-ab .lok-btn.lok-btn-w:hover{background:' + C.pk + ';border-color:' + C.pk + ';}' +
+      '.lok-ab .lok-btn.lok-btn-w:focus-visible,.lok-wall a:focus-visible{outline:2px solid #fff;outline-offset:3px;}' +
+      '.lok-cv-note{margin:22px 0 0;font:600 15px/1.45 ' + F + ';color:#FFE3F2;}' +
+      '.lok-wall{position:absolute;top:0;bottom:0;left:58%;right:0;z-index:1;}' +
+      '.lok-wall a{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;border:1px solid #fff;background:' + C.pk + ';color:' + C.pd + ';font-family:' + F + ';font-weight:800;text-decoration:none!important;}' +
+      '.lok-wall img{display:block;width:100%;height:100%;object-fit:cover;}' +
       '.lok-ab-under{background:' + C.pk + ';padding:44px 0 64px;}' +
       '.lok-un{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:56px;align-items:center;}' +
       '.lok-ab .lok-lede{font-family:' + F + '!important;font-size:19px!important;line-height:1.65!important;color:' + C.body + '!important;margin:0!important;font-weight:400!important;}' +
@@ -206,16 +235,16 @@
       '.lok-ab .lok-role{font:600 14px/1.4 ' + F + '!important;color:' + C.body + '!important;margin:2px 0 0!important;letter-spacing:0!important;text-transform:none!important;}' +
       '.lok-lt-acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px;}' +
       // responsive
-      '@media(max-width:1149px){#lok-ab-hero h1{font-size:50px!important;}.lok-cv-card{margin-right:-80px;padding:36px;}' +
+      '@media(max-width:1149px){#lok-ab-hero{display:block;min-height:0;padding-top:56px;padding-bottom:0;}.lok-cv-txt{width:auto;max-width:640px;}#lok-ab-hero h1{font-size:64px!important;}' +
+        '.lok-wall{position:relative;left:auto;right:auto;height:380px;margin-top:40px;}' +
         '.lok-letter{grid-template-columns:320px minmax(0,1fr);gap:48px;}.lok-ab .lok-lt-face{width:320px!important;height:420px!important;}}' +
       '@media(max-width:991px){.lok-ab .lok-wrap{padding:0 24px;}.lok-ab.lok-sec,.lok-ab-letter{padding-top:56px;padding-bottom:56px;}' +
         '.lok-ab .lok-h2{font-size:30px!important;}.lok-wh-grid{grid-template-columns:1fr;gap:16px;}.lok-two{grid-template-columns:1fr;gap:14px;}' +
         '.lok-un{grid-template-columns:1fr;gap:22px;}.lok-ab .lok-quote{font-size:30px!important;}.lok-ab-q{padding:64px 0 24px;}' +
         '.lok-letter{grid-template-columns:1fr;gap:36px;}.lok-ab .lok-lt-face{width:280px!important;height:364px!important;box-shadow:10px 10px 0 0 ' + C.pk + ';}.lok-open{margin-top:8px;}}' +
       '@media(max-width:767px){.lok-ab .lok-wrap{padding:0 16px;}' +
-        '.lok-ab-cover{padding-top:16px;}#lok-ab-hero{grid-template-columns:1fr;}.lok-cv-ph{grid-column:1;grid-row:1;max-width:none;}' +
-        '.lok-cv-card{grid-column:1;grid-row:2;margin:-64px 12px 0;padding:26px 22px 28px;}#lok-ab-hero h1{font-size:36px!important;margin-bottom:22px!important;}' +
-        '.lok-cv-card .lok-btn{width:100%;}.lok-ab-under{padding:28px 0 44px;}.lok-ab .lok-lede{font-size:16.5px!important;}' +
+        '#lok-ab-hero{padding-top:36px;}#lok-ab-hero h1{font-size:48px!important;margin-bottom:24px!important;}.lok-wall{height:300px;margin-top:28px;}' +
+        '.lok-cv-txt .lok-btn{width:100%;}.lok-ab-under{padding:28px 0 44px;}.lok-ab .lok-lede{font-size:16.5px!important;}' +
         '.lok-ab .lok-quote{font-size:25px!important;}.lok-ab .lok-q-sub{font-size:15.5px!important;}' +
         '.lok-pr-grid{grid-template-columns:1fr;}.lok-pr,.lok-pr:nth-child(even){padding:24px 0;border-right:0;}.lok-pr-ic{width:44px;height:44px;margin-bottom:12px;}.lok-pr-ic svg{width:17px;height:17px;}' +
         '.lok-ab .lok-pr-t{font-size:19px!important;}.lok-ab .lok-pr-b{font-size:15px!important;}' +
@@ -257,32 +286,66 @@
     for (var i = 0; i < kids.length; i++) kids[i].classList.add('lok-ab-old');
   }
 
-  // ---- the cover -------------------------------------------------------------
-  function pickCover(list) {
-    if (!list.length) return null;
-    return list[Math.floor(Math.random() * list.length)];
+  // ---- the wall of faces ----------------------------------------------------
+  var order = null; // this visit's shuffle
+  function shuffled(list) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
   }
-
-  function fillCover(fig, c) {
-    fig.textContent = '';
-    if (!c) { fig.style.display = 'none'; return; }
-    fig.style.display = '';
-    fig.setAttribute('data-vid', String(c.vid));
+  function faceNode(f, d) {
     var a = el('a');
-    a.href = vendorHref(c.slug);
-    a.setAttribute('aria-label', 'Visit ' + c.biz + "'s storefront");
-    var img = el('img', 'lok-cv-img');
-    img.alt = c.alt || '';
+    a.href = vendorHref(f.slug);
+    a.setAttribute('aria-label', "Visit " + f.name + "'s storefront");
+    a.title = f.name;
+    a.style.width = a.style.height = d + 'px';
+    a.style.fontSize = Math.round(d * 0.36) + 'px';
+    var img = el('img');
+    img.alt = '';
     img.decoding = 'async';
-    img.setAttribute('fetchpriority', 'high');
-    if (c.pos) img.style.objectPosition = c.pos;
-    imgSet(img, c.img, 800);
+    // a photo that won't load becomes the first letter of the name, never a hole
+    img.onerror = function () { a.textContent = f.name.charAt(0); };
+    imgSet(img, f.img, d > 120 ? 320 : 200);
     a.appendChild(img);
-    var cap = el('figcaption', 'lok-cv-cap');
-    cap.appendChild(el('b', null, 'On the cover'));
-    cap.appendChild(el('span', null, c.cap));
-    a.appendChild(cap);
-    fig.appendChild(a);
+    return a;
+  }
+  // Honeycomb: rows alternate by half a face, the wall runs off the right edge,
+  // and the stack is centred so the top and bottom are cut by the same amount.
+  function drawWall() {
+    var wall = document.getElementById('lok-ab-wall');
+    if (!wall || !order || !order.length) return;
+    var W = wall.clientWidth, H = wall.clientHeight;
+    if (!W || !H) return;
+    var big = W >= 420 && H >= 500;
+    var D = big ? 150 : (H >= 360 ? 110 : 88), G = big ? 14 : 10, step = D + G, rs = Math.round(step * 0.87);
+    var rows = Math.max(1, Math.ceil((H - D) / rs) + 1), cols = Math.ceil(W / step) + 2;
+    var top = -((rows - 1) * rs + D - H) / 2;
+    var left = big ? 0 : -(step / 2 + ((W - step / 2) % step) / 2); // stacked: centred, bleeding both sides
+    wall.textContent = '';
+    var k = 0;
+    for (var r = 0; r < rows; r++) {
+      for (var q = 0; q < cols; q++) {
+        var x = left + q * step + (r % 2 ? 0 : -step / 2), y = top + r * rs;
+        if (x + D <= 0 || x >= W) continue;
+        var n = faceNode(order[k++ % order.length], D);
+        n.style.left = Math.round(x) + 'px';
+        n.style.top = Math.round(y) + 'px';
+        // faces mostly off the edge are for looks only: no tab stop, not read out
+        var cx = x + D / 2, cy = y + D / 2;
+        if (cx < 0 || cx > W || cy < 0 || cy > H) { n.tabIndex = -1; n.setAttribute('aria-hidden', 'true'); }
+        wall.appendChild(n);
+      }
+    }
+  }
+  var wallW = 0, wallTimer = null;
+  function watchWall() {
+    window.addEventListener('resize', function () {
+      clearTimeout(wallTimer);
+      wallTimer = setTimeout(function () {
+        var wall = document.getElementById('lok-ab-wall');
+        if (wall && wall.clientWidth !== wallW) { wallW = wall.clientWidth; drawWall(); }
+      }, 150);
+    });
   }
 
   function mountHero(sec) {
@@ -293,10 +356,7 @@
     var cover = el('div', 'lok-ab lok-ab-cover');
     var grid = el('div', 'lok-wrap');
     grid.id = 'lok-ab-hero';
-    var fig = el('figure', 'lok-cv-ph');
-    fig.id = 'lok-ab-cover';
-    grid.appendChild(fig);
-    var card = el('div', 'lok-cv-card');
+    var txt = el('div', 'lok-cv-txt');
     // no eyebrow (F 2026-11-25: a label on top of every section reads as machine-made)
     // New headline, only while the Designer copy is the one we replaced.
     if (oneLine(h1.textContent) === NEW_H1) {
@@ -304,12 +364,21 @@
       h1.appendChild(document.createTextNode('Good work deserves '));
       h1.appendChild(el('span', 'lok-hl', 'to be found.'));
     }
-    card.appendChild(h1);
-    card.appendChild(link('lok-btn', 'Meet your neighbors', '/the-market'));
-    grid.appendChild(card);
+    txt.appendChild(h1);
+    txt.appendChild(link('lok-btn lok-btn-w', 'Meet your neighbors', '/the-market'));
+    txt.appendChild(el('p', 'lok-cv-note', 'Some of your neighbors on Lokali. Tap a face to visit their shop.'));
+    grid.appendChild(txt);
+    var wall = el('div', 'lok-wall');
+    wall.id = 'lok-ab-wall';
+    wall.setAttribute('role', 'group');
+    wall.setAttribute('aria-label', 'Some of your neighbors on Lokali');
+    grid.appendChild(wall);
     cover.appendChild(grid);
     sec.appendChild(cover);
-    fillCover(fig, pickCover(COVERS));
+    order = shuffled(FACES);
+    drawWall();
+    wallW = wall.clientWidth;
+    watchWall();
 
     var under = el('div', 'lok-ab lok-ab-under');
     var un = el('div', 'lok-wrap lok-un');
@@ -539,19 +608,18 @@
   }
 
   // ---- live vendor check (non-blocking) -----------------------------------
-  // If the cover's storefront is no longer published, pick again from the
-  // ones that are. Any failure = page as built.
+  // A face whose storefront is no longer published comes off the wall.
+  // Any failure = page as built.
   function reconcile() {
     if (!window.LokaliSupabaseReady || !window.LokaliSupabaseReady.then) return;
     window.LokaliSupabaseReady.then(function (c) {
-      return c.from('vendors').select('id').eq('is_publish_ready', true).limit(500);
+      return c.from('vendors').select('id').eq('is_publish_ready', true).limit(1000);
     }).then(function (res) {
       if (!res || res.error || !Array.isArray(res.data) || !res.data.length) return;
       var live = {};
       res.data.forEach(function (v) { if (v && v.id != null) live[String(v.id)] = true; });
-      var fig = document.getElementById('lok-ab-cover');
-      if (!fig || live[fig.getAttribute('data-vid')]) return;
-      fillCover(fig, pickCover(COVERS.filter(function (c) { return live[String(c.vid)]; })));
+      var keep = (order || []).filter(function (f) { return live[String(f.vid)]; });
+      if (keep.length && order && keep.length !== order.length) { order = keep; drawWall(); }
     }).catch(function (e) {
       try { console.warn('[lokali-about] vendor check skipped:', e && e.message); } catch (x) {}
     });
