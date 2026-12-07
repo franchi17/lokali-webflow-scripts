@@ -28,7 +28,8 @@
     percent: '<line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
     printer: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
     pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
-    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>'
+    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>' // Lucide arrow-left
   };
   function icon(n, px) { return '<svg viewBox="0 0 24 24" width="' + (px || 16) + '" height="' + (px || 16) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="flex:none;">' + IC[n] + '</svg>'; }
 
@@ -68,12 +69,12 @@
       '.sp-name{font-size:16px;font-weight:700;letter-spacing:.01em;overflow-wrap:anywhere;}' +
       '.sp-what{font-size:14px;line-height:1.5;color:' + DUSK + ';margin-top:2px;}' +
       '.sp-stats{font-size:13px;line-height:1.5;color:' + GRAY + ';margin-top:8px;}.sp-stats b{color:' + INK + ';font-weight:700;}' +
-      '.sp-pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:4px 9px;border-radius:999px;margin-left:8px;vertical-align:middle;}' +
+      '.sp-pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;margin-left:8px;vertical-align:middle;}' +
       '.sp-pill.on{background:' + GREEN_L + ';color:' + GREEN + ';}.sp-pill.off,.sp-pill.ended{background:#ECEAF4;color:' + GRAY + ';}.sp-pill.soon{background:' + VIOLET_L + ';color:' + VIOLET + ';}' +
       '.sp-sw{position:relative;width:52px;height:32px;border-radius:999px;border:0;background:#C9C5DB;cursor:pointer;flex:none;padding:0;transition:background .15s;}' +
       '.sp-sw:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(26,24,41,.25);}' +
       '.sp-sw[aria-checked="true"]{background:' + VIOLET + ';}.sp-sw[aria-checked="true"]:after{left:23px;}.sp-sw[disabled]{opacity:.5;cursor:default;}' +
-      '.sp-swwrap{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:' + GRAY + ';padding:6px;margin:-6px;}' +
+      '.sp-swwrap{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;color:' + GRAY + ';padding:6px;margin:-6px;}' +
       '.sp-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}' +
       '.sp-err{font-size:14px;line-height:1.45;color:' + PINK + ';margin-top:10px;}' +
       '.sp-form{background:#fff;border:1px solid ' + VIOLET_B + ';border-radius:16px;padding:18px 16px;margin:0 0 16px;}' +
@@ -97,7 +98,16 @@
       '.sp-print{margin-top:14px;padding-top:14px;border-top:1px solid #EFEDF7;}.sp-print img{display:block;width:100%;max-width:280px;border-radius:12px;border:1px solid ' + LINE + ';}' +
       '#sp-print-sheet{display:none;}' +
       '@media print{@page{size:4in 6in;margin:0;}body.sp-printing>*:not(#sp-print-sheet){display:none!important;}body.sp-printing #sp-print-sheet{display:block!important;}body.sp-printing #sp-print-sheet img{width:100%;height:auto;display:block;}}' +
-      '.sp-how{font-size:13px;line-height:1.6;color:' + GRAY + ';margin:18px 0 0;}' +
+      '.sp-how{margin:18px 0 0;}' +
+      '.sp-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;border:0;background:none;color:' + VIOLET + ';font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none;}' +
+      '.sp-back{margin:0 0 8px -6px;}' +
+      '.sp-choices{display:grid;grid-template-columns:1fr;gap:12px;}' +
+      '.sp-choice{background:#fff;border:1px solid ' + LINE + ';border-radius:16px;padding:18px;}.sp-choice h3{margin:12px 0 4px;font-size:17px;}.sp-choice p{margin:0 0 14px;font-size:15px;line-height:1.55;color:' + DUSK + ';}' +
+      '.sp-amt,.sp-form input[type=date]{max-width:240px;}' +
+      '.sp-pick label{align-items:flex-start;padding-top:12px;}' +
+      '@media(min-width:768px){.sp-choices{grid-template-columns:1fr 1fr;}}' +
+      '@media(min-width:1024px){#lok-sales-page{max-width:1100px;}.sp-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;}.sp-list .sp-card{margin:0;}.sp-form,.sp-how,#lok-sales-page>.sp-note{max-width:760px;}}' +
+      '@media(max-width:480px){.sp-form .sp-acts{flex-direction:column;align-items:stretch;}.sp-form .sp-acts .sp-link{justify-content:center;}.sp-amt,.sp-form input[type=date]{max-width:none;}}' +
       '@media(max-width:480px){.sp-head .sp-btn{flex:1;padding:0 12px;}.sp-two{grid-template-columns:1fr;}}';
     document.head.appendChild(s);
   }
@@ -146,13 +156,15 @@
 
   function card(r) {
     var c = el('div', 'sp-card' + (r.state === 'on' || r.state === 'soon' ? '' : ' off'));
-    var used = r.uses ? 'Used <b>' + r.uses + (r.uses === 1 ? ' time' : ' times') + '</b> · <b>' + money(r.sold_cents) + '</b> sold · ' + money(r.given_cents) + ' in discounts' : 'Not used yet';
+    // sold_cents is what shoppers paid for the pieces AFTER the discount.
+    var used = r.uses ? '<b>' + r.uses + (r.uses === 1 ? ' order' : ' orders') + '</b> · <b>' + money(r.sold_cents) + '</b> in sales after the discount · you gave ' + money(r.given_cents) + ' off'
+      : (r.state === 'ended' ? 'Was not used' : 'Not used yet');
     c.innerHTML =
       '<div class="sp-top">' +
         '<div class="sp-badge">' + icon(r.kind === 'sale' ? 'percent' : 'tag', 20) + '</div>' +
         '<div class="sp-main"><div class="sp-name">' + esc(r.kind === 'sale' ? r.name : r.code) + (r.state === 'soon' || r.state === 'ended' ? '<span class="sp-pill ' + esc(r.state) + '">' + esc(stateText(r)) + '</span>' : '') + '</div>' +
           '<div class="sp-what">' + esc(whatText(r)) + '</div><div class="sp-stats">' + used + '</div></div>' +
-        (r.state === 'ended' ? '' : '<label class="sp-swwrap"><button type="button" class="sp-sw" role="switch" aria-checked="' + (r.is_on ? 'true' : 'false') + '" aria-label="' + esc((r.kind === 'sale' ? r.name : r.code) + (r.is_on ? ', on' : ', off')) + '"></button><span>' + (r.is_on ? 'On' : 'Off') + '</span></label>') +
+        (r.state === 'ended' ? '' : '<label class="sp-swwrap"><button type="button" class="sp-sw" role="switch" aria-checked="' + (r.is_on ? 'true' : 'false') + '" aria-label="' + esc((r.kind === 'sale' ? r.name : r.code) + (r.is_on ? ', on' : ', off')) + '"></button><span>' + (r.is_on ? (S.live ? 'On' : 'Ready') : 'Off') + '</span></label>') +
       '</div><div class="sp-acts"></div><div class="sp-err" hidden></div>';
     var err = c.querySelector('.sp-err'), sw = c.querySelector('.sp-sw'), acts = c.querySelector('.sp-acts');
     if (sw) sw.addEventListener('click', function () {
@@ -163,11 +175,11 @@
       }).catch(function () { sw.disabled = false; err.textContent = 'Could not save. Try again.'; err.hidden = false; });
     });
     if (r.kind === 'code' && r.state === 'on') {
-      var p = el('button', 'sp-btn small'); p.type = 'button'; p.innerHTML = icon('printer') + 'Print a card with this code';
+      var p = el('button', 'sp-btn small'); p.type = 'button'; p.innerHTML = icon('printer') + 'Print a card';
       p.addEventListener('click', function () { openCard(r, c, p); });
       acts.appendChild(p);
     }
-    var e = el('button', 'sp-btn small'); e.type = 'button'; e.innerHTML = icon('pencil') + (r.state === 'ended' ? 'Run it again' : 'Edit');
+    var e = el('button', r.kind === 'code' && r.state === 'on' ? 'sp-link' : 'sp-btn small'); e.type = 'button'; e.innerHTML = icon('pencil') + (r.state === 'ended' ? 'Run it again' : 'Edit');
     e.addEventListener('click', function () { openForm(r.kind, r); });
     acts.appendChild(e);
     return c;
@@ -260,31 +272,49 @@
     }).catch(function () { btn.disabled = false; box.innerHTML = '<div class="sp-err">The card could not be made. Reload the page and try again.</div>'; });
   }
 
+  // One thing at a time (Product designer review 2026-12-05, Krug): a form open =
+  // only the form, with a way back; nothing made yet = two explained choices, each
+  // with its own button; otherwise the two buttons above the list.
   function render(mount) {
     mount.innerHTML = '';
+    if (S.form) {
+      var back = el('button', 'sp-link sp-back'); back.type = 'button'; back.innerHTML = icon('back') + 'Back to sales and codes';
+      back.addEventListener('click', function () { S.form = null; render(mount); });
+      mount.appendChild(back);
+      var fh = el('div'); fh.id = 'sp-form-host'; mount.appendChild(fh);
+      drawForm();
+      try { window.scrollTo({ top: Math.max(0, mount.getBoundingClientRect().top + window.pageYOffset - 90), behavior: 'auto' }); } catch (e0) {}
+      return;
+    }
     if (!S.live) {
       var n = el('div', 'sp-note');
       n.innerHTML = 'Codes and sales work once shoppers can pay by card on your storefront. You can set them up now and they start working the day card payments are on. <a href="/vendor-dashboard/payments">Set up card payments</a>';
       mount.appendChild(n);
     }
-    var head = el('div', 'sp-head');
-    var b1 = el('button', 'sp-btn primary'); b1.type = 'button'; b1.innerHTML = icon('plus') + 'Make a code'; b1.addEventListener('click', function () { openForm('code'); });
-    var b2 = el('button', 'sp-btn'); b2.type = 'button'; b2.innerHTML = icon('percent') + 'Start a sale'; b2.addEventListener('click', function () { openForm('sale'); });
-    head.appendChild(b1); head.appendChild(b2); mount.appendChild(head);
-    var formHost = el('div'); formHost.id = 'sp-form-host'; mount.appendChild(formHost);
     if (!S.rows.length) {
-      var e = el('div', 'sp-empty');
-      e.innerHTML = '<h3>Nothing here yet</h3>' +
-        '<p><b>A code</b> is a word you print on a card or a flyer, like MARKET10. The shopper types it in their bag, and you see how many orders it brought in.</p>' +
-        '<p><b>A sale</b> lowers the prices on your storefront for a few days. Shoppers see your usual price crossed out beside the sale price.</p>';
-      mount.appendChild(e);
+      var two = el('div', 'sp-choices');
+      two.innerHTML =
+        '<div class="sp-choice"><div class="sp-badge">' + icon('tag', 20) + '</div><h3>A code for your cards and flyers</h3>' +
+          '<p>A word you print, like MARKET10. The shopper types it in their bag, and you see how many orders it brought in.</p>' +
+          '<button type="button" class="sp-btn primary" data-k="code">' + icon('plus') + 'Make a code</button></div>' +
+        '<div class="sp-choice"><div class="sp-badge">' + icon('percent', 20) + '</div><h3>A sale on your storefront</h3>' +
+          '<p>Lower prices for a few days. Shoppers see your usual price crossed out beside the sale price.</p>' +
+          '<button type="button" class="sp-btn" data-k="sale">' + icon('percent') + 'Start a sale</button></div>';
+      two.querySelector('[data-k="code"]').addEventListener('click', function () { openForm('code'); });
+      two.querySelector('[data-k="sale"]').addEventListener('click', function () { openForm('sale'); });
+      mount.appendChild(two);
     } else {
-      S.rows.forEach(function (r) { mount.appendChild(card(r)); });
+      var head = el('div', 'sp-head');
+      var b1 = el('button', 'sp-btn primary'); b1.type = 'button'; b1.innerHTML = icon('plus') + 'Make a code'; b1.addEventListener('click', function () { openForm('code'); });
+      var b2 = el('button', 'sp-btn'); b2.type = 'button'; b2.innerHTML = icon('percent') + 'Start a sale'; b2.addEventListener('click', function () { openForm('sale'); });
+      head.appendChild(b1); head.appendChild(b2); mount.appendChild(head);
+      var list = el('div', 'sp-list');
+      S.rows.forEach(function (r) { list.appendChild(card(r)); });
+      mount.appendChild(list);
     }
-    var how = el('div', 'sp-how');
+    var how = el('div', 'sp-note sp-how');
     how.innerHTML = 'You give the discount. Lokali\'s fee and Texas sales tax are worked out on the lower price. Codes work in the shopper\'s bag, not in Take a payment, where you type the amount yourself.';
     mount.appendChild(how);
-    if (S.form) drawForm();
   }
 
   function openForm(kind, row) {
@@ -300,9 +330,8 @@
       all: !(row && row.product_ids && row.product_ids.length), picked: {}, err: ''
     };
     ((row && row.product_ids) || []).forEach(function (id) { S.form.picked[id] = true; });
-    drawForm();
+    render($('lok-sales-page'));
     if (kind === 'sale' && !S.products) loadProducts();
-    var h = $('sp-form-host'); if (h && h.scrollIntoView) { try { h.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }
   }
 
   function loadProducts() {
@@ -348,7 +377,7 @@
     h += '<div class="sp-form"><h3>' + (f.id ? (isSale ? 'Edit this sale' : 'Edit this code') : (isSale ? 'Start a sale' : 'Make a code')) + '</h3>' +
       '<div class="sp-sub">' + (isSale ? 'Lower prices for a few days' : 'Shoppers type it in their bag') + '</div>';
     if (!isSale) {
-      h += '<label for="sp-f-code">The code <small>3 to 20 letters and numbers</small></label><input id="sp-f-code" class="sp-code" type="text" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="MARKET10" value="' + esc(f.code) + '">';
+      h += '<label for="sp-f-code">The code <small>(3 to 20 letters and numbers)</small></label><input id="sp-f-code" class="sp-code" type="text" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="MARKET10" value="' + esc(f.code) + '">';
       h += '<div class="sp-lab">What it takes off</div><div class="sp-seg"><button type="button" data-mode="percent" aria-pressed="' + (f.mode === 'percent') + '">Percent off</button><button type="button" data-mode="amount" aria-pressed="' + (f.mode === 'amount') + '">Dollars off</button></div>';
       h += f.mode === 'amount'
         ? '<div class="sp-amt pre" style="margin-top:8px;"><span>$</span><input id="sp-f-off" type="number" inputmode="decimal" min="1" max="500" step="0.01" placeholder="5.00" aria-label="Dollars off" value="' + esc(f.amount) + '"></div>'
@@ -356,21 +385,21 @@
       h += '<label for="sp-f-min">Smallest order it works on <small>(optional)</small></label><div class="sp-amt pre"><span>$</span><input id="sp-f-min" type="number" inputmode="decimal" min="1" step="0.01" placeholder="25.00" value="' + esc(f.min) + '"></div>';
       h += '<label for="sp-f-end">Last day <small>(optional)</small></label><input id="sp-f-end" type="date" min="' + esc(S.today) + '" value="' + esc(f.ends) + '">';
     } else {
-      h += '<label for="sp-f-name">Name of the sale <small>shoppers see it</small></label><input id="sp-f-name" type="text" maxlength="60" placeholder="Holiday sale" value="' + esc(f.name) + '">';
+      h += '<label for="sp-f-name">Name of the sale <small>(shoppers see it)</small></label><input id="sp-f-name" type="text" maxlength="60" placeholder="Holiday sale" value="' + esc(f.name) + '">';
       h += '<div class="sp-lab">What is on sale</div><div class="sp-seg"><button type="button" data-all="1" aria-pressed="' + (f.all === true) + '">Everything</button><button type="button" data-all="0" aria-pressed="' + (f.all === false) + '">Products I pick</button></div>';
       if (!f.all) {
         if (!S.products) h += '<div class="sp-hint">Loading your products</div>';
         else if (!S.products.length) h += '<div class="sp-hint">You have no products with a price yet. Add a price on your Products page first.</div>';
         else h += '<div class="sp-pick">' + S.products.map(function (p) { return '<label><input type="checkbox" value="' + esc(p.id) + '"' + (f.picked[p.id] ? ' checked' : '') + '>' + esc(p.product_name) + '<em>' + money(Math.round(Number(p.price) * 100)) + '</em></label>'; }).join('') + '</div>';
       }
-      h += '<label for="sp-f-off">How much off</label><div class="sp-amt post"><input id="sp-f-off" type="number" inputmode="numeric" min="1" max="90" step="1" placeholder="20" value="' + esc(f.percent) + '"><span>%</span></div>';
+      h += '<label for="sp-f-off">How much off <small>(percent)</small></label><div class="sp-amt post"><input id="sp-f-off" type="number" inputmode="numeric" min="1" max="90" step="1" placeholder="20" value="' + esc(f.percent) + '"><span>%</span></div>';
       h += '<div class="sp-two"><div><label for="sp-f-start">First day</label><input id="sp-f-start" type="date" min="' + esc(S.today) + '" value="' + esc(f.starts) + '"></div>' +
-        '<div><label for="sp-f-end">Last day</label><input id="sp-f-end" type="date" min="' + esc(S.today) + '" max="' + esc(addDays(f.starts || S.today, 30)) + '" value="' + esc(f.ends) + '"></div></div>';
+        '<div><label for="sp-f-end">Last day <small>(30 days at most)</small></label><input id="sp-f-end" type="date" min="' + esc(S.today) + '" max="' + esc(addDays(f.starts || S.today, 30)) + '" value="' + esc(f.ends) + '"></div></div>';
       h += '<div id="sp-f-prev">' + previewHtml(f) + '</div>';
     }
     h += '<div class="sp-err" id="sp-f-err"' + (f.err ? '' : ' hidden') + ' role="alert">' + esc(f.err) + '</div>';
-    h += '<div class="sp-acts" style="margin-top:16px;"><button type="button" class="sp-btn primary" id="sp-f-go">' + (isSale ? (f.id ? 'Save sale' : 'Start sale') : 'Save code') + '</button><button type="button" class="sp-btn" id="sp-f-x">Cancel</button></div>';
-    h += '<div class="sp-hint">' + (isSale ? 'The crossed-out price is always your product\'s own price. A sale runs for 30 days at most, and you can turn it off at any time.' : 'You can turn it off at any time.') + '</div></div>';
+    h += '<div class="sp-acts" style="margin-top:16px;"><button type="button" class="sp-btn primary" id="sp-f-go">' + (isSale ? (f.id ? 'Save sale' : 'Start sale') : 'Save code') + '</button><button type="button" class="sp-link" id="sp-f-x">Cancel</button></div>';
+    h += '<div class="sp-hint">' + (isSale ? 'The crossed-out price is always your product\'s own price. You can turn the sale off at any time.' : 'You can turn it off at any time.') + '</div></div>';
     host.innerHTML = h;
 
     var seg = host.querySelectorAll('.sp-seg button');
@@ -389,7 +418,7 @@
       var st = host.querySelector('#sp-f-start'), en = host.querySelector('#sp-f-end');
       if (st && en) st.addEventListener('change', function () { en.max = addDays(st.value || S.today, 30); en.min = st.value || S.today; });
     }
-    host.querySelector('#sp-f-x').addEventListener('click', function () { S.form = null; drawForm(); });
+    host.querySelector('#sp-f-x').addEventListener('click', function () { S.form = null; render($('lok-sales-page')); });
     var go = host.querySelector('#sp-f-go');
     go.addEventListener('click', function () {
       readForm(host);
