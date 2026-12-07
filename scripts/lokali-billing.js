@@ -1212,14 +1212,14 @@
     pro: [
       'Elevated place in your category',
       'Your own web address, golokali.com/your-name',
-      '5 photos per listing and a 5-photo portfolio',
+      '5 photos per listing and 5 cover photos',
       'Verified badge and replies to reviews',
       'Booking link and a monthly report'
     ],
     featured: [
       'Everything in Pro',
       'Top of your category',
-      '10 photos per listing and a 15-photo portfolio',
+      '10 photos per listing and 15 cover photos',
       'Calendar on your page, plus a waitlist',
       'Import your catalog from a spreadsheet, and your logo on your QR code'
     ]

@@ -535,6 +535,11 @@
       for (var i = 0; i < hs.length; i++) {
         if (/^\s*Analytics\s*$/.test(hs[i].textContent || '') && !mount.contains(hs[i]) && !(hs[i].closest && hs[i].closest('nav, aside, #sidebar-wrapper'))) { hs[i].style.display = 'none'; break; }
       }
+      // The shell's old line under that heading (the redraw has its own).
+      var ps = document.querySelectorAll('p, div');
+      for (var j = 0; j < ps.length; j++) {
+        if (!ps[j].children.length && /^\s*How many people opened your storefront/.test(ps[j].textContent || '') && !mount.contains(ps[j])) { ps[j].style.display = 'none'; break; }
+      }
     } catch (e) {}
   }
 
