@@ -14,7 +14,7 @@
 
   On <992px: fixed header bar (56px) blended into the page background with a
   hamburger on the RIGHT, content padded down, drawer slides in from the left with a
-  dark overlay; the sidebar becomes a flex column so the account chip + its
+  dark overlay (bar + menu on the LEFT since 2026-12-06); the sidebar becomes a flex column so the account chip + its
   Settings/expansion menu pin to the BOTTOM of the drawer. On desktop all inline
   styles are stripped so the normal layout returns. Gives up after ~6s on pages
   without .section-11 (e.g. The Market).
@@ -38,9 +38,22 @@
       '@media (min-width:992px){#lok-topbar,#lok-overlay{display:none !important;}}',
       // Bar blends into the page background (set from body bg in JS) so it reads
       // as natural top padding, not a floating white slab. Hamburger on the RIGHT.
+      // F 2026-12-06 'A' + movement 1 + medium lines: the menu sits on the LEFT as two
+      // quiet dark lines (no violet box), storefront logo + page name beside it, and a
+      // hairline under the bar. Violet stays for the one main button on each page.
       '#lok-topbar{position:fixed;top:0;left:0;width:100%;height:56px;z-index:2500;',
-      'display:none;align-items:center;justify-content:flex-end;padding:0 14px;',
-      'box-sizing:border-box;background:#EFE9FC;}',
+      'display:none;align-items:center;justify-content:flex-start;gap:6px;padding:0 8px;',
+      'box-sizing:border-box;background:#EFE9FC;border-bottom:1px solid #ECE6F5;',
+      'font-family:"Plus Jakarta Sans",-apple-system,sans-serif;}',
+      '#lok-topbar .lok-tb-logo{width:28px;height:28px;border-radius:50%;flex:0 0 auto;overflow:hidden;',
+      'background:#F3EBFF;color:#45415A;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;text-transform:uppercase;}',
+      '#lok-topbar .lok-tb-logo img{width:100%;height:100%;object-fit:cover;display:block;}',
+      // lokali-notifications.js inserts its bell BEFORE #lok-ham (it was written for the
+      // right-hand button); order + auto margin keep the bell on the RIGHT of the bar.
+      '#lok-topbar > #lok-ham{order:0;}#lok-topbar > .lok-tb-logo{order:1;}#lok-topbar > .lok-tb-name{order:2;}',
+      '#lok-topbar > [data-lok-notif]{order:3;margin-left:auto;}',
+      '#lok-topbar .lok-tb-name{font-size:15px;font-weight:700;color:#45415A;margin-left:4px;',
+      'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
       // Mobile only: sidebar becomes a flex column filling the drawer so the account
       // chip + its Settings/expansion menu pin to the BOTTOM instead of stacking
       // right under the last nav row (Availability).
@@ -53,9 +66,26 @@
       '.section-11 .div-block-29 .lok-acct-chip{background:#F3EBFF !important;border-radius:12px !important;}',
       '}',
       // 44px = mobile tap-target floor (#98); the icon stays 22px.
-      '#lok-ham{width:44px;height:44px;border:none;border-radius:9px;padding:0;',
-      'background:#6002EE;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;}',
-      '#lok-ham svg{width:22px;height:22px;}',
+      // Two 2px lines that turn into an X (same movement as the public header's
+      // .lok-burger), with a soft lavender circle behind the X while the menu is open.
+      '#lok-ham{position:relative;width:44px;height:44px;flex:0 0 auto;border:none;border-radius:50%;padding:0;',
+      'background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;}',
+      '#lok-ham::before{content:"";position:absolute;inset:0;border-radius:50%;background:#F3EBFF;',
+      'transform:scale(0);opacity:0;transition:transform .3s ease,opacity .3s ease;}',
+      '#lok-ham[aria-expanded="true"]::before{transform:scale(1);opacity:1;}',
+      '#lok-ham:focus-visible{outline:2px solid #6002EE;outline-offset:2px;}',
+      '#lok-ham .lok-ln{position:relative;width:22px;height:14px;}',
+      '#lok-ham .lok-ln i{position:absolute;left:0;right:0;height:2px;border-radius:20px;background:#45415A;',
+      'transition:top .3s cubic-bezier(.4,0,.2,1),transform .3s cubic-bezier(.4,0,.2,1);}',
+      '#lok-ham .lok-ln i:first-child{top:2px;}',
+      '#lok-ham .lok-ln i:last-child{top:10px;}',
+      '#lok-ham[aria-expanded="true"] .lok-ln i{top:6px;}',
+      '#lok-ham[aria-expanded="true"] .lok-ln i:first-child{transform:rotate(45deg);}',
+      '#lok-ham[aria-expanded="true"] .lok-ln i:last-child{transform:rotate(-45deg);}',
+      '@media (prefers-reduced-motion:reduce){#lok-ham::before,#lok-ham .lok-ln i{transition:none;}}',
+      // The unread-leads count (lokali-sidebar-account.js) was placed for the old 44px
+      // box's corner; with bare lines it floated far off. Sit it just above the lines' top-right so it never covers them.
+      '#lok-topbar #lok-ham .lok-ham-n{top:-6px;right:-8px;}',
       '#lok-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);',
       'z-index:1500;opacity:0;transition:opacity .3s ease;display:none;}',
       '#lok-overlay.lok-show{display:block;opacity:1;}'
@@ -409,6 +439,44 @@
   }
   function applyMode() { if (mq.matches) enterMobile(); else exitMobile(); }
 
+  // Top bar identity: copy the sidebar chip's avatar (logo image or initials) and the
+  // current page's sidebar link text. The chip fills in after its own data load, so
+  // watch it; hide the logo circle until there is something in it.
+  function pageName() {
+    var cur = sidebar.querySelector('a.w--current');
+    var t = cur ? (cur.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    if (t && t.length <= 24) return t;
+    var h = document.querySelector('main h1, .main-content-area h1, h1');
+    t = h ? (h.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    return t.length <= 24 ? t : '';
+  }
+  function fillBarId(logo, name) {
+    function sync() {
+      name.textContent = pageName();
+      var av = sidebar.querySelector('.lok-acct-av');
+      // The Webflow chip ships placeholder initials ('YB' = Your business) until
+      // lokali-sidebar-account.js paints the real storefront and raises lok-dash-ready.
+      if (!av || !document.documentElement.classList.contains('lok-dash-ready')) { logo.style.display = 'none'; return; }
+      var img = av.querySelector('img'), txt = (av.textContent || '').trim();
+      if (img && img.getAttribute('src')) {
+        var cur = logo.querySelector('img');
+        if (!cur || cur.getAttribute('src') !== img.getAttribute('src')) {
+          logo.textContent = '';
+          var i = document.createElement('img'); i.alt = ''; i.src = img.getAttribute('src'); logo.appendChild(i);
+        }
+      } else if (txt && logo.textContent !== txt) { logo.textContent = txt; }
+      logo.style.display = (img || (txt && txt !== 'YB')) ? '' : 'none';
+    }
+    sync();
+    if (window.MutationObserver) {
+      var t = null;
+      new MutationObserver(function () { if (t) return; t = setTimeout(function () { t = null; sync(); }, 150); })
+        .observe(sidebar, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['src', 'class'] });
+      new MutationObserver(function () { sync(); })
+        .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
   function init() {
     injectCss();
     sidebar = document.querySelector('.section-11');
@@ -436,8 +504,14 @@
     panel.setAttribute('role', 'navigation');
     panel.setAttribute('aria-label', 'Dashboard menu');
     btnEl = btn;
-    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>';
-    bar.appendChild(btn); document.body.appendChild(bar);
+    btn.innerHTML = '<span class="lok-ln" aria-hidden="true"><i></i><i></i></span>';
+    bar.appendChild(btn);
+    // Storefront logo (mirrors the sidebar account chip's avatar) + the current page's name.
+    var logo = document.createElement('span'); logo.className = 'lok-tb-logo'; logo.setAttribute('aria-hidden', 'true');
+    var name = document.createElement('span'); name.className = 'lok-tb-name';
+    bar.appendChild(logo); bar.appendChild(name);
+    document.body.appendChild(bar);
+    fillBarId(logo, name);
 
     ov = document.createElement('div'); ov.id = 'lok-overlay'; ov.setAttribute('aria-hidden', 'true'); document.body.appendChild(ov);
 
