@@ -62,7 +62,7 @@
       var r = addrInput.getBoundingClientRect();
       dd.style.left = (r.left + window.scrollX) + 'px'; dd.style.top = (r.bottom + window.scrollY + 6) + 'px'; dd.style.width = r.width + 'px';
     }
-    function setActive(i) { items.forEach(function (it, j) { it.row.style.background = j === i ? '#F6F2FF' : '#fff'; it.row.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); active = i; }
+    function setActive(i) { items.forEach(function (it, j) { it.row.style.background = j === i ? '#EEE6FD' : '#fff'; it.row.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); active = i; }
     function pick(it) {
       hide();
       var pr = it.s.placePrediction; token = null;
@@ -85,7 +85,7 @@
     function render(list) {
       if (!dd) {
         dd = document.createElement('div'); dd.setAttribute('role', 'listbox');
-        dd.style.cssText = 'position:absolute;z-index:100000;background:#fff;border:1.5px solid #E6DFF5;border-radius:12px;overflow:hidden;font-family:"Plus Jakarta Sans",sans-serif;display:none;box-shadow:0 8px 24px rgba(69,65,90,.10);';
+        dd.style.cssText = 'position:absolute;z-index:100000;background:#fff;border:1px solid #E7E1F3;border-radius:12px;overflow:hidden;font-family:"Plus Jakarta Sans",sans-serif;display:none;box-shadow:0 8px 24px rgba(69,65,90,.10);';
         document.body.appendChild(dd);
       }
       dd.innerHTML = ''; items = [];
@@ -94,8 +94,8 @@
         var main = pr.mainText ? pr.mainText.text : (pr.text ? pr.text.text : '');
         var sec = pr.secondaryText ? pr.secondaryText.text : '';
         var row = document.createElement('div'); row.setAttribute('role', 'option');
-        row.style.cssText = 'padding:10px 14px;cursor:pointer;border-top:1px solid #EEE8F8;font-size:14px;line-height:1.4;color:#2B2540;';
-        row.innerHTML = '<b style="font-weight:700;">' + esc(main) + '</b>' + (sec ? '<br><span style="font-size:13px;color:#6E6A85;">' + esc(sec.replace(/, USA$/, '')) + '</span>' : '');
+        row.style.cssText = 'padding:10px 14px;min-height:44px;cursor:pointer;border-top:1px solid #E7E1F3;font-size:14px;line-height:1.4;color:#45415A;';
+        row.innerHTML = '<b style="font-weight:700;">' + esc(main) + '</b>' + (sec ? '<br><span style="font-size:12px;color:#6E6A85;">' + esc(sec.replace(/, USA$/, '')) + '</span>' : '');
         var it = { row: row, s: sug };
         row.addEventListener('mousedown', function (e) { e.preventDefault(); pick(it); });
         row.addEventListener('mouseenter', function () { setActive(items.indexOf(it)); });
@@ -103,7 +103,7 @@
       });
       if (!items.length) return hide();
       items[0].row.style.borderTop = '0';
-      var by = document.createElement('div'); by.style.cssText = 'padding:6px 14px;border-top:1px solid #EEE8F8;font-size:11px;color:#6E6A85;text-align:right;'; by.textContent = 'Powered by Google'; dd.appendChild(by);
+      var by = document.createElement('div'); by.style.cssText = 'padding:6px 14px;border-top:1px solid #E7E1F3;font-size:12px;color:#6E6A85;text-align:right;'; by.textContent = 'Powered by Google'; dd.appendChild(by);
       place(); dd.style.display = 'block';
     }
     addrInput.addEventListener('input', function (e) {
@@ -186,88 +186,147 @@
   function styles() {
     if (document.getElementById('lkea-css')) return;
     var s = document.createElement('style'); s.id = 'lkea-css';
+    // Redraw 2026-12-07 (v6 design, drawing docs/design/dashboard-rest-2026-12/events):
+    // rows with thin lines instead of boxed cards, ink #45415A, violet only for the one
+    // main button, lavender #EEE6FD for the next event's date tile, 44px taps, type 32/19/16/14/12.
     s.textContent = [
-      '#' + ROOT_ID + ',#' + ROOT_ID + ' *,.lkea-ovl,.lkea-ovl *{box-sizing:border-box;font-family:"Plus Jakarta Sans",-apple-system,sans-serif;}',
-      '#' + ROOT_ID + '{max-width:720px;color:#45415A;}',
-      '.lkea-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;}',
-      '.lkea-h1{font-size:24px;font-weight:700;color:#1A1829;margin:0;}',
-      '.lkea-intro{font-size:14px;color:#6E6A85;margin:4px 0 0;line-height:1.5;}',
-      '.lkea-card{background:#fff;border:1px solid #E7E1F3;border-radius:16px;padding:16px;margin:0 0 12px;}',
-      '.lkea-soft{background:#F3EBFF;border-radius:16px;padding:16px;margin:0 0 14px;}',
-      '.lkea-t{font-size:16px;font-weight:700;color:#1A1829;margin:0 0 2px;}',
-      '.lkea-m{font-size:13px;color:#6E6A85;margin:0;}',
-      '.lkea-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}',
-      '.lkea-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#6002EE;color:#fff;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;}',
+      '#' + ROOT_ID + ',#' + ROOT_ID + ' *,.lkea-ovl,.lkea-ovl *,.lkea-toast,.lkea-toast *{box-sizing:border-box;font-family:"Plus Jakarta Sans",-apple-system,sans-serif;}',
+      '#' + ROOT_ID + '{container:lkea/inline-size;color:#45415A;font-size:16px;line-height:1.5;}',
+      '#' + ROOT_ID + ' p{margin:0;}',
+      '#' + ROOT_ID + ' button:focus-visible,#' + ROOT_ID + ' a:focus-visible,#' + ROOT_ID + ' summary:focus-visible,.lkea-ovl button:focus-visible{outline:2px solid #6002EE;outline-offset:2px;}',
+      '.lkea-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 24px;flex-wrap:wrap;margin:0 0 28px;}',
+      '.lkea-top > div{flex:1 1 320px;}',
+      '.lkea-h1{font-size:32px;line-height:1.08;font-weight:800;letter-spacing:-.9px;color:#45415A;margin:0;}',
+      '@container lkea (max-width:599px){.lkea-h1{font-size:28px;letter-spacing:-1px;}}',
+      '.lkea-intro{font-size:16px;color:#6E6A85;margin:10px 0 0 !important;line-height:1.5;max-width:640px !important;}',
+      '.lkea-h2{margin:44px 0 12px;font-size:19px;line-height:1.3;font-weight:800;letter-spacing:-.3px;color:#45415A;}',
+      // a form / share / door screen: one column, no box around it
+      '.lkea-card{background:none;border:0;border-radius:0;padding:0;margin:0;}',
+      '.lkea-form{max-width:640px;}',
+      '.lkea-soft{background:#FDE6F2;border-radius:16px;padding:20px 22px;margin:28px 0 0;max-width:640px;color:#45415A;}',
+      '.lkea-soft .lkea-t{color:#B0006A;font-size:14px;}',
+      '.lkea-t{font-size:16px;font-weight:700;color:#45415A;margin:0 0 2px;}',
+      '.lkea-m{font-size:14px;color:#6E6A85;margin:0;line-height:1.5;}',
+      '.lkea-acts{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center;margin-top:14px;}',
+      '.lkea-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#6002EE;color:#fff;font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;white-space:nowrap;}',
+      '.lkea-btn:hover{background:#5200CC;}',
       '.lkea-btn[disabled]{opacity:.6;cursor:default;}',
-      '.lkea-btn2{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #E5D4FD;background:#fff;color:#6002EE;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;}',
-      '.lkea-link{border:0;background:none;color:#6002EE;font-weight:600;font-size:13px;cursor:pointer;padding:6px 0;}',
-      '.lkea-lbl{display:block;font-size:13px;color:#6E6A85;margin:14px 0 4px;}',
-      '.lkea-in{width:100%;min-height:46px;border:1px solid #E7E1F3;border-radius:10px;padding:0 12px;font-size:16px;color:#1A1829;background:#fff;}.lkea-in:focus{outline:none;border-color:#6002EE;box-shadow:0 0 0 3px #E9DEFF;}',
-      'textarea.lkea-in{min-height:96px;padding:10px 12px;line-height:1.5;}',
+      '.lkea-btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #45415A;background:#fff;color:#45415A;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;white-space:nowrap;}',
+      '.lkea-btn2[disabled]{opacity:.6;cursor:default;}',
+      '.lkea-link{display:inline-flex;align-items:center;min-height:44px;border:0;background:none;color:#45415A;font-weight:600;font-size:14px;cursor:pointer;padding:0 4px;text-decoration:none;}',
+      '.lkea-link.rose{color:#B0006A;}',
+      '.lkea-back{margin:-10px 0 6px -4px;}',
+      '.lkea-danger{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#B0006A;color:#fff;font-weight:700;font-size:16px;cursor:pointer;}',
+      '.lkea-lbl{display:block;font-size:14px;font-weight:600;color:#45415A;margin:20px 0 6px;}',
+      '.lkea-lbl .soft{font-weight:500;color:#6E6A85;}',
+      '.lkea-in{display:block;width:100%;min-height:48px;border:1px solid #9478DC;border-radius:12px;padding:0 14px;font-size:16px;color:#45415A;background:#fff;text-overflow:ellipsis;}.lkea-in:focus{outline:none;border-color:#6002EE;box-shadow:0 0 0 3px #E3D6FB;}',
+      '.lkea-in.lkea-bad{border-color:#B0006A;box-shadow:0 0 0 3px #FDE6F2;}',
+      'textarea.lkea-in{min-height:104px;padding:12px 14px;line-height:1.5;}',
+      '.lkea-g3,.lkea-g2{display:grid;gap:0 12px;grid-template-columns:1fr 1fr;}',
+      '.lkea-g3 > :first-child{grid-column:1 / -1;}',
+      '@container lkea (min-width:600px){.lkea-g3{grid-template-columns:1.4fr 1fr 1fr;}.lkea-g3 > :first-child{grid-column:auto;}}',
       '.lkea-chips{display:flex;gap:8px;flex-wrap:wrap;}',
-      '.lkea-chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #E7E1F3;background:#fff;color:#45415A;font-size:13px;cursor:pointer;}',
-      '.lkea-chip.on{background:#F3EBFF;border-color:#6002EE;color:#6002EE;font-weight:700;}',
-      '.lkea-photo{display:flex;align-items:center;gap:12px;}',
-      '.lkea-photo img{width:72px;height:72px;border-radius:12px;object-fit:cover;background:#E5D4FD;}',
-      '.lkea-more{border-top:1px solid #E7E1F3;margin-top:18px;padding-top:6px;}',
-      '.lkea-more summary{cursor:pointer;color:#6002EE;font-weight:700;font-size:14px;min-height:44px;display:flex;align-items:center;}',
+      '.lkea-chip{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #E7E1F3;background:#fff;color:#45415A;font-size:14px;font-weight:600;cursor:pointer;}',
+      '.lkea-chip.on{background:#EEE6FD;border-color:#9478DC;color:#45415A;font-weight:700;}',
+      '.lkea-photo{display:flex;align-items:center;gap:14px;}',
+      '.lkea-photo img{width:72px;height:72px;border-radius:12px;object-fit:cover;background:#EEE6FD;}',
+      '.lkea-note16{font-size:16px;color:#45415A;margin:0;}',
+      '.lkea-banner{background:#EEE6FD;border-radius:16px;padding:16px 20px;font-size:16px;color:#45415A;margin:20px 0 0 !important;}',
+      // folds (More options, Past and canceled): a 56px row with lines, chevron turns when open
+      '.lkea-more{border-top:1px solid #E7E1F3;border-bottom:1px solid #E7E1F3;margin-top:28px;}',
+      '.lkea-more summary{list-style:none;cursor:pointer;color:#45415A;font-weight:700;font-size:16px;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;}',
+      '.lkea-more summary::-webkit-details-marker{display:none;}',
+      '.lkea-more summary .soft{font-weight:500;color:#6E6A85;}',
+      '.lkea-more summary .lkea-chev{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;color:#6E6A85;transition:transform .2s;}',
+      '.lkea-more[open] summary .lkea-chev{transform:rotate(180deg);}',
+      '.lkea-more .lkea-sh{font-size:14px;font-weight:600;color:#45415A;}',
+      '.lkea-more .lkea-sh::before{content:"Show";}.lkea-more[open] .lkea-sh::before{content:"Hide";}',
+      '.lkea-more > :last-child{margin-bottom:16px;}',
+      '.lkea-more .lkea-list .lkea-ev:last-child{border-bottom:0;}',
       '.lkea-lu{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px;}',
       '.lkea-lu [data-n]{flex:1 1 100%;}',
       '.lkea-lu [data-r]{flex:1 1 140px;}',
-      '.lkea-lu .lkea-in{min-height:42px;font-size:14px;}',
-      '.lkea-sw{display:flex;align-items:center;gap:10px;font-size:14px;color:#1A1829;margin:14px 0 0;cursor:pointer;}',
-      '.lkea-sw input{width:20px;height:20px;accent-color:#6002EE;}',
-      '.lkea-err{font-size:13px;color:#B0006A;margin:10px 0 0;}',
-      '.lkea-ok{font-size:13px;color:#17634A;font-weight:600;margin:10px 0 0;}',
-      '.lkea-row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;border-top:1px solid #E7E1F3;font-size:15px;color:#1A1829;}',
-      '.lkea-here{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #6002EE;background:#fff;color:#6002EE;font-weight:700;font-size:13px;cursor:pointer;}',
-      '.lkea-here.on{background:#E0F5EB;border-color:#E0F5EB;color:#17634A;}',
-      '.lkea-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#F3EBFF;color:#1A1829;border:1px solid #E5D4FD;border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:14px;align-items:center;z-index:99999;box-shadow:0 6px 20px rgba(96,2,238,.12);}',
-      '.lkea-toast button{border:0;background:none;color:#6002EE;font-weight:700;cursor:pointer;font-size:14px;}',
-      '.lkea-share{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}',
-      '.lkea-share img{width:100%;border-radius:12px;background:#F3EBFF;display:block;}',
-      '.lkea-pick{border:1px solid #E7E1F3;border-radius:10px;margin:4px 0 8px;background:#fff;}',
-      '.lkea-pick button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;font-size:14px;color:#1A1829;cursor:pointer;}',
-      '.lkea-pick button:hover{background:#F3EBFF;}',
-      // 2026-11-25 list redesign: date tile, bar, add tile, side column (calendar, What neighbors see)
-      '.lkea-cols{display:flex;flex-direction:column;gap:16px;}',
-      '.lkea-side{display:flex;flex-direction:column;gap:12px;}',
-      '.lkea-ev{display:flex;gap:14px;align-items:flex-start;scroll-margin:90px;transition:box-shadow .3s;}',
-      '.lkea-ev.lkea-flash{box-shadow:0 0 0 3px #E5D4FD;}',
-      '.lkea-past .lkea-dt{background:#F4F2F8;color:#6E6A85;}',
+      '.lkea-sw{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:400;color:#45415A;margin:12px 0 0;min-height:44px;cursor:pointer;}',
+      '.lkea-sw input{width:22px;height:22px;margin:0;accent-color:#45415A;}',
+      '.lkea-err{font-size:14px;font-weight:600;color:#B0006A;margin:10px 0 0 !important;}',
+      '.lkea-ok{font-size:14px;color:#45415A;font-weight:600;margin:10px 0 0;}',
+      '.lkea-ok::before{content:"\\2713";color:#17634A;font-weight:800;margin-right:6px;}',
+      // the door list
+      '.lkea-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;border-bottom:1px solid #E7E1F3;font-size:16px;color:#45415A;}',
+      '.lkea-rows{border-top:1px solid #E7E1F3;margin-top:12px;}',
+      '.lkea-here{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #45415A;background:#fff;color:#45415A;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;}',
+      '.lkea-here.on{background:#EEE6FD;border-color:#EEE6FD;color:#45415A;}',
+      '.lkea-herect{font-size:19px;font-weight:800;color:#45415A;white-space:nowrap;}',
+      '.lkea-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#fff;color:#45415A;border:0;border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.35;display:flex;gap:12px;align-items:center;z-index:99999;box-shadow:0 6px 24px rgba(69,65,90,.18);max-width:calc(100vw - 32px);}',
+      '.lkea-toast button{border:0;background:none;color:#45415A;font-weight:700;cursor:pointer;font-size:14px;min-height:44px;padding:0 4px;margin:-12px 0;}',
+      '.lkea-share{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px;max-width:520px;}',
+      '.lkea-share img{width:100%;border-radius:14px;border:1px solid #E7E1F3;background:#fff;display:block;}',
+      '.lkea-cap{font-size:14px;color:#6E6A85;text-align:center;margin-top:6px !important;}',
+      '.lkea-pick{border:1px solid #E7E1F3;border-radius:12px;margin:4px 0 8px;background:#fff;}',
+      '.lkea-pick button{display:block;width:100%;min-height:44px;text-align:left;border:0;background:none;padding:10px 12px;font-size:14px;color:#45415A;cursor:pointer;}',
+      '.lkea-pick button:hover{background:#EEE6FD;}',
+      // list: rows, date tile, bar, add tile, side column (calendar, What neighbors see)
+      '.lkea-cols{display:block;}',
+      '.lkea-side{display:flex;flex-direction:column;gap:16px;margin-top:44px;}',
+      '@container lkea (min-width:900px){#' + ROOT_ID + '.lkea-lv .lkea-cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:56px;align-items:start;}#' + ROOT_ID + '.lkea-lv .lkea-side{margin-top:0;position:sticky;top:24px;}}',
+      '.lkea-list{border-top:1px solid #E7E1F3;}',
+      '.lkea-ev{display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-bottom:1px solid #E7E1F3;scroll-margin:90px;transition:background .3s;}',
+      '.lkea-ev.lkea-flash{background:#EEE6FD;}',
       '.lkea-evb{flex:1;min-width:0;}',
-      '.lkea-cd{color:#6002EE;font-weight:700;}',
-      '.lkea-dt{flex:none;width:58px;border-radius:12px;background:#F3EBFF;color:#6002EE;text-align:center;padding:7px 0 8px;display:flex;flex-direction:column;line-height:1.1;}',
-      '.lkea-dt-m{font-size:11px;font-weight:700;letter-spacing:.04em;}',
-      '.lkea-dt-d{font-size:24px;font-weight:800;margin:2px 0;}',
-      '.lkea-dt-w{font-size:11px;font-weight:600;}',
-      '.lkea-bar{height:6px;border-radius:999px;background:#F3EBFF;margin:8px 0 6px;overflow:hidden;max-width:320px;}',
-      '.lkea-bar i{display:block;height:100%;background:#6002EE;border-radius:999px;transition:width .4s;}',
-      '.lkea-addtile{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;border:1.5px dashed #E5D4FD;border-radius:16px;background:#fff;color:#6002EE;padding:18px 16px;cursor:pointer;margin:0 0 12px;font-size:14px;}',
-      '.lkea-addtile span{font-size:13px;color:#6E6A85;line-height:1.45;}',
-      '.lkea-addtile:hover{background:#FAF7FF;}',
-      '.lkea-sc{background:#fff;border:1px solid #E7E1F3;border-radius:16px;padding:16px;}',
-      '.lkea-st{font-size:14px;font-weight:700;color:#1A1829;margin:0 0 8px;}',
-      '.lkea-how{margin:0;padding-left:18px;font-size:13px;line-height:1.45;color:#45415A;}.lkea-how li{margin:0 0 8px;}',
-      '.lkea-cal{background:#F3EBFF;border-radius:16px;padding:14px 14px 12px;}',
-      '.lkea-cal-h{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;font-size:14px;color:#1A1829;}',
-      '.lkea-cal-h button{width:32px;height:32px;border-radius:50%;border:0;background:#fff;color:#6002EE;font-size:18px;cursor:pointer;line-height:1;}',
+      '.lkea-evb .lkea-m{margin-top:2px;}',
+      '.lkea-cd{color:#45415A;font-weight:700;}',
+      '.lkea-dt{flex:none;width:64px;border:1px solid #E7E1F3;border-radius:14px;background:#fff;color:#45415A;text-align:center;padding:6px 0 8px;display:flex;flex-direction:column;line-height:1.15;}',
+      '.lkea-dt-m,.lkea-dt-w{font-size:12px;font-weight:600;color:#6E6A85;}',
+      '.lkea-dt-d{font-size:30px;font-weight:800;letter-spacing:-.5px;line-height:1.1;}',
+      '.lkea-dt.next{background:#EEE6FD;border-color:#EEE6FD;}.lkea-dt.next .lkea-dt-m,.lkea-dt.next .lkea-dt-w{color:#5F5B78;}',
+      '.lkea-past .lkea-dt-d{color:#6E6A85;}',
+      '.lkea-bar{height:6px;border-radius:3px;background:#EEE6FD;margin:10px 0 6px;overflow:hidden;max-width:320px;}',
+      '.lkea-bar i{display:block;height:100%;background:#9478DC;border-radius:3px;transition:width .4s;}',
+      '.lkea-sold{color:#45415A !important;}',
+      '.lkea-addtile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-height:72px;border:1.5px dashed #9478DC;border-radius:16px;background:#fff;color:#45415A;padding:16px;cursor:pointer;margin:16px 0 0;font-size:16px;font-weight:700;text-align:center;}',
+      '.lkea-addtile span{font-size:14px;font-weight:500;color:#6E6A85;line-height:1.45;}',
+      'button.lkea-addtile:hover{background:#FAF8FE;}',
+      '.lkea-addtile.first{padding:28px 20px;gap:8px;cursor:default;margin-top:0;}',
+      '.lkea-addtile.first b{font-size:19px;font-weight:800;}',
+      '.lkea-addtile.first .lkea-btn{margin-top:8px;}',
+      '.lkea-sc{background:none;border:0;padding:0;}',
+      '.lkea-st{font-size:19px;font-weight:800;color:#45415A;margin:0 0 12px;letter-spacing:-.3px;}',
+      '.lkea-how{list-style:none;margin:0;padding:0;border-top:1px solid #E7E1F3;counter-reset:lkh;}',
+      '.lkea-how li{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #E7E1F3;font-size:16px;line-height:1.5;color:#45415A;counter-increment:lkh;}',
+      '.lkea-how li::before{content:counter(lkh);width:26px;height:26px;border-radius:50%;background:#EEE6FD;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;}',
+      '.lkea-cal{background:#fff;border:1px solid #E7E1F3;border-radius:16px;padding:16px;}',
+      '.lkea-cal-h{display:flex;justify-content:space-between;align-items:center;margin:0;font-size:16px;font-weight:700;color:#45415A;}',
+      '.lkea-cal-h button{width:44px;height:44px;border-radius:12px;border:1px solid #E7E1F3;background:#fff;color:#45415A;font-size:20px;cursor:pointer;line-height:1;}',
       '.lkea-cal-h button[disabled]{opacity:.35;cursor:default;}',
-      '.lkea-cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px;color:#45415A;}',
-      '.lkea-cal-g>*{width:30px;height:30px;line-height:30px;border-radius:50%;margin:0 auto;}',
-      '.lkea-cal-w{font-weight:700;color:#6E6A85;font-size:11px;}',
-      '.lkea-cal-t{box-shadow:inset 0 0 0 1.5px #6002EE;color:#6002EE;font-weight:700;}',
-      '.lkea-cal-e{border:0;padding:0;background:#6002EE;color:#fff;font-weight:700;font-size:12px;cursor:pointer;}',
-      '.lkea-sky{background:#E6EFFB;border-radius:16px;padding:16px;}',
-      '.lkea-skycard{background:#fff;border-radius:12px;padding:12px;display:flex;gap:12px;align-items:flex-start;}',
-      '.lkea-skycard .lkea-dt{background:#E6EFFB;color:#1D4E9E;width:52px;}',
-      '.lkea-skybtn{display:inline-block;margin-top:8px;background:#1D4E9E;color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;}',
+      '.lkea-cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;text-align:center;font-size:14px;color:#45415A;margin-top:8px;}',
+      '.lkea-cal-g>*{height:44px;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:none;font-size:14px;color:#45415A;}',
+      '.lkea-cal-g i{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;}',
+      '.lkea-cal-w{font-weight:600;color:#6E6A85;font-size:12px;}',
+      '.lkea-cal-t i{box-shadow:inset 0 0 0 1.5px #45415A;font-weight:700;}',
+      '.lkea-cal-e{cursor:pointer;min-width:44px;}',
+      '.lkea-cal-e i{background:#EEE6FD;font-weight:800;}',
+      '.lkea-cal .lkea-m{margin-top:8px;}',
+      // sky blue = what shoppers see (preview only, never on anything the vendor taps)
+      '.lkea-sky{background:#E6EFFB;border-radius:16px;padding:20px;color:#1D4E9E;}',
+      '.lkea-sky .lkea-st{color:#1D4E9E;font-size:14px;font-weight:600;letter-spacing:0;margin:0;}',
+      '.lkea-skycard{background:#fff;border-radius:12px;padding:12px;display:flex;gap:12px;align-items:flex-start;margin-top:10px;}',
+      '.lkea-skycard .lkea-dt{background:#E6EFFB;border:0;width:56px;}',
+      '.lkea-skycard .lkea-dt *{color:#1D4E9E;}.lkea-skycard .lkea-dt-d{font-size:24px;}',
+      '.lkea-skybtn{display:inline-block;margin-top:8px;background:#1D4E9E;color:#fff;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;}',
+      '.lkea-sky .lkea-link{color:#1D4E9E;padding:0;}',
+      '.lkea-nv{max-width:720px;}',
+      // window (cancel / remove): centred on a laptop, rises from the bottom on a phone
+      '.lkea-ovl{position:fixed;inset:0;z-index:100000;background:rgba(69,65,90,.28);display:flex;align-items:center;justify-content:center;padding:20px;}',
+      '.lkea-dlg{width:480px;max-width:100%;background:#fff;border-radius:20px;box-shadow:0 16px 48px rgba(69,65,90,.25);padding:28px;color:#45415A;}',
+      '.lkea-dlg h3{margin:0;font-size:19px;line-height:1.3;font-weight:800;color:#45415A;}',
+      '.lkea-dlg p{margin:10px 0 0;font-size:16px;line-height:1.5;}',
+      '.lkea-dlg .lkea-acts{margin-top:22px;justify-content:flex-end;}',
+      '.lkea-dlg .lkea-btn2{min-height:48px;}',
+      '@media (max-width:599px){.lkea-ovl{align-items:flex-end;padding:0;}.lkea-dlg{width:100%;border-radius:22px 22px 0 0;padding:24px 20px 32px;}.lkea-dlg .lkea-acts{flex-direction:column;align-items:stretch;}.lkea-dlg .lkea-acts > *{width:100%;}}',
       '@media(min-width:1200px){',
-      '  #' + ROOT_ID + '.lkea-lv .lkea-cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;}',
-      '  #' + ROOT_ID + '.lkea-lv .lkea-side{position:sticky;top:24px;}',
-      '  #' + ROOT_ID + '.lkea-nv{max-width:760px !important;margin-left:auto;margin-right:auto;}',
+      '  #' + ROOT_ID + '.lkea-nv{max-width:720px !important;margin-left:0;margin-right:auto;}',
       '}',
-      '@media(max-width:479px){.lkea-ev{gap:10px;}.lkea-dt{width:50px;}.lkea-dt-d{font-size:20px;}.lkea-acts .lkea-btn{width:100%;}}'
+      '@container lkea (max-width:599px){.lkea-ev{gap:12px;}.lkea-dt{width:56px;}.lkea-dt-d{font-size:26px;}.lkea-full{width:100%;}.lkea-acts .lkea-btn.lkea-full{width:100%;}}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -310,9 +369,9 @@
     return (x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x) + ' to ' + y;
   }
   function priceWord(ev) { return ev.price_cents === 0 ? 'Free' : money(ev.price_cents); }
-  function dateTile(ev) {
+  function dateTile(ev, next) {
     var d = new Date(ev.starts_at);
-    return '<div class="lkea-dt" aria-hidden="true"><span class="lkea-dt-m">' + esc(d.toLocaleDateString('en-US', { timeZone: TZ, month: 'short' }).toUpperCase()) + '</span>' +
+    return '<div class="lkea-dt' + (next ? ' next' : '') + '" aria-hidden="true"><span class="lkea-dt-m">' + esc(d.toLocaleDateString('en-US', { timeZone: TZ, month: 'short' })) + '</span>' +
       '<span class="lkea-dt-d">' + esc(d.toLocaleDateString('en-US', { timeZone: TZ, day: 'numeric' })) + '</span>' +
       '<span class="lkea-dt-w">' + esc(d.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'short' })) + '</span></div>';
   }
@@ -321,14 +380,14 @@
     root.innerHTML = ''; root.className = 'lkea-lv';
     var top = document.createElement('div'); top.className = 'lkea-top';
     top.innerHTML = '<div><h1 class="lkea-h1">Events</h1><p class="lkea-intro">For things you host: your own class, workshop, show or market, with a guest list or tickets. Going to a market someone else runs? Tell your followers instead, under Followers, Where I\'ll be.</p></div>' +
-      '<button type="button" class="lkea-btn" data-add>Add an event</button>';
+      '<button type="button" class="lkea-btn2" data-add>Add an event</button>';
     root.appendChild(top);
     top.querySelector('[data-add]').addEventListener('click', function () { showForm(null); });
     // F 2026-12-07 ('same with events'): while the dashed Add tile sits right under the
     // heading (0 to 2 upcoming events) it is the one Add; the top button stays for 3+.
     // Hidden while loading so it doesn't flash; a failed load shows it again.
     var topAdd = top.querySelector('[data-add]'); topAdd.style.visibility = 'hidden';
-    if (flash) { var f = document.createElement('p'); f.className = 'lkea-ok'; f.style.margin = '0 0 12px'; f.textContent = flash; root.appendChild(f); }
+    if (flash) { var f = document.createElement('p'); f.className = 'lkea-ok'; f.setAttribute('role', 'status'); f.style.margin = '-12px 0 16px'; f.textContent = flash; root.appendChild(f); }
     var cols = document.createElement('div'); cols.className = 'lkea-cols';
     var main = document.createElement('div'); main.className = 'lkea-main';
     var side = document.createElement('div'); side.className = 'lkea-side';
@@ -348,16 +407,39 @@
       var up = rows.filter(function (x) { return new Date(x.ends_at || x.starts_at).getTime() + 3 * 36e5 > now && !x.canceled_at; });
       var past = rows.filter(function (x) { return up.indexOf(x) < 0; });
       topAdd.style.visibility = ''; topAdd.style.display = up.length <= 2 ? 'none' : '';
-      up.forEach(function (ev) { box.appendChild(eventCard(ev, false)); });
-      var add = document.createElement('button'); add.type = 'button'; add.className = 'lkea-addtile';
-      add.innerHTML = up.length ? '<b>+ Add another event</b>'
-        : '<b>+ Add your first event</b><span>A class, a workshop, an opening night. Free, or with tickets.</span>';
-      add.addEventListener('click', function () { showForm(null); });
+      if (up.length) {
+        var list = document.createElement('div'); list.className = 'lkea-list';
+        // the soonest event gets the lavender date tile and the one violet Share button
+        up.forEach(function (ev, i) { list.appendChild(eventCard(ev, false, i === 0)); });
+        box.appendChild(list);
+      }
+      var add;
+      if (up.length) {
+        add = document.createElement('button'); add.type = 'button'; add.className = 'lkea-addtile';
+        add.innerHTML = '<b>+ Add another event</b>';
+        add.addEventListener('click', function () { showForm(null); });
+      } else {
+        // No events yet: the dashed tile holds the screen's one violet button.
+        add = document.createElement('div'); add.className = 'lkea-addtile first';
+        add.innerHTML = '<b>Your first event</b><span>A class, a workshop, an opening night. Free, or with tickets.</span>' +
+          '<button type="button" class="lkea-btn">+ Add your first event</button>';
+        $('button', add).addEventListener('click', function () { showForm(null); });
+      }
       box.appendChild(add);
+      if (!up.length) {
+        var how = document.createElement('div');
+        how.innerHTML = '<h2 class="lkea-h2">How it works</h2><ol class="lkea-how">' +
+          '<li><span><b>Add your event.</b> Name, date, free or with tickets.</span></li>' +
+          '<li><span><b>Share it.</b> You get a link, a QR code and an Instagram Story picture.</span></li>' +
+          '<li><span><b>Welcome your guests.</b> Their names are on your guest list at the door.</span></li></ol>';
+        box.appendChild(how);
+      }
       if (past.length) {
-        var d = document.createElement('details'); d.className = 'lkea-more';
-        d.innerHTML = '<summary>Past and canceled (' + past.length + ')</summary>';
-        past.reverse().forEach(function (ev) { d.appendChild(eventCard(ev, true)); });
+        var d = document.createElement('details'); d.className = 'lkea-more'; d.style.marginTop = '16px';
+        d.innerHTML = '<summary><span>Past and canceled <span class="soft">\u00b7 ' + past.length + '</span></span><span class="lkea-sh" aria-hidden="true"></span></summary>';
+        var pl = document.createElement('div'); pl.className = 'lkea-list';
+        past.reverse().forEach(function (ev) { pl.appendChild(eventCard(ev, true)); });
+        d.appendChild(pl);
         box.appendChild(d);
       }
       drawSide(side, up);
@@ -366,31 +448,24 @@
 
   function drawSide(side, up) {
     side.innerHTML = '';
+    // Redraw 2026-12-07: "How it works" sits under the first-event tile (main column).
     if (up.length) side.appendChild(miniCalendar(up));
-    else {
-      var how = document.createElement('div'); how.className = 'lkea-sc';
-      how.innerHTML = '<p class="lkea-st">How it works</p><ol class="lkea-how">' +
-        '<li><b>Add your event.</b> Name, date, free or with tickets.</li>' +
-        '<li><b>Share it.</b> You get a link, a QR code and an Instagram Story picture.</li>' +
-        '<li><b>Welcome your guests.</b> Their names are on your guest list at the door.</li></ol>';
-      side.appendChild(how);
-    }
     var next = up[0];
     var sky = document.createElement('div'); sky.className = 'lkea-sky';
     var free = next ? next.price_cents === 0 : true;
     var btnWord = !next ? 'Get tickets' : !free && !vendorLive() ? 'Ticket sales open soon' : free ? 'Reserve my spot' : 'Get tickets';
-    sky.innerHTML = '<p class="lkea-st" style="color:#1D4E9E;">What neighbors see' + (next ? '' : ' <span style="font-weight:600;">(an example)</span>') + '</p>' +
-      '<div class="lkea-skycard">' + (next ? dateTile(next) : '<div class="lkea-dt" aria-hidden="true"><span class="lkea-dt-m">DEC</span><span class="lkea-dt-d">12</span><span class="lkea-dt-w">Sat</span></div>') +
+    sky.innerHTML = '<p class="lkea-st">What neighbors see' + (next ? '' : ' <span style="font-weight:500;">(an example)</span>') + '</p>' +
+      '<div class="lkea-skycard">' + (next ? dateTile(next) : '<div class="lkea-dt" aria-hidden="true"><span class="lkea-dt-m">Dec</span><span class="lkea-dt-d">12</span><span class="lkea-dt-w">Sat</span></div>') +
       '<div style="min-width:0;"><p class="lkea-t" style="font-size:14px;">' + esc(next ? next.title : 'Holiday card workshop') + '</p>' +
       '<p class="lkea-m">' + esc(next ? timeRange(next) + ' · ' + priceWord(next) : '2 to 4 pm · $25') + '</p>' +
       '<span class="lkea-skybtn">' + esc(btnWord) + '</span></div></div>' +
-      '<p class="lkea-m" style="color:#1D4E9E;margin-top:8px;">It shows on your storefront, and on the This week page once that opens.</p>' +
-      (V && V.slug ? '<a class="lkea-link" style="color:#1D4E9E;display:inline-block;" href="/' + esc(V.slug) + (next ? '#event-' + esc(next.id) : '') + '" target="_blank" rel="noopener">See it on your storefront</a>' : '');
+      '<p class="lkea-m" style="color:#1D4E9E;margin-top:10px;">It shows on your storefront, and on the This week page once that opens.</p>' +
+      (V && V.slug ? '<a class="lkea-link" href="/' + esc(V.slug) + (next ? '#event-' + esc(next.id) : '') + '" target="_blank" rel="noopener">See it on your storefront \u203a</a>' : '');
     side.appendChild(sky);
     if (!vendorLive()) {
       var n = document.createElement('div'); n.className = 'lkea-sc';
-      n.innerHTML = '<p class="lkea-st">Paid tickets</p><p class="lkea-m" style="color:#45415A;">Free events work right away. For paid tickets, turn on card payments first. It takes about 10 minutes.</p>' +
-        '<div class="lkea-acts" style="margin-top:10px;"><a class="lkea-btn2" href="/vendor-dashboard/settings#lokali-checkout">Turn on card payments</a></div>';
+      n.innerHTML = '<p class="lkea-st" style="margin-top:12px;">Paid tickets</p><p class="lkea-note16">Free events work right away. For paid tickets, turn on card payments first. It takes about 10 minutes.</p>' +
+        '<div class="lkea-acts"><a class="lkea-btn2" href="/vendor-dashboard/settings#lokali-checkout">Turn on card payments</a></div>';
       side.appendChild(n);
     }
   }
@@ -413,12 +488,12 @@
       for (var dd = 1; dd <= days; dd++) {
         var k = y + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + dd).slice(-2);
         var evs = byDay[k];
-        if (evs) html += '<button type="button" class="lkea-cal-e" data-k="' + k + '" title="' + esc(evs.map(function (e) { return e.title; }).join(', ')) + '" aria-label="' + dd + ': ' + esc(evs.map(function (e) { return e.title; }).join(', ')) + '">' + dd + '</button>';
-        else html += '<span' + (k === today ? ' class="lkea-cal-t" aria-label="Today"' : '') + '>' + dd + '</span>';
+        if (evs) html += '<button type="button" class="lkea-cal-e" data-k="' + k + '" title="' + esc(evs.map(function (e) { return e.title; }).join(', ')) + '" aria-label="' + dd + ': ' + esc(evs.map(function (e) { return e.title; }).join(', ')) + '"><i>' + dd + '</i></button>';
+        else html += '<span' + (k === today ? ' class="lkea-cal-t" aria-label="Today"' : '') + '><i>' + dd + '</i></span>';
       }
       html += '</div>';
       var inMonth = up.filter(function (e) { return ymd(new Date(e.starts_at)).slice(0, 7) === k.slice(0, 7); }).length;
-      html += '<p class="lkea-m" style="margin-top:8px;">' + (inMonth ? (inMonth === 1 ? '1 event' : inMonth + ' events') + ' this month' : 'Nothing this month. Your next one is ' + esc(new Date(up[0].starts_at).toLocaleDateString('en-US', { timeZone: TZ, month: 'long', day: 'numeric' })) + '.') + '</p>';
+      html += '<p class="lkea-m">' + (inMonth ? (inMonth === 1 ? '1 event' : inMonth + ' events') + ' this month' : 'Nothing this month. Your next one is ' + esc(new Date(up[0].starts_at).toLocaleDateString('en-US', { timeZone: TZ, month: 'long', day: 'numeric' })) + '.') + '</p>';
       wrap.innerHTML = html;
       var p = wrap.querySelector('[data-p]'), n = wrap.querySelector('[data-n]');
       if (p && !atMin) p.addEventListener('click', function () { m--; if (m < 0) { m = 11; y--; } draw(); });
@@ -434,19 +509,19 @@
     return wrap;
   }
 
-  function eventCard(ev, past) {
-    var c = document.createElement('div'); c.className = 'lkea-card lkea-ev' + (past ? ' lkea-past' : ''); c.id = 'lkea-ev-' + ev.id;
+  function eventCard(ev, past, next) {
+    var c = document.createElement('div'); c.className = 'lkea-ev' + (past ? ' lkea-past' : ''); c.id = 'lkea-ev-' + ev.id;
     var unit = ev.price_cents === 0 ? 'spots' : 'tickets';
     var v = VIEWS && VIEWS[String(ev.id)] ? Number(VIEWS[String(ev.id)].views) || 0 : 0;
-    c.innerHTML = dateTile(ev) +
+    c.innerHTML = dateTile(ev, next) +
       '<div class="lkea-evb"><p class="lkea-t">' + esc(ev.title) + (ev.canceled_at ? ' <span class="lkea-m" style="display:inline;">· canceled</span>' : '') + '</p>' +
       '<p class="lkea-m">' + (past ? '' : '<b class="lkea-cd">' + esc(countdown(ev)) + '</b> · ') + esc(timeRange(ev)) + ' · ' + esc(priceWord(ev)) + ' · ' + esc([ev.place_name, ev.place].filter(Boolean).join(', ')) + '</p>' +
       (past ? '' : '<div class="lkea-bar" aria-hidden="true"><i data-fill style="width:0%"></i></div>') +
-      '<p class="lkea-m" data-sold style="margin-top:' + (past ? '4' : '0') + 'px;">' + esc(ev.capacity) + ' ' + unit + '</p>' +
-      '<div class="lkea-acts">' + (past ? '' : '<button type="button" class="lkea-btn" data-s>Share with your customers</button>') +
+      '<p class="lkea-m lkea-sold" data-sold style="margin-top:' + (past ? '4' : '0') + 'px;">' + esc(ev.capacity) + ' ' + unit + '</p>' +
+      '<div class="lkea-acts">' + (past ? '' : '<button type="button" class="' + (next ? 'lkea-btn' : 'lkea-btn2') + '" data-s>Share with your customers</button>') +
       '<button type="button" class="lkea-btn2" data-g>Guest list</button>' +
-      (past ? '' : '<button type="button" class="lkea-btn2" data-e>Edit</button>') +
-      '<button type="button" class="lkea-btn2" data-a>Run it again</button></div></div>';
+      (past ? '' : '<button type="button" class="lkea-link" data-e>Edit</button>') +
+      '<button type="button" class="lkea-link" data-a>Run it again</button></div></div>';
     c.querySelector('[data-g]').addEventListener('click', function () { showGuests(ev); });
     c.querySelector('[data-a]').addEventListener('click', function () { showForm(ev, true); });
     if (!past) {
@@ -472,48 +547,51 @@
     ev = ev || { title: '', description: '', photo_url: '', starts_at: null, ends_at: null, place: V.address || V.business_name || '', place_name: '', price_cents: null, capacity: null, max_per_buyer: 10, guest_refund: '2d', waitlist_enabled: true };
     var s = fromIso(ev.starts_at), e = fromIso(ev.ends_at);
     root.innerHTML = ''; root.className = 'lkea-nv';
-    var back = document.createElement('button'); back.type = 'button'; back.className = 'lkea-link'; back.textContent = 'Back to events';
+    var back = document.createElement('button'); back.type = 'button'; back.className = 'lkea-link lkea-back'; back.textContent = '\u2039 Back to events';
     back.addEventListener('click', function () { showList(); });
     root.appendChild(back);
-    var f = document.createElement('div'); f.className = 'lkea-card';
-    f.innerHTML = '<p class="lkea-t" style="font-size:18px;">' + (again ? 'Run it again' : isNew ? 'Add an event with tickets' : 'Edit event') + '</p>' +
+    var f = document.createElement('div'); f.className = 'lkea-card lkea-form';
+    f.innerHTML = '<h1 class="lkea-h1">' + (again ? 'Run it again' : isNew ? 'Add an event' : 'Edit event') + '</h1>' +
       '<label class="lkea-lbl" for="lkea-title">Event name</label><input class="lkea-in" id="lkea-title" maxlength="120" placeholder="Opening night: new work">' +
       '<span class="lkea-lbl">Photo</span><div class="lkea-photo"><img data-ph alt="" style="' + (ev.photo_url ? '' : 'display:none;') + '"><label class="lkea-btn2" style="cursor:pointer;">' + (ev.photo_url ? 'Change photo' : 'Add a photo') + '<input type="file" accept="image/*" data-file style="display:none;"></label></div>' +
-      '<label class="lkea-lbl" for="lkea-date">Date</label><input class="lkea-in" id="lkea-date" type="date">' +
-      '<label class="lkea-lbl" for="lkea-start">Starts</label><input class="lkea-in" id="lkea-start" type="time" step="900">' +
-      '<label class="lkea-lbl" for="lkea-end">Ends (optional)</label><input class="lkea-in" id="lkea-end" type="time" step="900">' +
+      '<div class="lkea-g3"><div><label class="lkea-lbl" for="lkea-date">Date</label><input class="lkea-in" id="lkea-date" type="date"></div>' +
+      '<div><label class="lkea-lbl" for="lkea-start">Starts</label><input class="lkea-in" id="lkea-start" type="time" step="900"></div>' +
+      '<div><label class="lkea-lbl" for="lkea-end">Ends <span class="soft">(optional)</span></label><input class="lkea-in" id="lkea-end" type="time" step="900"></div></div>' +
       '<span class="lkea-lbl">Tickets</span><div class="lkea-chips" data-kind><button type="button" class="lkea-chip" data-v="paid">Paid</button><button type="button" class="lkea-chip" data-v="free">Free</button></div>' +
-      '<div data-paidonly><label class="lkea-lbl" for="lkea-price">Ticket price, in dollars</label><input class="lkea-in" id="lkea-price" type="number" inputmode="decimal" min="1" step="0.01" placeholder="25">' +
+      // price and tickets available side by side (Free: the price goes, "Spots available" stays)
+      '<div class="lkea-g2"><div data-paidprice><label class="lkea-lbl" for="lkea-price">Ticket price, in dollars</label><input class="lkea-in" id="lkea-price" type="number" inputmode="decimal" min="1" step="0.01" placeholder="25"></div>' +
+        '<div><label class="lkea-lbl" for="lkea-cap" data-caplbl>Tickets available</label><input class="lkea-in" id="lkea-cap" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="40"></div></div>' +
+      '<div data-paidonly>' +
         '<span class="lkea-lbl" id="lkea-ek-lbl">What kind of event is this?</span><div class="lkea-chips" data-ek role="group" aria-labelledby="lkea-ek-lbl">' +
           '<button type="button" class="lkea-chip" data-v="class">A class or workshop</button><button type="button" class="lkea-chip" data-v="show">A show, party or night out</button>' +
           '<button type="button" class="lkea-chip" data-v="market">A market or fair</button><button type="button" class="lkea-chip" data-v="charity">A fundraiser for a registered charity</button></div>' +
         '<p class="lkea-m" style="margin-top:6px;">Sales tax on tickets depends on the kind of event, so we ask once.</p></div>' +
-      '<p class="lkea-m" data-freenote style="display:none;margin-top:8px;">No card, no Lokali fee. Guests reserve with their name and email, confirm by email, and land on the same guest list.</p>' +
-      '<label class="lkea-lbl" for="lkea-cap" data-caplbl>Tickets available</label><input class="lkea-in" id="lkea-cap" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="40">' +
+      '<p class="lkea-m" data-freenote style="display:none;margin-top:6px;">No card, no Lokali fee. Guests reserve with their name and email, confirm by email, and land on the same guest list.</p>' +
       '<label class="lkea-lbl" for="lkea-place">Where is it?</label><input class="lkea-in" id="lkea-place" maxlength="120" placeholder="Start typing a place or an address">' +
-      '<label class="lkea-lbl" for="lkea-pname">Name of the place (optional)</label><input class="lkea-in" id="lkea-pname" maxlength="80" placeholder="Fills in when you pick from the list. You can also type it.">' +
-      '<span class="lkea-lbl">If you cancel the event</span><p class="lkea-m" data-cancelnote style="background:#F3EBFF;border-radius:10px;padding:10px 12px;color:#45415A;">Everyone gets a full refund, with one button.</p>' +
+      '<label class="lkea-lbl" for="lkea-pname">Name of the place <span class="soft">(optional)</span></label><input class="lkea-in" id="lkea-pname" maxlength="80" placeholder="Fills in when you pick from the list. You can also type it.">' +
+      '<span class="lkea-lbl">If you cancel the event</span><p class="lkea-note16" data-cancelnote>Everyone gets a full refund, with one button.</p>' +
       '<div data-paidonly2><span class="lkea-lbl">If a guest can\'t come</span><div class="lkea-chips" data-refund>' +
         '<button type="button" class="lkea-chip" data-v="none">No refunds</button><button type="button" class="lkea-chip" data-v="2d">Up to 2 days before</button><button type="button" class="lkea-chip" data-v="7d">Up to 7 days before</button></div></div>' +
-      '<details class="lkea-more"' + (isNew ? '' : ' open') + '><summary>More options: about, lineup, waitlist</summary>' +
-        '<label class="lkea-lbl" for="lkea-desc">About this event (optional)</label><textarea class="lkea-in" id="lkea-desc" maxlength="1000" placeholder="What guests can expect"></textarea>' +
-        '<span class="lkea-lbl">Lineup (optional)</span><div data-lineup></div>' +
+      '<details class="lkea-more"' + (isNew ? '' : ' open') + '><summary><span>More options <span class="soft">\u00b7 about, lineup, waitlist</span></span>' +
+        '<span class="lkea-chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span></summary>' +
+        '<label class="lkea-lbl" for="lkea-desc">About this event <span class="soft">(optional)</span></label><textarea class="lkea-in" id="lkea-desc" maxlength="1000" placeholder="What guests can expect"></textarea>' +
+        '<span class="lkea-lbl">Lineup <span class="soft">(optional)</span></span><div data-lineup></div>' +
         '<button type="button" class="lkea-link" data-addp>Add a person</button>' +
         '<p class="lkea-m">Pick someone on Lokali to link their page, or type any name.</p>' +
         '<label class="lkea-sw"><input type="checkbox" data-wait> Start a waitlist if it sells out</label>' +
         '<label class="lkea-lbl" for="lkea-max">Most tickets one person can buy</label><input class="lkea-in" id="lkea-max" type="number" min="1" max="20" step="1">' +
       '</details>' +
-      '<div class="lkea-acts" style="margin-top:18px;"><button type="button" class="lkea-btn" data-save>' + (isNew ? 'Save and share' : 'Save changes') + '</button></div><div data-msg></div>' +
-      (isNew ? '' : '<div class="lkea-acts" style="border-top:1px solid #E7E1F3;margin-top:18px;padding-top:6px;"><button type="button" class="lkea-link" data-remove>Remove this event</button></div>');
+      '<div class="lkea-acts" style="margin-top:24px;"><button type="button" class="lkea-btn lkea-full" data-save>' + (isNew ? 'Save and share' : 'Save changes') + '</button></div><div data-msg role="alert"></div>' +
+      (isNew ? '' : '<div class="lkea-acts" style="border-top:1px solid #E7E1F3;margin-top:24px;padding-top:8px;"><button type="button" class="lkea-link rose" data-remove>Remove this event</button></div>');
     root.appendChild(f);
 
     $('#lkea-title', f).value = ev.title || '';
     $('#lkea-desc', f).value = ev.description || '';
     $('#lkea-date', f).value = again ? '' : s.date; $('#lkea-start', f).value = s.time; $('#lkea-end', f).value = e.time;
     if (again) {
-      var hint = document.createElement('p'); hint.className = 'lkea-m'; hint.style.margin = '4px 0 0';
+      var hint = document.createElement('p'); hint.className = 'lkea-banner';
       hint.textContent = 'Everything is copied from last time. Pick the new date, check the rest, and save.';
-      $('.lkea-t', f).insertAdjacentElement('afterend', hint);
+      $('.lkea-h1', f).insertAdjacentElement('afterend', hint);
       setTimeout(function () { try { $('#lkea-date', f).focus(); } catch (x) {} }, 50);
     }
     $('#lkea-price', f).value = ev.price_cents ? (ev.price_cents / 100) : '';
@@ -537,6 +615,7 @@
     function drawKind() {
       f.querySelectorAll('[data-kind] .lkea-chip').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === kind); });
       $('[data-paidonly]', f).style.display = kind === 'free' ? 'none' : '';
+      $('[data-paidprice]', f).style.display = kind === 'free' ? 'none' : '';
       $('[data-paidonly2]', f).style.display = kind === 'free' ? 'none' : '';
       $('[data-freenote]', f).style.display = kind === 'free' ? '' : 'none';
       $('[data-caplbl]', f).textContent = kind === 'free' ? 'Spots available' : 'Tickets available';
@@ -613,11 +692,18 @@
     if (rm) rm.addEventListener('click', function () {
       client().then(function (c) { return c.rpc('event_tickets_taken', { p_events_id: ev.id }); }).then(function (r) {
         var taken = (r && typeof r.data === 'number') ? r.data : 0;
-        if (taken > 0) { $('[data-msg]', f).innerHTML = '<p class="lkea-err">' + taken + ' tickets are already sold. To call it off, open the Guest list and use "Cancel event and refund everyone".</p>'; return null; }
-        if (!window.confirm('Remove "' + ev.title + '"? It comes off your page and the This week page.')) return null;
+        if (taken > 0) {
+          $('[data-msg]', f).innerHTML = '<div class="lkea-soft" style="margin-top:16px;"><p class="lkea-note16">' + taken + ' tickets are already sold. To call it off, open the Guest list and use "Cancel event and refund everyone".</p>' +
+            '<div class="lkea-acts"><button type="button" class="lkea-btn2" data-openg>Open the guest list</button></div></div>';
+          var og = $('[data-openg]', f); if (og) og.addEventListener('click', function () { showGuests(ev); });
+          return null;
+        }
+        return confirmBox('Remove "' + ev.title + '"?', 'It comes off your page and the This week page.', 'Remove', 'Keep it').then(function (yes) {
+        if (!yes) return null;
         return client().then(function (c) { return c.from('vendor_events').update({ deleted_at: new Date().toISOString() }).eq('id', ev.id); }).then(function (u) {
           if (u && u.error) throw u.error;
           showList('Event removed.');
+        });
         });
       }).catch(function () { $('[data-msg]', f).innerHTML = '<p class="lkea-err">That did not work. Try again in a moment.</p>'; });
     });
@@ -637,7 +723,17 @@
       var problem = !title ? 'Add the event name.' : !starts ? 'Add the date and start time.' : (isNew && new Date(starts) < new Date()) ? 'That start time has already passed.'
         : (kind === 'paid' && !(price >= 100)) ? 'Add a ticket price of at least $1, or choose Free.' : price > 100000 ? 'Ticket price can be up to $1,000.' : (kind === 'paid' && !evKind) ? 'Choose what kind of event this is.'
         : !(cap >= 1 && cap <= 2000) ? 'Add how many tickets are available (1 to 2,000).' : !place ? 'Add where it is.' : '';
-      if (problem) { msg.innerHTML = '<p class="lkea-err">' + esc(problem) + '</p>'; return; }
+      f.querySelectorAll('.lkea-bad').forEach(function (x) { x.classList.remove('lkea-bad'); x.removeAttribute('aria-invalid'); });
+      if (problem) {
+        msg.innerHTML = '<p class="lkea-err">' + esc(problem) + '</p>';
+        // the field at fault gets the rose edge and the page scrolls to it
+        var badId = { 'Add the event name.': 'lkea-title', 'Add the date and start time.': 'lkea-date', 'That start time has already passed.': 'lkea-date',
+          'Add a ticket price of at least $1, or choose Free.': 'lkea-price', 'Ticket price can be up to $1,000.': 'lkea-price',
+          'Add how many tickets are available (1 to 2,000).': 'lkea-cap', 'Add where it is.': 'lkea-place' }[problem];
+        var bad = badId && document.getElementById(badId);
+        if (bad) { bad.classList.add('lkea-bad'); bad.setAttribute('aria-invalid', 'true'); try { bad.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (x) {} }
+        return;
+      }
       var row = { title: title, description: $('#lkea-desc', f).value.trim() || null, photo_url: photo || null, starts_at: starts, ends_at: ends,
         place: place, place_name: placeName, price_cents: price, capacity: cap, max_per_buyer: max, guest_refund: refund, waitlist_enabled: !!$('[data-wait]', f).checked,
         event_kind: kind === 'paid' ? evKind : null };
@@ -701,7 +797,7 @@
       }
       var y = 260;
       y = wrap((V.business_name || '').toUpperCase(), 40, '700', '#6002EE', y, 2) + 40;
-      y = wrap(ev.title, 96, '700', '#1A1829', y, 4) + 40;
+      y = wrap(ev.title, 96, '700', '#45415A', y, 4) + 40;
       y = wrap(when(ev.starts_at, ev.ends_at), 46, '500', '#45415A', y, 2) + 10;
       y = wrap(ev.place, 46, '500', '#45415A', y, 2) + 60;
       wrap(ev.price_cents === 0 ? 'Free · Reserve on Lokali' : 'Tickets ' + money(ev.price_cents) + ' on Lokali', 52, '700', '#6002EE', y, 1);
@@ -721,16 +817,16 @@
 
   function showShare(ev, fresh) {
     root.innerHTML = ''; root.className = 'lkea-nv';
-    var back = document.createElement('button'); back.type = 'button'; back.className = 'lkea-link'; back.textContent = 'Back to events';
+    var back = document.createElement('button'); back.type = 'button'; back.className = 'lkea-link lkea-back'; back.textContent = '\u2039 Back to events';
     back.addEventListener('click', function () { showList(); });
     root.appendChild(back);
     var link = eventLink(ev);
     var c = document.createElement('div'); c.className = 'lkea-card';
-    c.innerHTML = '<p class="lkea-t" style="font-size:18px;">' + (fresh ? 'Your event is up' : 'Share your event') + '</p>' +
-      '<p class="lkea-m" style="margin:0 0 12px;">Most guests come from your own people. Send them here.</p>' +
-      '<div style="display:flex;gap:8px;"><input class="lkea-in" readonly value="' + esc(link) + '" data-link style="font-size:14px;"><button type="button" class="lkea-btn2" data-copy>Copy</button></div>' +
-      '<div class="lkea-share"><div><img data-story alt="Story card preview" style="aspect-ratio:9/16;object-fit:cover;"></div><div><img data-qr alt="QR code for your event" style="aspect-ratio:1/1;"></div></div>' +
-      '<div class="lkea-acts"><button type="button" class="lkea-btn" data-dl-story disabled>Save the Story card</button><button type="button" class="lkea-btn2" data-dl-qr disabled>Save the QR code</button></div>';
+    c.innerHTML = '<h1 class="lkea-h1">' + (fresh ? 'Your event is up' : 'Share your event') + '</h1>' +
+      '<p class="lkea-intro">Most guests come from your own people. Send them here.</p>' +
+      '<div style="display:flex;gap:8px;align-items:center;margin-top:24px;max-width:640px;"><input class="lkea-in" readonly value="' + esc(link) + '" data-link aria-label="Your event\u2019s web address" style="font-size:14px;flex:1;"><button type="button" class="lkea-btn2" data-copy>Copy</button></div>' +
+      '<div class="lkea-share"><div><img data-story alt="Story card preview" style="aspect-ratio:9/16;object-fit:cover;"><p class="lkea-cap">Instagram Story</p></div><div><img data-qr alt="QR code for your event" style="aspect-ratio:1/1;"><p class="lkea-cap">QR code</p></div></div>' +
+      '<div class="lkea-acts"><button type="button" class="lkea-btn lkea-full" data-dl-story disabled>Save the Story card</button><button type="button" class="lkea-btn2 lkea-full" data-dl-qr disabled>Save the QR code</button></div>';
     root.appendChild(c);
     if (fresh && !vendorLive() && ev.price_cents !== 0) {
       var n = document.createElement('div'); n.className = 'lkea-soft';
@@ -759,7 +855,7 @@
   // ── the door list ────────────────────────────────────────────────────────────
   function showGuests(ev) {
     root.innerHTML = ''; root.className = 'lkea-nv';
-    var back = document.createElement('button'); back.type = 'button'; back.className = 'lkea-link'; back.textContent = 'Back to events';
+    var back = document.createElement('button'); back.type = 'button'; back.className = 'lkea-link lkea-back'; back.textContent = '\u2039 Back to events';
     back.addEventListener('click', function () { showList(); });
     root.appendChild(back);
     var c = document.createElement('div'); c.className = 'lkea-card';
@@ -784,30 +880,30 @@
     var isFree = Number(ev.price_cents) === 0;   // #261 free events: spots, no money line
     function hereCount() { return live.reduce(function (n, g) { return n + (g.checked_in_at ? Number(g.quantity) || 0 : 0); }, 0); }
     var fee = Number(d.fee_cents) || 0, sales = Number(d.sales_cents) || 0;
-    c.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;"><p class="lkea-t" style="font-size:18px;">Guest list</p><span data-here style="font-size:14px;font-weight:700;color:#17634A;"></span></div>' +
-      '<p class="lkea-m">' + esc(ev.title) + ' · ' + esc(when(ev.starts_at, ev.ends_at)) + '</p>' +
-      '<p class="lkea-m" style="margin-top:4px;">' + (isFree ? esc(d.tickets_taken) + ' of ' + esc(ev.capacity) + ' spots taken · free event' : esc(d.tickets_taken) + ' of ' + esc(ev.capacity) + ' tickets taken · ' + money(sales) + ' in ticket sales · Lokali\'s fee ' + money(fee) + ' · Stripe takes its card fee separately') +
+    c.innerHTML = '<div class="lkea-top" style="margin:0;align-items:flex-start;"><div><h1 class="lkea-h1">Guest list</h1>' +
+      '<p class="lkea-intro">' + esc(ev.title) + ' · ' + esc(when(ev.starts_at, ev.ends_at)) + '</p></div><span class="lkea-herect" data-here aria-live="polite"></span></div>' +
+      '<p class="lkea-m" style="margin-top:10px;">' + (isFree ? esc(d.tickets_taken) + ' of ' + esc(ev.capacity) + ' spots taken · free event' : esc(d.tickets_taken) + ' of ' + esc(ev.capacity) + ' tickets taken · ' + money(sales) + ' in ticket sales · Lokali\'s fee ' + money(fee) + ' · Stripe takes its card fee separately') +
         (Number(d.waiting) ? ' · ' + esc(d.waiting) + ' waiting for tickets' : '') + '</p>' +
-      (ev.canceled_at ? '<p class="lkea-m" style="background:#F3EBFF;border-radius:10px;padding:10px 12px;margin-top:10px;color:#45415A;">This event is canceled. ' + (isFree ? 'Everyone with a spot was told.' : 'Everyone was refunded in full.') + '</p>' : '') +
+      (ev.canceled_at ? '<p class="lkea-banner" style="margin-top:14px !important;">This event is canceled. ' + (isFree ? 'Everyone with a spot was told.' : 'Everyone was refunded in full.') + '</p>' : '') +
       '<div class="lkea-acts"><button type="button" class="lkea-btn2" data-print>Print or download the list</button></div>' +
-      '<input class="lkea-in" type="search" placeholder="Find a name" aria-label="Find a name" data-find style="margin:12px 0 6px;">' +
-      '<div data-rows></div>' +
-      (ev.canceled_at ? '' : '<p style="text-align:center;margin:18px 0 0;"><button type="button" class="lkea-link" data-cancel>Plans changed? Cancel event and ' + (isFree ? 'tell everyone' : 'refund everyone') + '</button></p>') +
+      '<input class="lkea-in" type="search" placeholder="Find a name" aria-label="Find a name" data-find style="margin-top:16px;">' +
+      '<div data-rows class="lkea-rows"></div>' +
+      (ev.canceled_at ? '' : '<p style="text-align:center;margin:20px 0 0;"><button type="button" class="lkea-link rose" data-cancel>Plans changed? Cancel event and ' + (isFree ? 'tell everyone' : 'refund everyone') + '</button></p>') +
       '<div data-msg></div>';
     var rowsBox = $('[data-rows]', c), hereEl = $('[data-here]', c);
-    function drawHere() { hereEl.textContent = hereCount() + ' of ' + d.tickets_taken + ' here'; }
+    function drawHere() { hereEl.textContent = hereCount() + ' here'; hereEl.setAttribute('title', hereCount() + ' of ' + d.tickets_taken + ' here'); }
     function drawRows() {
       var q = ($('[data-find]', c).value || '').trim().toLowerCase();
       rowsBox.innerHTML = '';
       var shown = guests.filter(function (g) { return !q || String(g.guest_name || '').toLowerCase().indexOf(q) >= 0 || String(g.shopper_email || '').toLowerCase().indexOf(q) >= 0; });
-      if (!shown.length) { rowsBox.innerHTML = '<p class="lkea-m" style="padding:12px 0;">' + (guests.length ? 'No one by that name.' : 'No tickets sold yet.') + '</p>'; return; }
+      if (!shown.length) { rowsBox.innerHTML = '<p class="lkea-m" style="padding:16px 0;border-bottom:1px solid #E7E1F3;">' + (guests.length ? 'No one by that name.' : 'No tickets sold yet.') + '</p>'; return; }
       shown.forEach(function (g) {
         var row = document.createElement('div'); row.className = 'lkea-row';
         if (g.status === 'refunded' || g.status === 'pending') {
           row.innerHTML = '<span style="color:#6E6A85;">' + esc(lastFirst(g.guest_name)) + ' · ' + esc(g.quantity) + ' · ' + (g.status === 'pending' ? 'waiting to confirm' : 'refunded') + '</span>';
         } else {
           row.innerHTML = '<span>' + esc(lastFirst(g.guest_name)) + ' <span style="color:#6E6A85;">· ' + esc(g.quantity) + '</span></span>' +
-            '<button type="button" class="lkea-here' + (g.checked_in_at ? ' on' : '') + '">' + (g.checked_in_at ? 'Here' : 'Mark here') + '</button>';
+            '<button type="button" class="lkea-here' + (g.checked_in_at ? ' on' : '') + '" aria-pressed="' + (g.checked_in_at ? 'true' : 'false') + '">' + (g.checked_in_at ? 'Here \u2713' : 'Mark here') + '</button>';
           $('button', row).addEventListener('click', function () { setHere(g, !g.checked_in_at); });
         }
         rowsBox.appendChild(row);
@@ -830,13 +926,16 @@
     var cx = $('[data-cancel]', c);
     if (cx) cx.addEventListener('click', function () {
       var n = live.length;
-      if (!window.confirm('Cancel "' + ev.title + '"?\n\n' + (isFree ? (n ? 'Everyone with a spot gets an email. ' : '') : '') + (!isFree && n ? (Number(d.tickets_taken) === 1 ? 'The 1 ticket sold gets' : 'All ' + d.tickets_taken + ' tickets sold get') + ' a full refund, and ' + (n === 1 ? 'the guest gets' : 'each of the ' + n + ' guests gets') + ' an email. ' : '') + 'The event comes off your page. This can\'t be undone.')) return;
+      confirmBox('Cancel "' + ev.title + '"?', (isFree ? (n ? 'Everyone with a spot gets an email. ' : '') : '') + (!isFree && n ? (Number(d.tickets_taken) === 1 ? 'The 1 ticket sold gets' : 'All ' + d.tickets_taken + ' tickets sold get') + ' a full refund, and ' + (n === 1 ? 'the guest gets' : 'each of the ' + n + ' guests gets') + ' an email. ' : '') + 'The event comes off your page. This can\'t be undone.',
+        isFree ? 'Cancel and tell everyone' : 'Cancel and refund everyone', 'Keep the event').then(function (yes) {
+      if (!yes) return;
       cx.disabled = true; cx.textContent = 'Canceling and refunding';
       post('/checkout/event-cancel', { events_id: ev.id }).then(function (r) {
         if (r.ok) { showList('Event canceled. ' + (isFree ? (r.data.spots_told === 1 ? '1 guest told.' : (r.data.spots_told || 0) + ' guests told.') : (r.data.refunded === 1 ? '1 refund sent.' : (r.data.refunded || 0) + ' refunds sent.'))); return; }
         cx.disabled = false; cx.textContent = 'Plans changed? Cancel event and ' + (isFree ? 'tell everyone' : 'refund everyone');
         var failed = (r.data && r.data.failed) || [];
         $('[data-msg]', c).innerHTML = '<p class="lkea-err">' + (failed.length ? (failed.length === 1 ? '1 refund did' : failed.length + ' refunds did') + ' not go through yet. Tap Cancel again to retry just those.' : 'That did not work. Try again in a moment.') + '</p>';
+      });
       });
     });
     drawRows(); drawHere();
@@ -845,7 +944,7 @@
   function printList(ev, guests) {
     var rows = guests.map(function (g) { return '<tr><td style="padding:8px 0;border-bottom:1px solid #E7E1F3;width:28px;">&#9744;</td><td style="padding:8px 0;border-bottom:1px solid #E7E1F3;">' + esc(lastFirst(g.guest_name)) + '</td><td style="padding:8px 0;border-bottom:1px solid #E7E1F3;text-align:right;">' + esc(g.quantity) + '</td></tr>'; }).join('');
     var html = '<!doctype html><html><head><meta charset="utf-8"><title>Guest list</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700&display=swap" rel="stylesheet"></head>' +
-      '<body style="font-family:\'Plus Jakarta Sans\',sans-serif;color:#1A1829;padding:24px;"><h1 style="font-size:22px;margin:0;">' + esc(ev.title) + '</h1><p style="color:#45415A;margin:4px 0 16px;">' + esc(when(ev.starts_at, ev.ends_at)) + ' · ' + esc(ev.place) + '</p>' +
+      '<body style="font-family:\'Plus Jakarta Sans\',sans-serif;color:#45415A;padding:24px;"><h1 style="font-size:22px;margin:0;">' + esc(ev.title) + '</h1><p style="color:#45415A;margin:4px 0 16px;">' + esc(when(ev.starts_at, ev.ends_at)) + ' · ' + esc(ev.place) + '</p>' +
       '<table style="width:100%;border-collapse:collapse;font-size:15px;"><tr><th></th><th style="text-align:left;">Name</th><th style="text-align:right;">Tickets</th></tr>' + rows + '</table></body></html>';
     var w = window.open('', '_blank');
     if (w) { w.document.write(html); w.document.close(); setTimeout(function () { try { w.print(); } catch (e) {} }, 600); }
@@ -854,6 +953,41 @@
     var cell = function (v) { var t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     var csv = 'Name,Tickets,Email\n' + guests.map(function (g) { return [lastFirst(g.guest_name), g.quantity, g.shopper_email || ''].map(cell).join(','); }).join('\n');
     download('data:text/csv;charset=utf-8,' + encodeURIComponent(csv), 'guest-list.csv');
+  }
+
+  // Redraw 2026-12-07: a proper window for the can't-undo steps (Cancel and refund
+  // everyone, Remove this event) instead of the browser's plain box. Same words.
+  // Resolves true only on the rose button; Escape, the quiet button or a tap
+  // outside resolve false. Focus starts on the safe button.
+  function confirmBox(title, body, yesText, noText) {
+    return new Promise(function (resolve) {
+      var prev = document.activeElement;
+      var o = document.createElement('div'); o.className = 'lkea-ovl';
+      o.innerHTML = '<div class="lkea-dlg" role="alertdialog" aria-modal="true" aria-labelledby="lkea-dlg-h" aria-describedby="lkea-dlg-p">' +
+        '<h3 id="lkea-dlg-h">' + esc(title) + '</h3><p id="lkea-dlg-p">' + esc(body) + '</p>' +
+        '<div class="lkea-acts"><button type="button" class="lkea-btn2" data-no>' + esc(noText) + '</button>' +
+        '<button type="button" class="lkea-danger" data-yes>' + esc(yesText) + '</button></div></div>';
+      function done(v) {
+        document.removeEventListener('keydown', onKey, true);
+        o.remove();
+        try { if (prev && prev.focus) prev.focus(); } catch (x) {}
+        resolve(v);
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); done(false); return; }
+        if (e.key === 'Tab') { // keep focus inside the window
+          var b = o.querySelectorAll('button'), first = b[0], last = b[b.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      }
+      o.addEventListener('click', function (e) { if (e.target === o) done(false); });
+      $('[data-no]', o).addEventListener('click', function () { done(false); });
+      $('[data-yes]', o).addEventListener('click', function () { done(true); });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(o);
+      $('[data-no]', o).focus();
+    });
   }
 
   var toastT = null;
