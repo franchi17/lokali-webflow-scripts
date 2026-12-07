@@ -303,14 +303,22 @@
     if (!this.hours.length) return '';
     var byDay = {};
     this.hours.forEach(function (h) { (byDay[h.weekday] = byDay[h.weekday] || []).push(h); });
-    var rows = [1, 2, 3, 4, 5, 6, 0].map(function (wd) {
+    // Days in a row with the same times share one line: "Mon – Fri", "Sat – Sun" (F 12-07).
+    var groups = [];
+    [1, 2, 3, 4, 5, 6, 0].forEach(function (wd) {
       var wins = (byDay[wd] || []).slice().sort(function (a, b) { return toMin(a.open) - toMin(b.open); });
-      var closed = !wins.length;
-      var val = closed ? 'Closed'
+      var val = !wins.length ? 'Closed'
         : wins.map(function (w) { return fmt12(w.open) + ' – ' + fmt12(w.close); }).join(', ');
+      var last = groups[groups.length - 1];
+      if (last && last.val === val) last.to = wd;
+      else groups.push({ from: wd, to: wd, val: val });
+    });
+    var rows = groups.map(function (g) {
+      var closed = g.val === 'Closed';
+      var days = g.from === g.to ? WDAYS[g.from] : WDAYS[g.from] + ' – ' + WDAYS[g.to];
       return '<div style="display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-top:1px solid #F4F1FB;">' +
-        '<span style="font-size:13px;font-weight:600;color:#4B4666;">' + WDAYS[wd] + '</span>' +
-        '<span style="font-size:13px;color:' + (closed ? '#B0ACBC' : '#6C6880') + ';text-align:right;">' + esc(val) + '</span></div>';
+        '<span style="font-size:13px;font-weight:600;color:#4B4666;">' + days + '</span>' +
+        '<span style="font-size:13px;color:' + (closed ? '#B0ACBC' : '#6C6880') + ';text-align:right;">' + esc(g.val) + '</span></div>';
     }).join('');
     return '<div class="av-card av-hours" style="margin-bottom:14px;">' +
       '<p style="margin:0 0 4px;font-size:15px;font-weight:600;color:#3E3A55;">Hours</p>' + rows + '</div>';

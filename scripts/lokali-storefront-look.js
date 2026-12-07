@@ -184,6 +184,8 @@
     '.lkp-side{padding-top:60px;}',
     '.lkp-two .lkp-grid{grid-template-columns:repeat(2,minmax(0,1fr));}',
     '.lkp-two .lkp-about{grid-template-columns:1fr;}',
+    // wide screens: the side card already holds Send a message right under the bar (F 12-07: remove the duplicate)
+    '@media (min-width:960px){.lkp-bar .lkp-pill{display:none;}}',
     '@media (max-width:959px){.lkp-two{grid-template-columns:1fr;gap:0;}.lkp-side{display:none;}.lkp-two .lkp-card2{position:static;}}',
     '@media (min-width:768px) and (max-width:959px){.lkp-two .lkp-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}',
     // about
@@ -914,12 +916,33 @@
     var book = null;
     if ((services && svcCount && services.style.display !== 'none') || (avail && avail.style.display !== 'none')) {
       book = ce('section', 'lkp-sec'); book.id = 'lkp-book';
-      var bh = ce('div', 'lkp-sh'); bh.appendChild(ce('h2', null, 'Book'));
+      var bh = ce('div', 'lkp-sh'); bh.appendChild(ce('h2', null, svcCount ? 'Services' : 'Book'));
       if (svcCount) bh.appendChild(ce('span', 'lkp-cnt', svcCount + (svcCount === 1 ? ' service' : ' services')));
       book.appendChild(bh);
-      if (avail) book.appendChild(avail);
+      // services first, hours (and any booking link) underneath (F 12-07). The
+      // "not taking new clients" notice stays on top: shoppers need it first.
+      var availFirst = !!(avail && avail.querySelector('.av-closed'));
+      if (avail && availFirst) book.appendChild(avail);
       if (services && svcCount) book.appendChild(services);
+      if (avail && !availFirst) book.appendChild(avail);
       wrap.appendChild(book);
+    }
+    // The hours box is built a moment after the page by lokali-vendor-listing.js
+    // (it waits for lokali-availability.js). When it lands after this layout ran,
+    // it used to stay in the hidden old page: bring it in when it shows up.
+    var lateAvail = null;
+    if (!avail) {
+      var avTries = 0;
+      var avIv = setInterval(function () {
+        var el = document.getElementById('vl-op-sec-availability');
+        if (!el && ++avTries < 40) return;
+        clearInterval(avIv);
+        if (!el || el.style.display === 'none') return;
+        if (book) {
+          if (el.querySelector('.av-closed')) book.insertBefore(el, book.children[1] || null);
+          else book.appendChild(el);
+        } else if (lateAvail) lateAvail(el);
+      }, 250);
     }
 
     // ===== reviews: moved up, right after the work =====
@@ -1044,7 +1067,24 @@
 
     // ===== tabs (only for sections that exist) =====
     if (products.length) addTab(gallery ? 'Art' : 'Work', 'lkp-work');
-    if (book) addTab('Book', 'lkp-book');
+    if (book) addTab(svcCount ? 'Services' : 'Book', 'lkp-book');
+    else {
+      // no services and no hours yet: if hours arrive late, they get their own
+      // section (before Reviews / About) and tab, as before.
+      var nextSec = revSec || about;
+      lateAvail = function (el) {
+        book = ce('section', 'lkp-sec'); book.id = 'lkp-book';
+        var bh2 = ce('div', 'lkp-sh'); bh2.appendChild(ce('h2', null, 'Book')); book.appendChild(bh2);
+        book.appendChild(el);
+        wrap.insertBefore(book, nextSec);
+        var t = addTab('Book', 'lkp-book');
+        var nextTab = $all('.lkp-tab', bw).filter(function (x) { return x.getAttribute('data-for') === nextSec.id; })[0];
+        if (nextTab) {
+          bw.insertBefore(t, nextTab);
+          tabsSpec.splice(tabsSpec.indexOf(t), 1); tabsSpec.splice(tabsSpec.indexOf(nextTab), 0, t);
+        }
+      };
+    }
     if (revSec) addTab('Reviews', 'lkp-reviews');
     addTab('About', 'lkp-about');
     bw.appendChild(sp);
