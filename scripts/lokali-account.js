@@ -6679,7 +6679,7 @@
     // Notifications
     pane.appendChild(el('div', 'lk-group-label', 'Notifications'));
     var nc = el('div', 'lk-card');
-    var tgLetter = toggleRow('The Neighborhood Edit', 'Our newsletter, every other month: local businesses worth knowing and what’s new on Lokali. Rare by design.', acc.notif_letter !== false);
+    var tgLetter = toggleRow('The Neighborhood Edit', 'Our newsletter, once a month: local businesses worth knowing and what’s new on Lokali.', acc.notif_letter !== false);
     // 'Vendor replies' toggle removed 2026-10-19 (#214 gap 5): no such email exists.
     // Vendors answer inquiries from their own inbox, so Lokali never sees the reply
     // and cannot send one. The column stays; nothing reads it.

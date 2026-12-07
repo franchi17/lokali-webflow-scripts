@@ -112,6 +112,7 @@
     '.lok-pp-btn.ghost{border-color:#9478DC;}' +
     '.lok-pp-line b{font-size:15px;}.lok-pp-line span{font-size:14px;color:#5B5670;}' +
     '.lok-pp-pill{flex:none;min-height:32px;padding:0 14px;border-radius:999px;border:1px solid #D3C6F1;background:#fff;color:' + VIOLET + ';font:700 13px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;}.lok-pp-pill:hover{background:#F6F2FF;}' +
+    '.lok-pp-own-links{display:flex;flex-wrap:wrap;gap:8px 20px;margin:10px 0 0;}.lok-pp-own-links a{display:inline-flex;align-items:center;min-height:32px;}' +
     '.lok-pp-foot{text-align:center;font-size:14px;color:#5B5670;margin:4px 0 0;}.lok-pp-foot a{color:' + VIOLET + ';font-weight:600;text-decoration:none;}' +
     '@media(max-width:480px){.lok-pp-card{padding:18px 16px;}.lok-pp-h1{font-size:26px;}#lok-pp-open-row .lok-pp-btn{flex:1 1 100%;}}';
 
@@ -145,6 +146,13 @@
             '<div class="lok-pp-row"><button type="button" class="lok-pp-btn" id="lok-pp-save">Save links</button><button type="button" class="lok-pp-link" id="lok-pp-cancel">Cancel</button><span class="lok-pp-ok" id="lok-pp-ok" role="status">Saved</span></div>' +
             '<p class="lok-pp-fine">Type just your username and we build the link. These sales happen outside Lokali: they don’t show on your Orders page, any sales tax on them is yours to handle, and you lower your stock yourself (the Sold 1 button on Products). Zelle and Cash App payments have no buyer protection.</p>' +
           '</div>' +
+        '</section>' +
+        // F 2026-12-06 ("perfect"): the Buy link on a product and the Website link on a
+        // service already send shoppers to the vendor's own shop; this card says so.
+        '<section class="lok-pp-card" id="lok-pp-own" aria-labelledby="lok-pp-own-t">' +
+          '<h2 class="lok-pp-title" id="lok-pp-own-t">Already sell on Etsy, Shopify or your own website?</h2>' +
+          '<p class="lok-pp-text">Keep it. Open any product or service here and paste the link to that same item on your shop. Shoppers find you on Lokali, tap the button, and pay on your site like always. No Lokali fee.</p>' +
+          '<p class="lok-pp-text lok-pp-own-links"><a href="/vendor-dashboard/products">Add links to my products</a><a href="/vendor-dashboard/services">Add links to my services</a></p>' +
         '</section>' +
       '</div>' +
       '<p class="lok-pp-foot" id="lok-pp-foot" hidden>Questions? <a href="' + GUIDE + '">Read Getting paid on Lokali</a></p>';
@@ -304,6 +312,7 @@
     or.hidden = !!on;
     if (on) { g.appendChild(dep); g.appendChild(dir); }
     else { g.appendChild(or); g.appendChild(dir); g.appendChild(dep); }
+    var own = $('lok-pp-own'); if (own) g.appendChild(own);   // always last
   }
   // The guide link shows only once the guide page is really there (no dead link).
   function showGuide() {

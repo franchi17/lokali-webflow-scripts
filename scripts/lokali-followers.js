@@ -159,6 +159,7 @@
       '.lkf-stat{flex:1 1 130px;background:#F3EBFF;border-radius:12px;padding:12px 14px;}',
       '.lkf-stat b{display:block;font-size:24px;font-weight:700;color:#6002EE;line-height:1.15;font-variant-numeric:tabular-nums;}',
       '.lkf-stat span{font-size:12.5px;line-height:1.45;font-weight:600;color:#4A4761;}',
+      '.lkf-sales{margin:12px 0 0;font-size:14px;line-height:1.5;color:#1D6A45;background:#E3F5EA;border-radius:12px;padding:10px 14px;}.lkf-sales b{font-weight:800;}',
       '.lkf-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;}',
       '.lkf-chip{font-size:13.5px;font-weight:700;min-height:44px;padding:10px 15px;border-radius:999px;border:1px solid #DEDAEE;background:#fff;color:#4A4761;cursor:pointer;}',
       '.lkf-chip[aria-pressed="true"]{background:#6002EE;border-color:#6002EE;color:#fff;}',
@@ -220,10 +221,31 @@
       var st = rs[0] && rs[0].data; self.stats = (st && st.ok) ? st : null;
       self.posts = (rs[1] && Array.isArray(rs[1].data)) ? rs[1].data : [];
       self.render();
+      self.loadExtras();
     }).catch(function (e) {
       console.warn('[followers] load failed', e);
       self.mount.innerHTML = '<p style="font-family:\'Plus Jakarta Sans\',sans-serif;color:#45415A;background:#F3EBFF;border-radius:12px;padding:16px;">We couldn\u2019t load your followers just now. Refresh to try again.</p>';
     });
+  };
+  // F 2026-12-07 (road note 7): two more COUNTS from the server, never who. People who
+  // follow by email without an account (the account count leaves them out) and new
+  // followers who came from a sale this week (the receipt's "Follow" tick box).
+  // Best-effort: the page already drew without them.
+  Page.prototype.loadExtras = function () {
+    var self = this, A = window.LokaliAuth;
+    // The same storefront the account counts came from (a vendor can have two).
+    var vid = this.stats && this.stats.vendors_id != null ? this.stats.vendors_id : (this.vendor && this.vendor.id);
+    if (!A || typeof A.token !== 'function' || vid == null) return;
+    var base = ((window.LOKALI_BILLING_BASE ? String(window.LOKALI_BILLING_BASE) : 'https://lokali-api.vercel.app/api/lokali')).replace(/\/$/, '');
+    Promise.resolve().then(function () { return A.token(); }).then(function (jwt) {
+      if (!jwt) return null;
+      return fetch(base + '/followers/extras?vendors_id=' + encodeURIComponent(vid), { headers: { 'Authorization': 'Bearer ' + jwt } })
+        .then(function (r) { return r.ok ? r.json() : null; });
+    }).then(function (x) {
+      if (!x || typeof x.email_followers !== 'number') return;
+      self.extras = { email: x.email_followers, emailNew: Number(x.email_new_7d) || 0, sales: Number(x.from_sales_7d) || 0 };
+      self.render();
+    }, function () {});
   };
   Page.prototype.onInput = function (e) {
     var k = e.target && e.target.getAttribute && e.target.getAttribute('data-d');
@@ -313,14 +335,16 @@
   Page.prototype.render = function () {
     var d = this.draft, k = this.kind, st = this.stats;
     var kd = KINDS.filter(function (x) { return x.k === k; })[0];
-    var n = st ? st.followers : 0;
+    var ex = this.extras || { email: 0, emailNew: 0, sales: 0 };
+    var n = (st ? st.followers : 0) + ex.email;
     // The page title + sub-line are Webflow's own (Heading 20 + .subheader), like
     // every other dashboard page, so this starts at the numbers.
     var html = '<div class="lkf-card"><div class="lkf-stats">' +
-        '<div class="lkf-stat"><b>' + (st ? st.followers : 0) + '</b><span>' + (n === 1 ? 'follower' : 'followers') + '</span></div>' +
-        '<div class="lkf-stat"><b>' + (st ? st.new_7d : 0) + '</b><span>new this week</span></div>' +
-        '<div class="lkf-stat"><b>' + (st ? st.emailable : 0) + '</b><span>hear from you on Thursday</span></div>' +
+        '<div class="lkf-stat"><b>' + n + '</b><span>' + (n === 1 ? 'follower' : 'followers') + '</span></div>' +
+        '<div class="lkf-stat"><b>' + ((st ? st.new_7d : 0) + ex.emailNew) + '</b><span>new this week</span></div>' +
+        '<div class="lkf-stat"><b>' + ((st ? st.emailable : 0) + ex.email) + '</b><span>hear from you on Thursday</span></div>' +
       '</div>' +
+      (ex.sales > 0 ? '<p class="lkf-sales"><b>' + ex.sales + '</b> new ' + (ex.sales === 1 ? 'follower' : 'followers') + ' from your sales this week. They followed you right after buying.</p>' : '') +
       '</div>';
     // One-page changes 2026-11-23 (team review 'Bring your customers in'): until
     // 10 followers, a card on how to get them sits above the post form.

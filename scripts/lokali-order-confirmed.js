@@ -54,6 +54,28 @@
       '#lok-order-confirmed .oc-follow ul{list-style:none;margin:6px 0 0;padding:0;}#lok-order-confirmed .oc-follow li{font-size:13px;color:#4A4761;padding:3px 0 3px 22px;position:relative;line-height:1.45;}' +
       '#lok-order-confirmed .oc-follow li:before{content:"";position:absolute;left:3px;top:8px;width:9px;height:5px;border-left:2px solid #1D6A45;border-bottom:2px solid #1D6A45;transform:rotate(-45deg);}' +
       '#lok-order-confirmed .oc-follow .oc-done{color:#1D6A45;font-weight:700;font-size:14px;}' +
+      // Keep in touch (F 2026-12-07 "yes but make it look better"): two tiles, both empty.
+      '#lok-order-confirmed .kt{border:1px solid #E4DCFB;background:linear-gradient(180deg,#FBF9FF 0%,#fff 70%);border-radius:18px;padding:18px;margin-top:18px;}' +
+      '#lok-order-confirmed .kt-eye{font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6002EE;margin:0 0 4px;}' +
+      '#lok-order-confirmed .kt-h{font-size:19px;line-height:1.3;font-weight:800;color:#1A1829;margin:0 0 14px;letter-spacing:-.01em;}' +
+      '#lok-order-confirmed .kt-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1.5px solid #E4DCFB;border-radius:14px;padding:12px;margin:0 0 10px;cursor:pointer;font-family:inherit;color:inherit;transition:border-color .15s,background .15s,box-shadow .15s;min-height:64px;}' +
+      '#lok-order-confirmed .kt-opt:hover{border-color:#B9A3F3;}' +
+      '#lok-order-confirmed .kt-opt:focus-visible{outline:3px solid #C9B4FA;outline-offset:2px;}' +
+      '#lok-order-confirmed .kt-opt[aria-pressed=true]{border-color:#6002EE;background:#F7F2FF;box-shadow:0 4px 14px rgba(96,2,238,.10);}' +
+      '#lok-order-confirmed .kt-av{flex:none;width:44px;height:44px;border-radius:50%;background:#EFE7FF;color:#5B21D6;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;overflow:hidden;}' +
+      '#lok-order-confirmed .kt-av img{width:100%;height:100%;object-fit:cover;}' +
+      '#lok-order-confirmed .kt-av.ed{background:#E7F0FF;color:#2F5BB7;}' +
+      '#lok-order-confirmed .kt-tx{flex:1;min-width:0;}#lok-order-confirmed .kt-tx b{display:block;font-size:15px;font-weight:700;color:#1A1829;line-height:1.3;}' +
+      '#lok-order-confirmed .kt-tx span{display:block;font-size:13px;color:#6E6A85;line-height:1.45;margin-top:2px;}' +
+      '#lok-order-confirmed .kt-ck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #CDBDF6;background:#fff;display:flex;align-items:center;justify-content:center;transition:all .15s;}' +
+      '#lok-order-confirmed .kt-ck svg{opacity:0;}#lok-order-confirmed .kt-opt[aria-pressed=true] .kt-ck{background:#6002EE;border-color:#6002EE;}#lok-order-confirmed .kt-opt[aria-pressed=true] .kt-ck svg{opacity:1;}' +
+      '#lok-order-confirmed .kt-go{display:flex;width:100%;align-items:center;justify-content:center;min-height:50px;border:0;border-radius:999px;background:#6002EE;color:#fff;font:700 15px ' + FONT + ';cursor:pointer;margin-top:4px;transition:opacity .15s;}' +
+      '#lok-order-confirmed .kt-go[disabled]{opacity:.4;cursor:default;}' +
+      '#lok-order-confirmed .kt-fine{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.5;color:#6E6A85;margin:12px 0 0;}#lok-order-confirmed .kt-fine svg{flex:none;margin-top:2px;}' +
+      '#lok-order-confirmed .kt-alt{display:block;width:100%;background:none;border:0;padding:10px 0 0;font:600 13.5px ' + FONT + ';color:#6002EE;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:center;}' +
+      '#lok-order-confirmed .kt-err{font-size:13.5px;color:#B42318;margin:10px 0 0;display:none;}' +
+      '#lok-order-confirmed .kt-ok{display:flex;gap:12px;align-items:flex-start;}#lok-order-confirmed .kt-ok i{flex:none;width:40px;height:40px;border-radius:50%;background:#E3F5EA;display:flex;align-items:center;justify-content:center;}' +
+      '#lok-order-confirmed .kt-ok b{display:block;font-size:16px;color:#1A1829;margin:0 0 3px;}#lok-order-confirmed .kt-ok span{display:block;font-size:14px;line-height:1.5;color:#4A4761;}' +
       '#lok-order-confirmed small{color:#8E8BA6;font-size:12px;display:block;margin-top:12px;}';
     document.head.appendChild(s);
   }
@@ -185,45 +207,117 @@
   //                 the follow intent rides in localStorage so it survives the
   //                 confirmation link opening in another tab.
   var ORDER_FOLLOW_KEY = 'lokali_order_follow';
+  var KT_BASE = ((window.LOKALI_BILLING_BASE ? String(window.LOKALI_BILLING_BASE) : 'https://lokali-api.vercel.app/api/lokali')).replace(/\/$/, '');
+  var CHECK = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.4l2.6 2.5L11 4.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var LOCK = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="6" width="9" height="6.5" rx="1.6" fill="none" stroke="#8E8BA6" stroke-width="1.4"/><path d="M4.6 6V4.4a2.4 2.4 0 014.8 0V6" fill="none" stroke="#8E8BA6" stroke-width="1.4"/></svg>';
+  var DONE = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.4l3.4 3.3L15.2 6.6" fill="none" stroke="#1D6A45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var MAIL = '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="5.5" width="16" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.8 6.5l7.2 5.4 7.2-5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+
+  function avatar(o) {
+    var ph = o.vendor && o.vendor.photo ? String(o.vendor.photo) : '';
+    if (/^https:\/\//.test(ph)) return '<span class="kt-av"><img src="' + esc(ph) + '" alt=""></span>';
+    var ch = String((o.vendor && o.vendor.name) || 'L').trim().charAt(0).toUpperCase() || 'L';
+    return '<span class="kt-av">' + esc(ch) + '</span>';
+  }
+  function tile(id, av, title, sub) {
+    return '<button type="button" class="kt-opt" id="' + id + '" aria-pressed="false">' + av +
+      '<span class="kt-tx"><b>' + title + '</b><span>' + sub + '</span></span><span class="kt-ck">' + CHECK + '</span></button>';
+  }
+  function toggle(btn, after) {
+    btn.addEventListener('click', function () { btn.setAttribute('aria-pressed', btn.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); after(); });
+  }
+
   function fillFollow(o) {
     var box = document.getElementById('oc-follow');
     if (!box || !o.vendor || o.vendor.id == null) return;
-    var vid = Number(o.vendor.id), rawName = String(o.vendor.name || 'this vendor'), name = esc(rawName);
+    box.className = 'kt';
+    var vid = Number(o.vendor.id), rawName = String(o.vendor.name || 'this shop'), name = esc(rawName);
     var A = window.LokaliAuth;
     var tokenP = (A && typeof A.token === 'function') ? Promise.resolve().then(function () { return A.token(); }).catch(function () { return null; }) : Promise.resolve(null);
-    tokenP.then(function (jwt) { if (jwt) signedIn(); else signedOut(); });
+    // Signed in, but maybe not the buyer: a vendor can open the pay link on their own
+    // phone and hand it over, and that phone is signed in as the VENDOR. The one-tap
+    // follow would then follow the vendor's own shop. So the signed-in tile shows only
+    // when the account's email matches the order's (compared masked, as the page has
+    // it); anyone else gets the email tiles, which always go to the order's address.
+    function mask(e) { return String(e || '').toLowerCase().replace(/^(.)(.*)(@.*)$/, function (_m, a, b, c) { return a + new Array(Math.min(b.length, 6) + 1).join('*') + c; }); }
+    function sameBuyer() {
+      var c = window.LokaliSupabase, want = String(o.shopper_email_masked || '').toLowerCase();
+      if (!want || !c || !c.auth || typeof c.auth.getUser !== 'function') return Promise.resolve(false);
+      return Promise.resolve(c.auth.getUser()).then(function (r) {
+        var em = r && r.data && r.data.user && r.data.user.email;
+        return !!em && mask(em) === want;
+      }, function () { return false; });
+    }
+    tokenP.then(function (jwt) {
+      if (!jwt) { signedOut(); return; }
+      sameBuyer().then(function (yes) { if (yes) signedIn(); else signedOut(); });
+    });
 
+    function head() { return '<p class="kt-eye">Stay in touch</p><p class="kt-h">Hear from ' + name + ' again</p>'; }
+
+    // Signed in: they already get The Neighborhood Edit with their account, so one tile.
     function signedIn() {
       var c = window.LokaliSupabase;
       try { if (c && typeof c.rpc === 'function') c.rpc('claim_my_orders').then(function () {}, function () {}); } catch (e) {}
-      box.innerHTML = '<b>Want to hear when ' + name + ' has something new?</b><span>One tap, right here. One email a week at most.</span>' +
-        '<button type="button" class="oc-btn" id="oc-follow-go">Follow ' + name + '</button>' +
-        '<a class="oc-btn ghost" href="/account#orders">See my orders</a>';
-      var go = document.getElementById('oc-follow-go');
+      box.innerHTML = head() +
+        tile('kt-f', avatar(o), 'Follow ' + name, 'Where they will be next and what is new. One email a week at most.') +
+        '<button type="button" class="kt-go" id="kt-go" disabled>Follow ' + name + '</button>' +
+        '<p class="kt-err" id="kt-err" role="alert"></p>' +
+        '<a class="kt-alt" href="/account#orders">See my orders</a>';
+      var f = document.getElementById('kt-f'), go = document.getElementById('kt-go');
+      toggle(f, function () { go.disabled = f.getAttribute('aria-pressed') !== 'true'; });
       go.addEventListener('click', function () {
         go.disabled = true; go.textContent = 'One moment';
         var S = window.LokaliSupabaseAPI && window.LokaliSupabaseAPI.favorites;
         var p = (S && typeof S.add === 'function') ? S.add(vid) : Promise.reject(new Error('no client'));
         Promise.resolve(p).then(function (r) {
-          // a duplicate (already following) is a success for the shopper
           var dup = r && r.error && /duplicate|unique|23505/i.test(String(r.error.message || r.error.code || ''));
           if (r && r.error && !dup) throw new Error('follow failed');
-          box.innerHTML = '<span class="oc-done">You are following ' + name + '.</span><span>Their news lands in one email each Thursday, and in your account.</span>' +
-            '<a class="oc-btn ghost" href="/account#orders" style="margin-left:0;">See my orders</a>';
+          box.innerHTML = '<div class="kt-ok"><i>' + DONE + '</i><div><b>You are following ' + name + '.</b><span>Their news lands in one email each Thursday, and in your account.</span></div></div>' +
+            '<a class="kt-alt" href="/account#orders">See my orders</a>';
         }).catch(function () { window.location.href = '/' + encodeURIComponent(o.vendor.slug || '') + '?follow=1'; });
       });
     }
 
+    // Signed out: two tiles, both empty; uses the email they paid with, no account.
+    // Followers stay on Lokali: the shop never sees the address (F 2026-12-07).
     function signedOut() {
-      var tk = !!o.event;
-      box.innerHTML = (tk ? '<b>Keep your ticket in one place</b>' +
-          '<ul><li>Your ticket, with Directions and Add to calendar, any time</li><li>Hear about ' + name + '\'s next event</li></ul>' +
-          '<button type="button" class="oc-btn" id="oc-save-go">Save my ticket and follow ' + name + '</button>'
-        : '<b>Keep this order in one place</b>' +
-          '<ul><li>See your order and where it stands, any time</li><li>Hear when ' + name + ' has something new</li></ul>' +
-          '<button type="button" class="oc-btn" id="oc-save-go">Save my order and follow ' + name + '</button>') +
-        '<span style="margin-top:8px;">Takes about 20 seconds. Use the email you paid with' + (o.shopper_email_masked ? ' (' + esc(o.shopper_email_masked) + ')' : '') + ' so ' + (tk ? 'the ticket' : 'the order') + ' shows up. ' + (tk ? 'Your ticket' : 'Your order') + ' is safe either way.</span>';
-      document.getElementById('oc-save-go').addEventListener('click', function () {
+      var tk = !!o.event, mail = o.shopper_email_masked ? esc(o.shopper_email_masked) : 'the email you paid with';
+      box.innerHTML = head() +
+        tile('kt-f', avatar(o), 'Follow ' + name, 'Where they will be next and what is new. One email a week at most.') +
+        tile('kt-l', '<span class="kt-av ed">' + MAIL + '</span>', 'Get The Neighborhood Edit', 'Lokali\u2019s letter, once a month: local businesses worth knowing.') +
+        '<button type="button" class="kt-go" id="kt-go" disabled>Pick one or both</button>' +
+        '<p class="kt-err" id="kt-err" role="alert"></p>' +
+        '<p class="kt-fine">' + LOCK + '<span>We use ' + mail + '. No account, no password, and ' + name + ' never sees your email. Stop any time with one tap.</span></p>' +
+        '<button type="button" class="kt-alt" id="kt-save">Or save this ' + (tk ? 'ticket' : 'order') + ' in a Lokali account</button>';
+      var f = document.getElementById('kt-f'), l = document.getElementById('kt-l'), go = document.getElementById('kt-go'), err = document.getElementById('kt-err');
+      function on(b) { return b.getAttribute('aria-pressed') === 'true'; }
+      function label() {
+        go.disabled = !on(f) && !on(l);
+        go.textContent = on(f) && on(l) ? 'Keep me posted' : on(f) ? 'Follow ' + rawName : on(l) ? 'Send me The Neighborhood Edit' : 'Pick one or both';
+      }
+      toggle(f, label); toggle(l, label);
+      go.addEventListener('click', function () {
+        var wantF = on(f), wantL = on(l);
+        if (!wantF && !wantL) return;
+        go.disabled = true; go.textContent = 'One moment'; err.style.display = 'none';
+        fetch(KT_BASE + '/checkout/keep-in-touch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: _sid, follow: wantF, letter: wantL }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (x) {
+            if (!x.ok || !x.d.ok) throw new Error('no');
+            try { if (typeof window.gtag === 'function') window.gtag('event', 'keep_in_touch', { follow: wantF, letter: wantL }); } catch (e) {}
+            // Worded to what the server really did (follow: sent | already | waiting | unavailable).
+            var t, b, fs = String(x.d.follow || ''), ed = wantL ? ' The Neighborhood Edit comes once a month to ' + mail + '.' : '';
+            if (wantF && fs === 'sent') { t = 'Almost there'; b = 'Open the email we just sent to ' + mail + ' and tap Confirm to start following ' + name + '.' + (wantL ? ' The Neighborhood Edit is on its way too.' : ''); }
+            else if (wantF && fs === 'already') { t = 'You already follow ' + name; b = 'Their news keeps coming each Thursday.' + ed; }
+            else if (wantF && fs === 'waiting') { t = 'Almost there'; b = 'Look for an email from Lokali at ' + mail + ' and tap Confirm to start following ' + name + '.' + ed; }
+            else if (wantF) { t = wantL ? 'You are on the list' : 'Following is not open yet'; b = 'You can follow ' + name + ' from their Lokali page once it is live.' + ed; }
+            else { t = 'You are on the list'; b = 'The Neighborhood Edit comes once a month to ' + mail + '.'; }
+            box.innerHTML = '<div class="kt-ok"><i>' + DONE + '</i><div><b>' + t + '</b><span>' + b + '</span></div></div>';
+          })
+          .catch(function () { go.disabled = false; label(); err.textContent = 'That did not go through. Try again in a moment.'; err.style.display = 'block'; });
+      });
+      document.getElementById('kt-save').addEventListener('click', function () {
         try { localStorage.setItem(ORDER_FOLLOW_KEY, JSON.stringify({ vendor_id: vid, name: rawName, at: Date.now() })); } catch (e) {}
         try {
           sessionStorage.setItem('lokali_pending_fav', String(vid));
