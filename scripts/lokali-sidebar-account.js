@@ -595,6 +595,8 @@
       'html{background:#F6F4FA !important;}' +
       'html .section-11{background:#F6F4FA !important;border-right:0 !important;box-shadow:none !important;}' +
       'html .section-11 .dashboard-btn.w--current{background:#fff;box-shadow:0 1px 3px rgba(69,65,90,.12);}' +
+      // Mouse on a laptop: 40px rows keep the whole list on screen without a scrollbar.
+      'html .div-block-28 .dashboard-btn{min-height:40px;}' +
       // The white sheet: fixed behind the content, inset 12px from the edges.
       'html body::before{content:"";position:fixed;top:12px;right:12px;bottom:12px;left:230px;background:#fff;border-radius:20px;' +
         'box-shadow:0 1px 2px rgba(69,65,90,.06);z-index:-1;pointer-events:none;}' +
