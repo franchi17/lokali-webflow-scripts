@@ -6,11 +6,11 @@ const LokaliServicesPage = (() => {
     if (document.getElementById('lok-icon-btn-delete-style')) return;
     var s = document.createElement('style');
     s.id = 'lok-icon-btn-delete-style';
-    s.textContent = '.icon-btn--delete:hover{color:#C0152F;background:#FCEBED;border-color:#F2C4CB;}' +
+    s.textContent = '.icon-btn--delete:hover{color:#B0006A;background:#FDE6F2;border-color:#F3B7D5;}' +
       // Duplicate (2026-09-17): same look as Edit.
       // Webflow's .icon-btn is a fixed 32px square; the two text buttons need their own width.
       '.lok-gc .card-actions .icon-btn[data-action="edit"],.lok-gc .card-actions .icon-btn[data-action="duplicate"]{width:auto!important;}' +
-      '.lok-gc .card-actions .icon-btn[data-action="duplicate"]{order:0;display:inline-flex;align-items:center;gap:5px;color:#6002EE;border-color:#E5D4FD;background:#fff;font-weight:600;}';
+      '.lok-gc .card-actions .icon-btn[data-action="duplicate"]{order:0;display:inline-flex;align-items:center;gap:5px;color:#45415A;border-color:#E7E1F3;background:#fff;font-weight:600;}';
     (document.head || document.documentElement).appendChild(s);
   })();
 
@@ -26,7 +26,7 @@ const LokaliServicesPage = (() => {
       '@media (max-width:991px){' +
       '#lok-service-gallery button[data-photo-id],#lok-service-gallery button[data-move-id],' +
       '#lok-service-gallery button[data-pending-remove],#lok-service-gallery button[data-pending-move],#lok-service-gallery button[data-center-photo]' +
-      '{width:34px!important;height:34px!important;font-size:18px!important;}' +
+      '{width:44px!important;height:44px!important;font-size:18px!important;}' +
       '.lok-pick-star{min-width:44px!important;min-height:44px!important;}' +
       '}';
     (document.head || document.documentElement).appendChild(s);
@@ -56,7 +56,7 @@ const LokaliServicesPage = (() => {
       // start (aligned with the inputs above) with an 8px gap to its label.
       '#services-form-view .w-checkbox{padding-left:0!important;gap:0!important;align-items:center;}' +
       '#services-form-view .w-checkbox-input{margin:0 8px 0 0!important;}' +
-      '#services-form-view .form-text-header .lok-req{color:#E0245E;font-weight:700;}' +
+      '#services-form-view .form-text-header .lok-req{color:#B0006A;font-weight:700;}' +
       // Description box was cramped (~2 visible lines for a 5000-char field) —
       // give it real room and let vendors drag it taller (Francesca 2026-07-20).
       '#services-form-view #service-description{min-height:180px!important;resize:vertical;}' +
@@ -65,9 +65,208 @@ const LokaliServicesPage = (() => {
       // the dashboard ink and keep the placeholder visibly lighter so the two
       // states stay distinct (AA: #1A1829 on white 16:1, #8E8BA6 placeholder).
       '#services-form-view input.w-input,#services-form-view textarea.w-input,#services-form-view select.w-select,' +
-      '#services-form-view input[type=text],#services-form-view input[type=number],#services-form-view textarea{color:#1A1829!important;opacity:1!important;-webkit-text-fill-color:#1A1829!important;}' +
+      '#services-form-view input[type=text],#services-form-view input[type=number],#services-form-view textarea{color:#45415A!important;opacity:1!important;-webkit-text-fill-color:#45415A!important;}' +
       '#services-form-view input::placeholder,#services-form-view textarea::placeholder{color:#8E8BA6!important;opacity:1!important;-webkit-text-fill-color:#8E8BA6!important;}';
     (document.head || document.documentElement).appendChild(s);
+  })();
+
+  // ── 2026-12-07 redraw (docs/design/dashboard-rest-2026-12/services) ───────
+  // The list cards, filter, empty card, form steps and preview are drawn by
+  // window.LokaliListingUI (lokali-dashboard.js), shared with Products. This
+  // sheet restyles them for THIS page only: every rule starts at a Services
+  // id, so Products is untouched and the id outweighs the shared class rules.
+  // Looks only: no element is moved, renamed or given new behaviour here.
+  (function injectServicesRedrawStyle() {
+    if (document.getElementById('lok-services-v6-style')) return;
+    var F = '"Plus Jakarta Sans",system-ui,sans-serif';
+    var L = '#services-list-view', S = '#services-stack', FV = '#services-form-view';
+    var css = [
+      // header
+      L + ' .lok-hdl .text-block-33{font-size:32px!important;font-weight:800!important;letter-spacing:-.9px!important;color:#45415A!important;line-height:1.15!important;font-family:' + F + '!important;}',
+      L + ' .lok-hdl{gap:10px;}',
+      L + ' .lok-hdl-count{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:400;color:#6E6A85;}',
+      'body:not(.lok-list-empty) ' + L + ' .lok-hdl-count::before{content:"";width:8px;height:8px;border-radius:50%;background:#17634A;flex:none;}',
+      '#services-add-btn{min-height:48px!important;height:auto!important;padding:0 22px!important;border-radius:12px!important;font-size:16px!important;font-weight:700!important;box-shadow:none!important;}',
+      '#services-add-btn *{font-size:16px!important;font-weight:700!important;}',
+      // filter: segmented, chosen = white (never violet)
+      L + ' .lok-seg{background:#F6F4FA;border:0;border-radius:12px;padding:4px;gap:2px;min-width:360px;box-sizing:border-box;}',
+      L + ' .lok-seg>[id^="filter-pill"]{flex:1 1 0;}',
+      L + ' .lok-seg .lok-seg-b{height:40px!important;width:100%!important;justify-content:center;border-radius:9px!important;font:500 14px/1.2 ' + F + '!important;color:#45415A!important;padding:0 14px!important;}',
+      L + ' .lok-seg>.lok-seg-on .lok-seg-b,' + L + ' .lok-seg>.lok-seg-on.lok-seg-b{background:#fff!important;color:#45415A!important;font-weight:700!important;box-shadow:0 1px 3px rgba(69,65,90,.14)!important;}',
+      L + ' .lok-seg-n,' + L + ' .lok-seg-on .lok-seg-n{background:none!important;font-size:12px;font-weight:600;color:#6E6A85!important;padding:0;min-width:0;}',
+      L + ' .lok-seg>[id^="filter-pill"]:focus-visible{outline:3px solid #9478DC;outline-offset:2px;}',
+      L + ' select#services-sort,' + L + ' #services-sort select{height:48px!important;min-width:200px;font:400 16px/1.2 ' + F + '!important;color:#45415A!important;border:1px solid #9478DC!important;border-radius:12px!important;padding:0 36px 0 14px!important;}',
+      L + ' .lok-order-hint,#services-order-hint{font-size:14px!important;color:#6E6A85!important;}',
+      // section heads + "more spots"
+      S + ' .lok-gsec{flex-direction:column;align-items:flex-start;gap:4px;margin:20px 0 0;}',
+      S + ' .lok-gsec h3{font-size:19px;font-weight:800;letter-spacing:-.3px;text-transform:none;color:#45415A;}',
+      S + ' .lok-gsec span{font-size:14px;color:#6E6A85;}',
+      S + ' .lok-gspot{border:1.5px dashed #E7E1F3;padding:20px;}',
+      S + ' .lok-gspot b,' + S + ' .lok-gspot span{font-size:14px;font-weight:600;color:#6E6A85;max-width:26ch;}',
+      S + ' .lok-gspot span{font-weight:400;}',
+      S + '.lok-grid{gap:16px;}',
+      // cards
+      S + ' .lok-gc{border:1px solid #E7E1F3;border-radius:14px;}',
+      S + ' .lok-gc:hover{border-color:#CFC4E6;box-shadow:0 4px 14px rgba(69,65,90,.08)!important;}',
+      S + ' .lok-gc-cover{aspect-ratio:4/3;background-color:#F6F4FA;}',
+      S + ' .lok-gc-cover.ph{background:#F6F4FA;color:#8A84A3;}',
+      S + ' .lok-gc-corner{top:10px;left:10px;}',
+      S + ' .lok-gc-chip{font-size:12px;font-weight:700;padding:3px 10px;background:#fff;box-shadow:0 1px 3px rgba(69,65,90,.14);color:#45415A;}',
+      S + ' .lok-gc-chip.on{color:#45415A;}',
+      S + ' .lok-gc-chip.on::before{content:"";width:7px;height:7px;border-radius:50%;background:#17634A;}',
+      S + ' .lok-gc-chip.off,' + S + ' .lok-gc-chip.lim{background:#FDE6F2;color:#B0006A;}',
+      S + ' .lok-gc-chip.pick{color:#45415A;}',
+      S + ' .lok-gc.is-lim{border:1.5px dashed #F3B7D5;}',
+      S + ' .lok-gc-cr{top:6px;right:6px;}',
+      S + ' .lok-gc .drag-handle{width:44px!important;height:44px!important;border-radius:12px;background:rgba(255,255,255,.92);color:#45415A;}',
+      S + ' .lok-gc .drag-handle svg{width:16px;height:16px;}',
+      S + ' .lok-gc-body{padding:12px 14px 0;gap:4px;}',
+      S + ' .lok-gc-top{display:contents;}',
+      S + ' .lok-gc .service-info{order:0;}',
+      S + ' .lok-gc-priceline{order:1;}',
+      S + ' .lok-gc-meta{order:2;margin-top:4px;}',
+      S + ' .lok-gc-stat{order:3;font-size:12px;color:#6E6A85;margin-top:2px;}',
+      S + ' .lok-gc-stat b{color:#6E6A85;font-weight:400;}',
+      S + ' .lok-gc .card-actions{order:4;}',
+      S + ' .lok-gc .service-name{font-size:16px!important;font-weight:700;color:#45415A!important;}',
+      S + ' .lok-gc .service-price{font-size:14px!important;font-weight:400!important;color:#6E6A85!important;}',
+      S + ' .lok-gc .lok-gc-noprice{color:#B0006A!important;}',
+      S + ' .lok-tagc,#services-empty-state .lok-tagc,#lok-lc-preview .lok-tagc{font-size:12px;font-weight:600;line-height:1.4;padding:2px 9px;background:#fff!important;color:#6E6A85!important;border:1px solid #E7E1F3;}',
+      S + ' .lok-tagc.warn{background:#FDE6F2!important;color:#B0006A!important;border-color:#FDE6F2;}',
+      S + ' .lok-gc .card-actions{gap:2px;min-height:44px;align-items:center;margin:8px -14px 0;padding:0 6px;border-top:1px solid #E7E1F3;}',
+      S + ' .lok-gc .card-actions .icon-btn{height:44px!important;min-width:44px;padding:0 8px;border:0!important;background:none!important;color:#45415A!important;font:600 14px/1 ' + F + '!important;border-radius:10px;}',
+      S + ' .lok-gc .card-actions .icon-btn:hover{background:#F6F4FA!important;}',
+      S + ' .lok-gc .card-actions .icon-btn svg,' + S + ' .lok-gc .card-actions .icon-btn img{width:20px!important;height:20px!important;}',
+      S + ' .lok-gc .card-actions [data-action="edit"] svg,' + S + ' .lok-gc .card-actions [data-action="edit"] img{display:none!important;}',
+      S + ' .lok-gc .card-actions [data-action="duplicate"] span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}',
+      S + ' .lok-gc .card-actions [data-action="delete"]{width:44px;}',
+      S + ' .lok-gc .card-actions .icon-btn:focus-visible,' + S + ' .lok-gc:focus-visible{outline:3px solid #9478DC;outline-offset:2px;}',
+      S + ' .lok-svc-more{display:none;}',
+      // the dashed Add tile (built by lokali-dashboard.js; words kept)
+      S + ' .lok-add-tile{min-height:280px;gap:10px;padding:20px;border:1.5px dashed #CFC4E6;color:#45415A;margin-bottom:0;}',
+      S + ' .lok-add-tile:hover{background:#FBFAFE;}',
+      S + ' .lok-add-tile .p{width:40px;height:40px;border-radius:12px;background:#EEE6FD;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:500;color:#45415A;}',
+      S + ' .lok-add-tile .t{font-size:16px;font-weight:700;}',
+      S + ' .lok-add-tile::after{content:"A photo, a name and a price is enough.";font-size:14px;color:#6E6A85;max-width:22ch;line-height:1.45;}',
+      S + ' .lok-add-tile:focus-visible{outline:3px solid #9478DC;outline-offset:2px;}',
+      // loading rows
+      S + ' .lok-svc-skel{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;min-height:88px;padding:12px 0;border-bottom:1px solid #E7E1F3;box-sizing:border-box;}',
+      S + ' .lok-svc-skel i{width:64px;height:64px;border-radius:12px;background:#F6F4FA;}',
+      S + ' .lok-svc-skel span{display:flex;flex-direction:column;gap:8px;}',
+      S + ' .lok-svc-skel b{display:block;height:14px;width:55%;border-radius:12px;background:#F6F4FA;}',
+      S + ' .lok-svc-skel b+b{height:12px;width:35%;}',
+      // empty page: one card, one set of buttons
+      '#services-empty-state .lok-empty{border:0;padding:8px 0 0;grid-template-columns:minmax(0,1fr) 300px;gap:56px;max-width:900px;align-items:start;}',
+      '#services-empty-state .lok-empty h3{font-size:19px;font-weight:800;letter-spacing:-.3px;color:#45415A;margin:0 0 12px;}',
+      '#services-empty-state .lok-steps{gap:0;margin:0 0 24px;border-top:1px solid #E7E1F3;}',
+      '#services-empty-state .lok-steps li{grid-template-columns:28px 1fr;gap:12px;padding:14px 0;border-bottom:1px solid #E7E1F3;font-size:16px;color:#45415A;}',
+      '#services-empty-state .lok-steps li i{width:28px;height:28px;background:#fff;border:1.5px solid #45415A;color:#45415A;font-size:14px;font-weight:600;box-sizing:border-box;}',
+      '#services-empty-state .lok-steps li b{color:#45415A;}',
+      '#services-empty-state .lok-btn{min-height:48px;padding:0 22px;border-radius:12px;font:700 16px/1.2 ' + F + ';}',
+      '#services-empty-state .lok-btn:focus-visible{outline:3px solid #9478DC;}',
+      '#services-empty-state .lok-ghosts{grid-template-columns:1fr;}',
+      '#services-empty-state .lok-ghosts .lok-gc{opacity:1;border:1.5px dashed #CFC4E6;border-radius:14px;}',
+      '#services-empty-state .lok-ghosts .lok-gc+.lok-gc{display:none!important;}',
+      '#services-empty-state .lok-ghosts .lok-gc-cover{aspect-ratio:4/3;}',
+      '#services-empty-state .lok-ghosts .lok-gc-chip{background:#fff!important;color:#45415A!important;}',
+      '#services-empty-state .lok-ghosts .service-name{font-size:16px!important;font-weight:700;color:#45415A;}',
+      '#services-empty-state .lok-ghosts .lok-gc-line span{font-size:14px!important;font-weight:400!important;color:#6E6A85!important;}',
+      // ── form ──
+      FV + '.lok-org{background:#fff!important;border:0!important;box-shadow:none!important;}',
+      FV + ' #services-form-title{font-size:32px!important;font-weight:800!important;letter-spacing:-.9px;color:#45415A!important;font-family:' + F + '!important;line-height:1.15!important;text-transform:none!important;}',
+      FV + ' .lok-fwrap{gap:0;}',
+      FV + ' .lok-fs{background:none!important;border:0!important;border-top:1px solid #E7E1F3!important;border-radius:0;box-shadow:none!important;padding:24px 0;}',
+      FV + ' .lok-fwrap>.lok-fs:first-child{border-top:0!important;}',
+      FV + ' .lok-fs.is-collapsed{padding:12px 0;}',
+      FV + ' .lok-fs-h{min-height:44px;}',
+      FV + ' .lok-fs-h h3{flex:1;font-size:19px;font-weight:800;letter-spacing:-.3px;color:#45415A;gap:12px;}',
+      FV + ' .lok-fs.is-collapsed .lok-fs-h h3{font-size:16px;font-weight:700;letter-spacing:0;}',
+      FV + ' .lok-fs-num{width:28px;height:28px;background:#fff;border:1.5px solid #45415A;color:#45415A;font-size:14px;font-weight:600;box-sizing:border-box;}',
+      FV + ' .lok-fs.is-done .lok-fs-num{background:#17634A;border-color:#17634A;color:#fff;}',
+      FV + ' .lok-fs-pill{margin-left:auto;background:none!important;padding:0;font-size:12px;font-weight:400;letter-spacing:0;text-transform:capitalize;color:#6E6A85!important;}',
+      FV + ' .lok-fs-cnt{font-size:12px;font-weight:400;color:#6E6A85;}',
+      FV + ' .lok-fs-chg{min-height:44px;padding:0 8px;font:600 14px/1.2 ' + F + ';color:#45415A;text-decoration:underline;text-decoration-color:#C9C2DA;text-underline-offset:3px;}',
+      FV + ' .lok-fs-sum{font-size:14px;color:#6E6A85;margin:0 0 0 40px;}',
+      FV + ' .lok-fs-body{margin-top:12px;}',
+      FV + ' .form-text-header{font-size:14px!important;font-weight:600!important;color:#45415A!important;text-transform:none!important;letter-spacing:0!important;font-family:' + F + '!important;}',
+      FV + ' input.w-input,' + FV + ' select.w-select,' + FV + ' input[type=text],' + FV + ' input[type=number],' + FV + ' input[type=url]{min-height:48px;border:1px solid #9478DC!important;border-radius:12px!important;font-size:16px!important;padding-left:14px;padding-right:14px;box-sizing:border-box;}',
+      FV + ' textarea{border:1px solid #9478DC!important;border-radius:12px!important;font-family:"Plus Jakarta Sans",system-ui,sans-serif!important;font-size:16px!important;line-height:1.5;padding:12px 14px!important;width:100%;max-width:640px;box-sizing:border-box;}',
+      FV + ' input:focus-visible,' + FV + ' textarea:focus-visible,' + FV + ' select:focus-visible,' + FV + ' button:focus-visible{outline:3px solid #9478DC;outline-offset:2px;}',
+      // price type: the shared segmented control
+      FV + ' .lok-pseg{display:flex;flex-wrap:nowrap;width:100%;box-sizing:border-box;background:#F6F4FA;border:0;border-radius:12px;padding:4px;gap:2px;overflow-x:auto;margin:6px 0 20px;}',
+      FV + ' .lok-pseg button{flex:1 0 auto;height:40px;border-radius:9px;padding:0 10px;font:500 14px/1.2 ' + F + ';color:#45415A;}',
+      FV + ' .lok-pseg button.on{background:#fff;color:#45415A;font-weight:700;box-shadow:0 1px 3px rgba(69,65,90,.14);}',
+      '@media(max-width:599px){' + FV + ' .lok-pseg{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 12px),transparent);}' + FV + ' .lok-pseg button{flex:0 0 auto;}}',
+      // switches: 52x32, on = lavender + white knob, the word On / Off beside it
+      FV + ' .lok-sw-grid{grid-template-columns:1fr;gap:0;margin-top:0;}',
+      FV + ' .lok-sw-row{flex-direction:row!important;gap:10px;border:0!important;border-radius:0;padding:0!important;min-height:56px;font:600 16px/1.4 ' + F + ';color:#45415A;background:none;}',
+      FV + ' .lok-sw-row>span,' + FV + ' .lok-sw-row>.w-form-label{order:0;flex:1;}',
+      FV + ' .lok-sw-row::after{content:"Off";order:1;flex:0 0 auto;margin:0 10px 0 12px;font:600 14px/1 ' + F + ';color:#45415A;}',
+      FV + ' .lok-sw-row:has(input:checked)::after{content:"On";}',
+      FV + ' .lok-sw-row input[type="checkbox"]{order:2;flex:0 0 52px;width:52px;height:32px;border-radius:999px;background:#fff;border:1.5px solid #8A84A3;box-sizing:border-box;margin:6px 0!important;}',
+      FV + ' .lok-sw-row input[type="checkbox"]::after{top:4.5px;left:4.5px;width:20px;height:20px;background:#8A84A3;box-shadow:none;}',
+      FV + ' .lok-sw-row input[type="checkbox"]:checked{background:#9478DC;border-color:#9478DC;}',
+      FV + ' .lok-sw-row input[type="checkbox"]:checked::after{left:24px;background:#fff;}',
+      FV + ' .lok-sw-row input[type="checkbox"]:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 5px #9478DC;}',
+      FV + ' .lok-fs.get .lok-sw-row>span::after,' + FV + ' .lok-fs.get .lok-sw-row>.w-form-label::after{content:"Video call or phone, from anywhere";display:block;font-size:14px;font-weight:400;color:#6E6A85;}',
+      FV + ' .lok-sw-live-t{font:600 16px/1.3 ' + F + ';color:#45415A;}',
+      FV + ' .lok-sw-live-s{font:400 14px/1.45 ' + F + ';color:#6E6A85;}',
+      // "What shoppers see": sky, like every shopper preview
+      '.lok-svc-scrim button:focus,.lok-svc-scrim a:focus{outline:none;}.lok-svc-scrim button:focus-visible,.lok-svc-scrim a:focus-visible{outline:3px solid #9478DC!important;outline-offset:2px;}',
+      '#lok-lc-preview{background:#E6EFFB!important;border:0!important;border-radius:16px;padding:16px!important;}',
+      '#lok-lc-preview .lab{font-size:14px!important;font-weight:700;letter-spacing:0!important;text-transform:none!important;color:#1D4E9E!important;}',
+      '#lok-lc-preview .lok-gc{border:1px solid #C9D9F5;border-radius:12px;}',
+      '#lok-lc-preview .service-name{font-size:16px!important;color:#45415A!important;}',
+      '#lok-lc-preview .lok-pv-price{font-size:14px!important;font-weight:400!important;color:#6E6A85!important;}',
+      '#lok-lc-preview ul{font-size:14px;color:#45415A;}',
+      '#lok-lc-preview li.ok svg{color:#17634A;}#lok-lc-preview li.todo svg{color:#6E6A85;}',
+      // save bar: message, (Delete), Cancel, Save listing on one line
+      FV + ' .lok-form-bar{background:#fff!important;border-top:1px solid #E7E1F3!important;padding:12px 0!important;gap:12px;flex-wrap:nowrap!important;}',
+      FV + ' .lok-form-bar>.save-btn,' + FV + ' .lok-form-bar>.form-action,' + FV + ' .lok-form-bar>.icon-button{flex:0 0 auto!important;}',
+      FV + ' .lok-form-msg,' + FV + ' .lok-form-msg-base{order:0;margin-right:auto;font-size:14px;line-height:1.4;}',
+      FV + ' .lok-form-msg{font-weight:600;color:#B0006A;}',
+      FV + ' .lok-form-msg-base{color:#6E6A85;}',
+      '#services-delete-btn{order:1;}#services-cancel-btn{order:2;}#services-save-btn{order:3;}',
+      '#services-save-btn{min-height:48px!important;padding:0 22px!important;border-radius:12px!important;background:#6002EE!important;border-color:#6002EE!important;color:#fff!important;font-weight:700!important;justify-content:center;}',
+      '#services-cancel-btn,#services-delete-btn{min-height:44px!important;padding:0 10px!important;background:none!important;border:0!important;box-shadow:none!important;color:#45415A!important;font-weight:600!important;}',
+      '#services-cancel-btn *{color:#45415A!important;}',
+      '#services-delete-btn,#services-delete-btn *{color:#B0006A!important;}',
+      // phones and tablets: the preview comes after the steps, Save stays at the bottom
+      '@media(max-width:1199px){' + FV + '.lok-org{display:flex!important;flex-direction:column;}' + FV + '.lok-org>#lok-lc-preview{order:1;margin:16px 0 !important;}' + FV + '.lok-org>.lok-form-bar{order:2;}}',
+      // ── phones: the list becomes rows; the card buttons move into ⋯ ──
+      '@media(max-width:599px){' +
+        L + ' .lok-hdl .text-block-33,' + FV + ' #services-form-title{font-size:28px!important;}' +
+        '#services-add-btn{width:100%!important;justify-content:center;}' +
+        L + ' .lok-seg{display:flex;min-width:0;width:100%;}' +
+        L + ' select#services-sort,' + L + ' #services-sort{display:none!important;}' +
+        S + '.lok-grid{gap:0;}' +
+        S + ' .lok-gspot{display:none;}' +
+        S + ' .lok-gc{display:grid!important;grid-template-columns:64px minmax(0,1fr) 44px 44px;column-gap:12px;align-items:center;border:0!important;border-bottom:1px solid #E7E1F3!important;border-radius:0;box-sizing:border-box;min-height:88px;margin:0!important;padding:12px 0!important;overflow:visible;box-shadow:none;}' +
+        S + ' .lok-gc:hover{box-shadow:none!important;border-color:#E7E1F3;}' +
+        S + ' .lok-gc-cover{grid-column:1;grid-row:1;width:64px;height:64px;aspect-ratio:auto;border-radius:12px;position:static;overflow:hidden;}' +
+        S + ' .lok-gc-cover.ph svg{width:20px;height:20px;}' +
+        S + ' .lok-gc-corner{display:none;}' +
+        S + ' .lok-gc-cr{position:absolute;top:50%;right:44px;transform:translateY(-50%);}' +
+        S + ' .lok-gc .drag-handle{background:none;}' +
+        S + ' .lok-gc-body{grid-column:2;grid-row:1;padding:0;gap:2px;}' +
+        S + ' .lok-gc-meta,' + S + ' .lok-gc .card-actions{display:none!important;}' +
+        S + ' .lok-gc-stat{font-size:12px;}' +
+        S + ' .lok-gc .lok-gc-stat::before{font-weight:700;}' +
+        S + ' .lok-gc[data-active="true"] .lok-gc-stat::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#17634A;margin-right:6px;vertical-align:1px;}' +
+        S + ' .lok-gc[data-active="true"] .lok-gc-stat{color:#6E6A85;}' +
+        S + ' .lok-gc[data-active="false"] .lok-gc-stat{color:#B0006A;font-weight:600;}' +
+        S + ' .lok-svc-more{display:flex;align-items:center;justify-content:center;position:absolute;top:50%;right:0;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:12px;background:none;color:#45415A;cursor:pointer;padding:0;}' +
+        S + ' .lok-svc-more:focus-visible{outline:3px solid #9478DC;outline-offset:2px;}' +
+        '#services-empty-state .lok-empty{grid-template-columns:1fr;gap:0;}' +
+        '#services-empty-state .lok-ghosts{display:none;}' +
+        '#services-empty-state .lok-btn{width:100%;justify-content:center;}' +
+        FV + ' .lok-form-bar{position:sticky;bottom:0;padding:12px 0!important;box-shadow:0 -6px 18px rgba(69,65,90,.08);}' +
+      '}'
+    ].join('');
+    var st = document.createElement('style');
+    st.id = 'lok-services-v6-style';
+    st.textContent = css;
+    (document.head || document.documentElement).appendChild(st);
   })();
 
   let services     = [];
@@ -347,7 +546,7 @@ const LokaliServicesPage = (() => {
       const hint = document.createElement('div');
       hint.id = 'lok-service-focus-hint';
       // white-space:normal — .container-11 sets nowrap page-wide (see gallery hosts)
-      hint.style.cssText = 'font-size:12px;color:#6E6A85;margin-top:6px;line-height:1.5;white-space:normal;max-width:220px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;';
+      hint.style.cssText = 'font-size:14px;color:#6E6A85;margin-top:6px;line-height:1.5;white-space:normal;max-width:260px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;';
       hint.textContent = 'Drag the photo to choose which part stays in view on your cards.';
       (thumb.closest('div') || thumb).insertAdjacentElement('afterend', hint);
     }
@@ -437,10 +636,10 @@ const LokaliServicesPage = (() => {
     wrap.style.cssText = 'margin-top:14px;white-space:normal;';
     wrap.setAttribute('data-lk-ai-skip', '');
     const lab = document.createElement('div');
-    lab.style.cssText = 'font-size:12px;line-height:1.45;font-weight:600;color:#4A4761;margin-bottom:6px;';
+    lab.style.cssText = 'font-size:14px;line-height:1.45;font-weight:600;color:#45415A;margin-bottom:6px;';
     lab.textContent = 'How your cover photo will appear on your card. Drag it to adjust';
     const frame = document.createElement('div');
-    frame.style.cssText = 'width:230px;max-width:100%;height:150px;border-radius:12px;overflow:hidden;border:1px solid #EEEDF6;background:#F7F6FC;box-shadow:0 2px 8px rgba(26,24,41,.08);';
+    frame.style.cssText = 'width:230px;max-width:100%;height:150px;border-radius:12px;overflow:hidden;border:1px solid #E7E1F3;background:#F6F4FA;';
     const im = document.createElement('img');
     im.id = 'lok-service-cover-preview';
     im.src = coverUrl; im.alt = 'Card crop preview';
@@ -539,10 +738,10 @@ const LokaliServicesPage = (() => {
   const applyFormErrorTypography = (node) => {
     if (!node) return;
     node.style.setProperty('font-family', '"Plus Jakarta Sans", "Plus Jakarta Sans Variable", system-ui, sans-serif', 'important');
-    node.style.setProperty('font-size', '14px', 'important');
+    node.style.setProperty('font-size', '16px', 'important');
     node.style.setProperty('line-height', '1.45', 'important');
     node.style.setProperty('font-weight', '500', 'important');
-    node.style.setProperty('color', '#B1006A', 'important');
+    node.style.setProperty('color', '#B0006A', 'important');
     node.style.setProperty('letter-spacing', 'normal', 'important');
     node.style.setProperty('text-transform', 'none', 'important');
     node.style.marginLeft = '1.25rem';
@@ -561,9 +760,9 @@ const LokaliServicesPage = (() => {
     e.setAttribute('role', 'alert');
     e.style.padding = '10px 14px';
     e.style.borderRadius = '10px';
-    e.style.background = '#FDECEF';
-    e.style.border = '1px solid #F5B8C4';
-    e.style.color = '#9F1239';
+    e.style.background = '#FDE6F2';
+    e.style.border = '1px solid #F3B7D5';
+    e.style.color = '#B0006A';
     e.style.fontWeight = '600';
     try { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { e.scrollIntoView(); }
   };
@@ -693,6 +892,7 @@ const LokaliServicesPage = (() => {
 
   const updateEmptyState = () => {
     if (loadFailed) return; // load-error card is up — don't paint the empty state over it
+    if (firstLoadPending) return; // grey rows are up: we don't know yet whether the list is empty
     const stack = el.stack();
     const emptyNew = el.emptyState();
     if (emptyNew && window.LokaliListingUI) window.LokaliListingUI.emptyState(emptyNew, { kind: 'service', onAdd: () => el.addBtn()?.click() });
@@ -736,6 +936,7 @@ const LokaliServicesPage = (() => {
   };
 
   const renderList = () => {
+    clearLoadingRows();
     const stack    = el.stack();
     const template = el.cardTemplate();
     if (!stack || !template) return;
@@ -755,7 +956,7 @@ const LokaliServicesPage = (() => {
         // Pro/Featured store an "unlimited" cap as a large sentinel (e.g. 99999999).
         // Don't render the raw number — show that the plan is uncapped.
         countEl.textContent =
-          `${activeCount} live on your storefront · unlimited on your plan`;
+          `${activeCount} live on your storefront · no limit on your plan`;
       } else if (_maxServices != null) {
         const remaining = Math.max(0, _maxServices - totalCount);
         countEl.textContent =
@@ -789,7 +990,7 @@ const LokaliServicesPage = (() => {
         orderHint = document.createElement('div');
         orderHint.id = 'services-order-hint';
         orderHint.style.cssText =
-          'font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;line-height:1.45;color:#6B6580;' +
+          'font-family:"Plus Jakarta Sans",sans-serif;font-size:14px;color:#6E6A85;' +
           'margin:2px 0 10px;line-height:1.5;';
         orderHint.textContent =
           'New services start at the top. Drag a card to move it.';
@@ -808,20 +1009,20 @@ const LokaliServicesPage = (() => {
         capBanner = document.createElement('div');
         capBanner.id = 'services-pro-banner';
         capBanner.style.cssText =
-          'display:flex;align-items:center;gap:12px;background:#F3EBFF;border-radius:12px;' +
-          'padding:12px 14px;margin:0 0 12px;font-family:"Plus Jakarta Sans",sans-serif;';
+          'display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#EEE6FD;border-radius:14px;' +
+          'padding:14px 16px;margin:0 0 16px;font-family:"Plus Jakarta Sans",sans-serif;';
         stack.parentNode.insertBefore(capBanner, stack);
       }
       if (capBanner) {
         const nextPlan = _planLabel === 'Pro' ? 'Featured' : 'Pro';
         const room = nextPlan === 'Pro' ? ', with room for 15' : '';
         capBanner.innerHTML =
-          '<svg viewBox="0 0 512 512" width="20" height="20" fill="#6002EE" aria-hidden="true" style="flex:none"><path d="M327.5 85.2c-4.5 1.7-7.5 6-7.5 10.8s3 9.1 7.5 10.8L384 128l21.2 56.5c1.7 4.5 6 7.5 10.8 7.5s9.1-3 10.8-7.5L448 128l56.5-21.2c4.5-1.7 7.5-6 7.5-10.8s-3-9.1-7.5-10.8L448 64 426.8 7.5C425.1 3 420.8 0 416 0s-9.1 3-10.8 7.5L384 64 327.5 85.2zM205.1 73.3c-2.6-5.7-8.3-9.3-14.5-9.3s-11.9 3.6-14.5 9.3L123.3 187.3 9.3 240C3.6 242.6 0 248.3 0 254.6s3.6 11.9 9.3 14.5l114.1 52.7L176 435.8c2.6 5.7 8.3 9.3 14.5 9.3s11.9-3.6 14.5-9.3l52.7-114.1 114.1-52.7c5.7-2.6 9.3-8.3 9.3-14.5s-3.6-11.9-9.3-14.5L257.8 187.4 205.1 73.3zM384 384l-56.5 21.2c-4.5 1.7-7.5 6-7.5 10.8s3 9.1 7.5 10.8L384 448l21.2 56.5c1.7 4.5 6 7.5 10.8 7.5s9.1-3 10.8-7.5L448 448l56.5-21.2c4.5-1.7 7.5-6 7.5-10.8s-3-9.1-7.5-10.8L448 384l-21.2-56.5c-1.7-4.5-6-7.5-10.8-7.5s-9.1 3-10.8 7.5L384 384z"/></svg>' +
-          '<p style="font-size:13px;color:#3C2A6E;margin:0;flex:1;line-height:1.5">' +
+          '<svg viewBox="0 0 512 512" width="20" height="20" fill="#45415A" aria-hidden="true" style="flex:none"><path d="M327.5 85.2c-4.5 1.7-7.5 6-7.5 10.8s3 9.1 7.5 10.8L384 128l21.2 56.5c1.7 4.5 6 7.5 10.8 7.5s9.1-3 10.8-7.5L448 128l56.5-21.2c4.5-1.7 7.5-6 7.5-10.8s-3-9.1-7.5-10.8L448 64 426.8 7.5C425.1 3 420.8 0 416 0s-9.1 3-10.8 7.5L384 64 327.5 85.2zM205.1 73.3c-2.6-5.7-8.3-9.3-14.5-9.3s-11.9 3.6-14.5 9.3L123.3 187.3 9.3 240C3.6 242.6 0 248.3 0 254.6s3.6 11.9 9.3 14.5l114.1 52.7L176 435.8c2.6 5.7 8.3 9.3 14.5 9.3s11.9-3.6 14.5-9.3l52.7-114.1 114.1-52.7c5.7-2.6 9.3-8.3 9.3-14.5s-3.6-11.9-9.3-14.5L257.8 187.4 205.1 73.3zM384 384l-56.5 21.2c-4.5 1.7-7.5 6-7.5 10.8s3 9.1 7.5 10.8L384 448l21.2 56.5c1.7 4.5 6 7.5 10.8 7.5s9.1-3 10.8-7.5L448 448l56.5-21.2c4.5-1.7 7.5-6 7.5-10.8s-3-9.1-7.5-10.8L448 384l-21.2-56.5c-1.7-4.5-6-7.5-10.8-7.5s-9.1 3-10.8 7.5L384 384z"/></svg>' +
+          '<p style="font-size:14px;color:#5F5B78;margin:0;flex:1 1 220px;line-height:1.5">' +
             `You have ${totalCount} services ready. The ${_planLabel} plan shows ${_maxServices}. ` +
             `On ${nextPlan} all ${totalCount} go live the minute you upgrade${room}.` +
           '</p>' +
-          `<a href="/pricing" style="font-size:12.5px;font-weight:600;color:#fff;background:#6002EE;border-radius:100px;padding:7px 14px;white-space:nowrap;text-decoration:none">See ${nextPlan}</a>`;
+          `<a href="/pricing" style="font-size:14px;font-weight:600;color:#45415A;background:#fff;border:1px solid #45415A;border-radius:12px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 14px;white-space:nowrap;text-decoration:none">See ${nextPlan}</a>`;
         capBanner.style.display = '';
       }
     } else if (capBanner) {
@@ -890,8 +1091,8 @@ const LokaliServicesPage = (() => {
         starBtn.className = 'icon-btn lok-pick-star';
         starBtn.setAttribute('data-action', 'feature');
         const paint = (on) => {
-          starBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="' +
-            (on ? '#6002EE' : 'none') + '" stroke="' + (on ? '#6002EE' : 'currentColor') +
+          starBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="' +
+            (on ? '#45415A' : 'none') + '" stroke="' + (on ? '#45415A' : 'currentColor') +
             '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
             '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
           starBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -908,7 +1109,7 @@ const LokaliServicesPage = (() => {
         starBtn.addEventListener('click', async (e) => {
           e.stopPropagation();
           if (!_isFeaturedPlan && item.is_featured_pick !== true) {
-            alert('Featured picks are a Featured-plan perk. Upgrade to hand-pick what leads your public page.');
+            openPlanWindow('Featured picks', 'Featured picks are a Featured-plan perk. Upgrade to hand-pick what leads your public page.');
             return;
           }
           const next = item.is_featured_pick !== true;
@@ -953,6 +1154,23 @@ const LokaliServicesPage = (() => {
         handleDeactivate(service.id);
       });
 
+      // 2026-12-07 redraw: on phones (<600) the card is a row and its small
+      // buttons move into one ⋯ menu that opens from the bottom. Every item
+      // calls the same handler the card's own button uses.
+      if (!card.querySelector('.lok-svc-more')) {
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'lok-svc-more';
+        moreBtn.setAttribute('aria-label', 'More for ' + (service.service_name || 'this service'));
+        moreBtn.setAttribute('aria-haspopup', 'dialog');
+        moreBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+        moreBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openRowMenu(service, card);
+        });
+        card.appendChild(moreBtn);
+      }
+
       card.addEventListener('click', () => openForm(service.id));
 
       card.querySelector('.drag-handle')?.addEventListener('click', (e) => {
@@ -975,16 +1193,47 @@ const LokaliServicesPage = (() => {
       const LUI = window.LokaliListingUI;
       const liveN = services.filter(isServiceActive).length;
       LUI.afterRender(stack, { picks: services.filter((x) => x.is_featured_pick === true).length, cap: 5, featured: _isFeaturedPlan, customOrder: (el.sortSelect()?.value || 'custom') === 'custom' });
+      const spotLine = stack.querySelector('.lok-gspot span');   // 2026-12-07 redraw wording
+      if (spotLine) spotLine.textContent = 'Tap the star on any service below and it leads your storefront.';
       const hiddenAll = services.filter((s) => !isServiceActive(s));
       const hiddenLabel = hiddenAll.length > 0 && hiddenAll.every(isLimitHidden) ? 'Waiting' : 'Hidden';
       LUI.segmented({ all: el.pillAll(), live: el.pillActive(), hidden: el.pillInactive() }, { all: services.length, live: liveN, hidden: services.length - liveN, hiddenLabel });
-      LUI.header(document.querySelector('#services-list-view .text-block-33'), el.activeCount(), document.getElementById('services-order-hint'));
+      const pageTitle = document.querySelector('#services-list-view .text-block-33');
+      if (pageTitle && /^\s*Your services\s*$/i.test(pageTitle.textContent || '')) pageTitle.textContent = 'Services'; // 2026-12-07 redraw: same as the menu
+      LUI.header(pageTitle, el.activeCount(), document.getElementById('services-order-hint'));
       lcPaintViews();
     }
 
     reorderFooterAfterStack(stack);
 
     applyFiltersAndSort();
+  };
+
+  // 2026-12-07 redraw: three grey rows while the first load runs (no spinner).
+  // Plain divs inside the stack, never cards, so nothing else counts them;
+  // renderList and the load-error card take them away.
+  let firstLoadPending = false;   // true only while the grey rows are up
+  const showLoadingRows = () => {
+    const stack = el.stack();
+    if (!stack || stack.querySelector('.lok-svc-skel') || stack.querySelector(STACK_CARD_SEL)) return;
+    for (let i = 0; i < 3; i++) {
+      const r = document.createElement('div');
+      r.className = 'lok-svc-skel';
+      r.setAttribute('aria-hidden', 'true');
+      r.innerHTML = '<i></i><span><b></b><b></b></span>';
+      stack.appendChild(r);
+    }
+    firstLoadPending = true;
+    // bindEvents' first filter pass already painted "Add your first service"
+    // (the list is empty until it loads): take it down while the rows show.
+    const en = el.emptyState(), ef = el.emptyStateFiltered();
+    if (en) en.style.display = 'none';
+    if (ef) ef.style.display = 'none';
+    document.body.classList.remove('lok-list-empty');
+  };
+  const clearLoadingRows = () => {
+    firstLoadPending = false;
+    document.querySelectorAll('#services-stack .lok-svc-skel').forEach((n) => n.remove());
   };
 
   const reorderFooterAfterStack = (stack) => {
@@ -1014,6 +1263,7 @@ const LokaliServicesPage = (() => {
 
   const reconcileListDom = () => {
     if (loadFailed) return; // error card is up — renderList would swap it for the empty state
+    if (firstLoadPending) return; // first load still running: keep the grey rows, not "Add your first service"
     const stack = el.stack();
     const template = el.cardTemplate();
     if (!stack || !template) return;
@@ -1040,8 +1290,10 @@ const LokaliServicesPage = (() => {
   const fixFormActionButtons = () => {
     [el.saveBtn(), el.cancelBtn(), el.deleteBtn()].forEach((b) => {
       if (!b) return;
-      b.style.setProperty('font-size', '12px', 'important');
-      b.querySelectorAll('div,span').forEach((t) => t.style.setProperty('font-size', '12px', 'important'));
+      // 2026-12-07 redraw: Save 16, Cancel / Delete 14 (was 12 on all three).
+      const fs = b === el.saveBtn() ? '16px' : '14px';
+      b.style.setProperty('font-size', fs, 'important');
+      b.querySelectorAll('div,span').forEach((t) => t.style.setProperty('font-size', fs, 'important'));
       const w = parseFloat(getComputedStyle(b).width);
       if (!w || w > 60) return;
       b.style.setProperty('width', 'auto', 'important');
@@ -1147,7 +1399,15 @@ const LokaliServicesPage = (() => {
     setTimeout(lcRefreshPreview, 500);
   };
   const lcPaintViews = () => {
-    const paint = () => window.LokaliListingUI && window.LokaliListingUI.paintStats(el.stack(), _lcViews || [], 'service');
+    const paint = () => {
+      if (!window.LokaliListingUI) return;
+      window.LokaliListingUI.paintStats(el.stack(), _lcViews || [], 'service');
+      // 2026-12-07 redraw: "0 views" read as if the service had nothing.
+      el.stack()?.querySelectorAll('.lok-gc-stat').forEach((st) => {
+        const b = st.querySelector('b');
+        if (b && b.textContent === '0') st.textContent = 'No views yet \u00b7 30 days';
+      });
+    };
     if (_lcViews) { paint(); return; }
     if (!_lcViewsP) {
       const A = window.LokaliAPI;
@@ -1169,6 +1429,7 @@ const LokaliServicesPage = (() => {
     ensureLeadTimeUI();    // #78
     syncLeadInput();
     renderLeadPresets();
+    placeDurationUI();     // 2026-12-07: under Lead time
     lcMountPreview();
   };
 
@@ -1188,9 +1449,11 @@ const LokaliServicesPage = (() => {
       const service = services.find(s => s.id === serviceId);
       if (!service) return;
       populateForm(service);
+      // 2026-12-07 redraw: the edit page is titled with the service's own name.
+      if (titleEl && String(service.service_name || '').trim()) titleEl.textContent = String(service.service_name).trim();
     } else {
       if (_maxServices != null && services.length >= _maxServices) {
-        alert(`You've reached your ${_maxServices}-service limit on your current plan. Upgrade to add more.`);
+        openPlanWindow('Your plan is full', `You've reached your ${_maxServices}-service limit on your current plan. Upgrade to add more.`);
         return;
       }
       resetForm();
@@ -1202,7 +1465,7 @@ const LokaliServicesPage = (() => {
   // Duplicate (2026-09-17): the Add form, prefilled from an existing service.
   const duplicateFrom = (service) => {
     if (_maxServices != null && services.length >= _maxServices) {
-      alert(`You've reached your ${_maxServices}-service limit on your current plan. Upgrade to add more.`);
+      openPlanWindow('Your plan is full', `You've reached your ${_maxServices}-service limit on your current plan. Upgrade to add more.`);
       return;
     }
     openForm(null);
@@ -1347,8 +1610,8 @@ const LokaliServicesPage = (() => {
     if (!inp) return;
     const v = inp.value.trim();
     const bad = v && !isValidVideoUrl(v);
-    inp.style.borderColor = bad ? '#E4739A' : '#E6E4F0';
-    if (hint) { hint.style.color = bad ? '#B1006A' : '#6E6A85'; hint.textContent = bad ? 'Enter a valid YouTube or Vimeo link (or leave blank).' : VIDEO_HINT; }
+    inp.style.borderColor = bad ? '#B0006A' : '#9478DC';
+    if (hint) { hint.style.color = bad ? '#B0006A' : '#6E6A85'; hint.textContent = bad ? 'Enter a valid YouTube or Vimeo link (or leave blank).' : VIDEO_HINT; }
   };
 
   const videoHost = () => {
@@ -1360,11 +1623,11 @@ const LokaliServicesPage = (() => {
     if (!anchorEl) return null;
     host = document.createElement('div');
     host.id = 'lok-service-video';
-    host.style.cssText = 'margin-top:16px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;';
+    host.style.cssText = 'margin-top:20px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;';
     host.innerHTML =
-      '<div style="font-size:13px;line-height:1.45;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#4A4761;margin-bottom:8px;">Showcase video <span style="font-weight:500;text-transform:none;color:#6E6A85;">· optional</span></div>' +
-      '<input id="lok-service-video-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube or Vimeo link" style="width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #E6E4F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1A1829;background:#fff;" />' +
-      '<div id="lok-service-video-hint" style="font-size:12px;color:#6E6A85;margin-top:6px;line-height:1.5;">' + VIDEO_HINT + '</div>';
+      '<div style="font-size:14px;line-height:1.45;font-weight:600;color:#45415A;margin-bottom:6px;">Showcase video <span style="font-weight:400;color:#6E6A85;">· optional</span></div>' +
+      '<input id="lok-service-video-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube or Vimeo link" style="width:100%;box-sizing:border-box;height:48px;padding:0 14px;border:1px solid #9478DC;border-radius:12px;font-size:16px;font-family:inherit;color:#45415A;background:#fff;" />' +
+      '<div id="lok-service-video-hint" style="font-size:14px;color:#6E6A85;margin-top:6px;line-height:1.5;">' + VIDEO_HINT + '</div>';
     const parent = anchorEl.parentElement || document.body;
     if (anchorEl.nextSibling) parent.insertBefore(host, anchorEl.nextSibling);
     else parent.appendChild(host);
@@ -1397,8 +1660,8 @@ const LokaliServicesPage = (() => {
     if (!inp) return;
     const v = inp.value.trim();
     const bad = v && !isValidLinkUrl(v);
-    inp.style.borderColor = bad ? '#E4739A' : '#E6E4F0';
-    if (hint) { hint.style.color = bad ? '#B1006A' : '#6E6A85'; hint.textContent = bad ? 'Enter a full https:// link with no spaces (or leave blank).' : LINK_HINT; }
+    inp.style.borderColor = bad ? '#B0006A' : '#9478DC';
+    if (hint) { hint.style.color = bad ? '#B0006A' : '#6E6A85'; hint.textContent = bad ? 'Enter a full https:// link with no spaces (or leave blank).' : LINK_HINT; }
   };
 
   const linkHost = () => {
@@ -1411,9 +1674,9 @@ const LokaliServicesPage = (() => {
     host.id = 'lok-service-link';
     host.style.cssText = 'margin-top:16px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;';
     host.innerHTML =
-      '<div style="font-size:13px;line-height:1.45;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#4A4761;margin-bottom:8px;">Website link <span style="font-weight:500;text-transform:none;color:#6E6A85;">· optional</span></div>' +
-      '<input id="lok-service-link-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="' + LINK_MAXLEN + '" placeholder="https://www.yoursite.com/this-service" style="width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #E6E4F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1A1829;background:#fff;" />' +
-      '<div id="lok-service-link-hint" style="font-size:12px;color:#6E6A85;margin-top:6px;line-height:1.5;">' + LINK_HINT + '</div>';
+      '<div style="font-size:14px;line-height:1.45;font-weight:600;color:#45415A;margin-bottom:6px;">Website link <span style="font-weight:400;color:#6E6A85;">· optional</span></div>' +
+      '<input id="lok-service-link-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="' + LINK_MAXLEN + '" placeholder="https://www.yoursite.com/this-service" style="width:100%;box-sizing:border-box;height:48px;padding:0 14px;border:1px solid #9478DC;border-radius:12px;font-size:16px;font-family:inherit;color:#45415A;background:#fff;" />' +
+      '<div id="lok-service-link-hint" style="font-size:14px;color:#6E6A85;margin-top:6px;line-height:1.5;">' + LINK_HINT + '</div>';
     anchorEl.insertAdjacentElement('afterend', host);
     const inp = host.querySelector('#lok-service-link-input');
     if (inp) inp.addEventListener('input', markLinkValidity);
@@ -1451,53 +1714,63 @@ const LokaliServicesPage = (() => {
     pick: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="4" cy="4.5" r="1.6"/><circle cx="4" cy="11.5" r="1.6"/><path d="M8 4.5h6M8 11.5h6"/></svg>',
     text: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h6"/></svg>'
   };
+  // 2026-12-07 redraw: rows split by thin lines instead of boxes; one violet
+  // button per screen (Save), so nothing here is violet. Class names unchanged.
   const REACH_CSS = [
-    '#lok-service-reach{font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;display:flex;flex-direction:column;gap:14px;margin-top:10px;}',
+    '#lok-service-reach{font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;display:flex;flex-direction:column;gap:16px;margin-top:10px;color:#45415A;}',
     '#lok-service-reach [hidden]{display:none!important;}',
-    '.lok-rc-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;}',
-    '.lok-rc-opt{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px;border:1.5px solid #E6E4F0;border-radius:12px;background:#fff;cursor:pointer;color:#4A4761;font:500 13px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;}',
-    '.lok-rc-opt b{display:block;color:#1A1829;font-size:14.5px;font-weight:700;}',
-    '.lok-rc-dot{width:18px;height:18px;border-radius:50%;border:2px solid #DCCBFB;flex:none;margin-top:2px;box-sizing:border-box;}',
-    '.lok-rc-opt[aria-pressed="true"]{border-color:#6002EE;background:#FDFCFF;}',
-    '.lok-rc-opt[aria-pressed="true"] .lok-rc-dot{border:5px solid #6002EE;}',
-    '.lok-rc-note{font-size:13px;color:#6B6880;line-height:1.5;margin:0;}',
-    '.lok-rc-note b{color:#1A1829;}',
-    '.lok-rc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;line-height:1.45;font-weight:600;color:#1A1829;}',
-    '.lok-rc-seg{font:600 13px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;padding:8px 13px;border-radius:999px;border:1px solid #E6E4F0;background:#fff;color:#4A4761;cursor:pointer;}',
-    '.lok-rc-seg[aria-pressed="true"]{background:#F3EBFF;border-color:#6002EE;color:#4A1FB8;}',
-    '.lok-rc-sub{font-size:12px;line-height:1.45;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4A4761;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}',
-    '.lok-rc-sub span{font-weight:600;text-transform:none;letter-spacing:0;color:#6E6A85;}',
-    '.lok-rc-list{display:flex;flex-direction:column;gap:8px;}',
-    '.lok-rc-q{border:1px solid #E6E4F0;border-radius:12px;background:#fff;overflow:hidden;}',
-    '.lok-rc-line{display:flex;align-items:center;gap:10px;padding:10px 12px;min-width:0;}',
-    '.lok-rc-ic{width:30px;height:30px;border-radius:8px;background:#F3EBFF;color:#4A1FB8;display:inline-flex;align-items:center;justify-content:center;flex:none;}',
-    '.lok-rc-ic svg{width:15px;height:15px;}',
+    '.lok-rc-pick{display:flex;flex-direction:column;}',
+    '.lok-rc-pick::before{content:attr(aria-label);font-size:14px;font-weight:600;color:#45415A;padding:0 0 8px;border-bottom:1px solid #E7E1F3;}',
+    '.lok-rc-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;min-height:56px;padding:14px 0;border:0;border-bottom:1px solid #E7E1F3;border-radius:0;background:none;cursor:pointer;color:#6E6A85;font:400 14px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;width:100%;box-sizing:border-box;}',
+    '.lok-rc-opt b{display:block;color:#45415A;font-size:16px;font-weight:600;}',
+    '.lok-rc-dot{width:22px;height:22px;border-radius:50%;border:1.5px solid #8A84A3;flex:none;margin-top:1px;box-sizing:border-box;background:#fff;}',
+    '.lok-rc-opt[aria-pressed="true"]{background:none;}',
+    '.lok-rc-opt[aria-pressed="true"] .lok-rc-dot{border:7px solid #45415A;}',
+    '.lok-rc-note{font-size:14px;color:#6E6A85;line-height:1.5;margin:0;}',
+    '.lok-rc-note b{color:#45415A;font-weight:700;}',
+    // Phone number: a label over a segmented control (track #F6F4FA, chosen white).
+    '.lok-rc-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;row-gap:10px;font-size:14px;line-height:1.45;font-weight:600;color:#45415A;}',
+    '.lok-rc-row>span{grid-column:1/-1;}',
+    '.lok-rc-row .lok-rc-seg{height:40px;min-height:40px;margin:4px 0;padding:0 6px;border:0;border-radius:9px;background:#F6F4FA;font-weight:500;box-shadow:0 0 0 4px #F6F4FA;}',
+    '.lok-rc-row .lok-rc-seg[aria-pressed="true"]{background:#fff;color:#45415A;font-weight:700;border:0;box-shadow:0 0 0 4px #F6F4FA;position:relative;z-index:1;}',
+    '.lok-rc-row .lok-rc-seg[aria-pressed="true"]::after{content:"";position:absolute;inset:0;border-radius:9px;box-shadow:0 1px 3px rgba(69,65,90,.14);pointer-events:none;}',
+    '.lok-rc-seg{font:500 14px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #E7E1F3;background:#fff;color:#45415A;cursor:pointer;}',
+    '.lok-rc-seg[aria-pressed="true"]{background:#fff;border:1.5px solid #45415A;color:#45415A;font-weight:700;}',
+    '.lok-rc-sub{font-size:16px;line-height:1.45;font-weight:600;color:#45415A;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;}',
+    '.lok-rc-sub span{font-size:14px;font-weight:400;color:#6E6A85;}',
+    '.lok-rc-list{display:flex;flex-direction:column;border-top:1px solid #E7E1F3;}',
+    '.lok-rc-q{border:0;border-bottom:1px solid #E7E1F3;border-radius:0;background:none;overflow:hidden;}',
+    '.lok-rc-line{display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 0;min-width:0;}',
+    '.lok-rc-ic{display:none;}',
     '.lok-rc-tx{min-width:0;flex:1;}',
-    '.lok-rc-tx b{display:block;color:#1A1829;font-size:14.5px;font-weight:700;overflow-wrap:anywhere;}',
-    '.lok-rc-tx span{font-size:12.5px;line-height:1.45;color:#6E6A85;}',
-    '.lok-rc-link{font:700 13px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;color:#6002EE;background:none;border:none;padding:6px;cursor:pointer;border-radius:8px;}',
-    '.lok-rc-link.quiet{color:#6E6A85;font-weight:600;}',
-    '.lok-rc-edit{border-top:1px solid #E6E4F0;background:#FBFAFE;padding:12px;display:flex;flex-direction:column;gap:10px;}',
-    '.lok-rc-f{display:flex;flex-direction:column;gap:5px;font-size:13px;line-height:1.45;font-weight:600;color:#1A1829;min-width:0;}',
-    '.lok-rc-f small{font-weight:500;color:#6B6880;}',
-    '#lok-service-reach input[type="text"]{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #E6E4F0;border-radius:10px;font:500 14px/1.4 "Plus Jakarta Sans",system-ui,sans-serif;color:#1A1829;background:#fff;margin:0;}',
-    '#lok-service-reach input[type="text"].lok-rc-choice{width:120px;padding:6px 10px;font-size:13px;border-radius:999px;}',
-    '.lok-rc-wrap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}',
-    '.lok-rc-add{font:700 14px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;color:#6002EE;background:none;border:1.5px dashed #DCCBFB;border-radius:12px;padding:11px;cursor:pointer;width:100%;}',
-    '.lok-rc-starters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px;border:1.5px dashed #DCCBFB;border-radius:12px;}',
-    '.lok-rc-lock{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid #DCCBFB;background:#F3EBFF;border-radius:12px;padding:12px 14px;color:#4A1FB8;font-weight:600;font-size:14px;}',
-    '.lok-rc-lock a{font:700 13px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;color:#fff;background:#6002EE;border-radius:10px;padding:8px 14px;text-decoration:none;}',
-    '.lok-rc-prev{background:#FBFAFE;border:1px dashed #DCCBFB;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;}',
-    '.lok-rc-box{background:#fff;border:1px solid #E6E4F0;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;}',
-    '.lok-rc-pl{display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:1.45;color:#1A1829;font-weight:600;}',
-    '.lok-rc-pl span{font-weight:500;color:#6E6A85;white-space:nowrap;}',
-    '.lok-rc-pl em{font-style:normal;font-weight:500;color:#6E6A85;}',
-    '.lok-rc-more{border-top:1px solid #E6E4F0;padding-top:10px;display:flex;flex-direction:column;gap:12px;}',
-    '.lok-rc-chk{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#1A1829;cursor:pointer;}',
-    '.lok-rc-chk input{width:17px;height:17px;accent-color:#6002EE;margin:0;}',
-    '#lok-service-reach button:focus-visible,#lok-service-reach input:focus-visible{outline:2px solid #6002EE;outline-offset:2px;}',
-    '#lok-service-reach #lok-service-link{margin-top:0!important;}',
-    '@media(max-width:560px){.lok-rc-pick{grid-template-columns:1fr;}}'
+    '.lok-rc-tx b{display:block;color:#45415A;font-size:16px;font-weight:600;overflow-wrap:anywhere;}',
+    '.lok-rc-tx span{font-size:12px;line-height:1.45;color:#6E6A85;}',
+    '.lok-rc-link{font:600 14px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;color:#45415A;background:none;border:none;min-height:44px;padding:0 8px;cursor:pointer;border-radius:8px;}',
+    '.lok-rc-link.quiet{color:#45415A;font-weight:600;}',
+    '.lok-rc-edit{border-top:1px solid #E7E1F3;background:#fff;padding:14px 0;display:flex;flex-direction:column;gap:14px;}',
+    '.lok-rc-f{display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.45;font-weight:600;color:#45415A;min-width:0;}',
+    '.lok-rc-f small{font-weight:400;color:#6E6A85;font-size:14px;}',
+    '#lok-service-reach input[type="text"]{width:100%;box-sizing:border-box;height:48px;padding:0 14px;border:1px solid #9478DC;border-radius:12px;font:400 16px/1.4 "Plus Jakarta Sans",system-ui,sans-serif;color:#45415A;background:#fff;margin:0;}',
+    '#lok-service-reach input[type="text"].lok-rc-choice{width:130px;height:44px;padding:0 12px;font-size:16px;border-radius:999px;}',
+    '.lok-rc-wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}',
+    '.lok-rc-add{font:600 16px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;color:#45415A;background:#fff;border:1.5px dashed #CFC4E6;border-radius:12px;min-height:48px;padding:0 14px;cursor:pointer;width:100%;}',
+    '.lok-rc-starters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0;border:0;}',
+    '.lok-rc-starters .lok-rc-note{flex:1 0 100%;}',
+    '.lok-rc-lock{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:0;border-top:1px solid #E7E1F3;border-bottom:1px solid #E7E1F3;background:none;border-radius:0;padding:10px 0;min-height:52px;color:#45415A;font-weight:400;font-size:14px;}',
+    '.lok-rc-lock span::before{content:"";display:inline-block;width:12px;height:13px;margin-right:10px;vertical-align:-1px;background:no-repeat center/contain url("data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 448 512%27><path fill=%27%236E6A85%27 d=%27M144 144v48H304V144c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192V144C80 64.5 144.5 0 224 0s144 64.5 144 144v48h16c35.3 0 64 28.7 64 64V448c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V256c0-35.3 28.7-64 64-64H80z%27/></svg>");}',
+    '.lok-rc-lock a{font:600 14px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;color:#45415A;background:none;border-radius:8px;min-height:44px;display:inline-flex;align-items:center;padding:0 8px;text-decoration:underline;text-decoration-color:#C9C2DA;text-underline-offset:3px;}',
+    '.lok-rc-prev{background:#E6EFFB;border:0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;}',
+    '.lok-rc-prev .lok-rc-sub{font-size:14px;font-weight:700;color:#1D4E9E;justify-content:flex-start;}',
+    '.lok-rc-prev .lok-rc-sub span{font-size:14px;color:#1D4E9E;font-weight:400;}',
+    '.lok-rc-box{background:#fff;border:1px solid #C9D9F5;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;}',
+    '.lok-rc-pl{display:flex;justify-content:space-between;gap:10px;font-size:14px;line-height:1.45;color:#45415A;font-weight:600;}',
+    '.lok-rc-pl span{font-weight:400;color:#6E6A85;white-space:nowrap;}',
+    '.lok-rc-pl em{font-style:normal;font-weight:400;color:#6E6A85;}',
+    '.lok-rc-more{border-top:1px solid #E7E1F3;padding-top:10px;display:flex;flex-direction:column;gap:14px;}',
+    '.lok-rc-chk{display:inline-flex;align-items:center;gap:12px;min-height:44px;font-size:16px;font-weight:400;color:#45415A;cursor:pointer;}',
+    '.lok-rc-chk input{width:22px;height:22px;accent-color:#45415A;margin:0;flex:none;}',
+    '#lok-service-reach button:focus-visible,#lok-service-reach input:focus-visible,#lok-service-reach a:focus-visible{outline:3px solid #9478DC;outline-offset:2px;}',
+    '#lok-service-reach #lok-service-link{margin-top:0!important;}'
   ].join('');
 
   let _reach = null;          // the open form's state (reachBlank shape)
@@ -1627,7 +1900,7 @@ const LokaliServicesPage = (() => {
     const always = reachEl('p', 'lok-rc-note'); always.appendChild(document.createTextNode('Every shopper gives their ')); always.appendChild(reachEl('b', '', 'name, email and a message')); always.appendChild(document.createTextNode('. Those three are always required.'));
     host.appendChild(always);
     const ph = reachEl('div', 'lok-rc-row'); ph.setAttribute('role', 'group'); ph.setAttribute('aria-label', 'Phone number');
-    ph.appendChild(reachEl('span', '', 'Phone number:'));
+    ph.appendChild(reachEl('span', '', 'Phone number'));
     [['none', 'Don’t ask'], ['optional', 'Optional'], ['required', 'Required']].forEach((o) => {
       const b = reachBtn('lok-rc-seg', o[1], () => { _reach.phone = o[0]; _reach.touched = true; repaint(); });
       b.setAttribute('aria-pressed', _reach.phone === o[0] ? 'true' : 'false'); ph.appendChild(b);
@@ -1703,7 +1976,7 @@ const LokaliServicesPage = (() => {
     more.appendChild(mb);
     if (_reach.more) {
       const hf = reachEl('label', 'lok-rc-f', 'Hint inside the message box '); hf.setAttribute('for', 'lok-rc-hint'); hf.appendChild(reachEl('small', '', 'Tell shoppers what to write'));
-      const hi = reachEl('input'); hi.type = 'text'; hi.id = 'lok-rc-hint'; hi.maxLength = 200; hi.value = _reach.hint; hi.placeholder = 'For example: Tell me a little about what you need';
+      const hi = reachEl('input'); hi.type = 'text'; hi.id = 'lok-rc-hint'; hi.maxLength = 200; hi.value = _reach.hint; hi.placeholder = 'For example: Tell me what you need';
       hi.addEventListener('input', () => { _reach.hint = hi.value; _reach.touched = true; reachPaintPreview(); });
       hf.appendChild(hi); more.appendChild(hf);
       if (link) {
@@ -1845,16 +2118,15 @@ const LokaliServicesPage = (() => {
     if (!body) return;
 
     // the organised form already titles this section; the inline heading is for the un-organised layout
-    const title = (window.LokaliListingUI && window.LokaliListingUI.organize ? '' : '<div style="font-size:13px;line-height:1.45;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#4A4761;margin-bottom:8px;">Photos</div>') +
+    const title = (window.LokaliListingUI && window.LokaliListingUI.organize ? '' : '<div style="font-size:14px;line-height:1.45;font-weight:600;color:#45415A;margin-bottom:6px;">Photos</div>') +
       '<a href="/vendor-resources/service-photo-guide" target="_blank" rel="noopener" ' +
-      'style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#6002ee;text-decoration:none;margin:-2px 0 12px;">' +
-      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;"><circle cx="12" cy="12" r="9" stroke="#6002ee" stroke-width="2"/><path d="M12 11v5M12 8h.01" stroke="#6002ee" stroke-width="2" stroke-linecap="round"/></svg>' +
-      'Photo size &amp; tips guide</a>';
+      'style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:#45415A;text-decoration:underline;text-decoration-color:#C9C2DA;text-underline-offset:3px;margin:-8px 0 4px;">' +
+      'Photo size and tips guide</a>';
 
     // Locked: plan allows a single photo per listing (no plan does since 2026-09-20)
     if (!_hasGallery) {
       body.innerHTML = title +
-        '<div style="color:#4A4761;font-size:14px;line-height:1.5;">' +
+        '<div style="color:#45415A;font-size:14px;line-height:1.5;">' +
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true" focusable="false" style="width:1em;height:1em;vertical-align:-.125em;flex-shrink:0;"><path d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"/></svg> Add <strong>more photos</strong> with Pro &amp; Featured: 5 photos per' +
         ' service on Pro, 10 on Featured, so customers see your work before they call.</div>';
       // #149: Free vendors still have a card crop to control (their standalone
@@ -1870,10 +2142,10 @@ const LokaliServicesPage = (() => {
       return;
     }
 
-    body.innerHTML = title + '<div style="font-size:13px;line-height:1.45;color:#6E6A85;">Loading photos…</div>';
+    body.innerHTML = title + '<div style="font-size:14px;line-height:1.45;color:#6E6A85;">Loading photos…</div>';
     const res = await window.LokaliAPI.services.listPhotos(serviceId);
     if (res.error) {
-      body.innerHTML = title + '<div style="font-size:13px;line-height:1.45;color:#B1006A;">Couldn’t load your photos. Refresh to try again.</div>';
+      body.innerHTML = title + '<div style="font-size:14px;line-height:1.45;color:#B0006A;">Couldn’t load your photos. Refresh to try again.</div>';
       return;
     }
     const raw = res.data;
@@ -1974,33 +2246,36 @@ const LokaliServicesPage = (() => {
   // button). lokali-ai-info.js fills each row's [data-lk-ai-slot] with a
   // "Made with AI" tick box. "N of M photos" stays in the first line: the form
   // header's counter reads it (lcPhotoCap).
+  // 2026-12-07 redraw: rows split by a thin line (no box), quiet Replace /
+  // Remove, ink text buttons, dashed white Add photo. Markup unchanged.
   const PR_CSS =
-    '.lok-pr-head{font-size:12.5px;line-height:1.45;color:#6E6A85;margin:0 0 10px;white-space:normal}' +
-    '.lok-pr-list{display:flex;flex-direction:column;gap:10px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal}' +
-    '.lok-pr{border:1px solid #E7E1F3;border-radius:14px;padding:10px;display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;background:#fff;max-width:560px}' +
+    '.lok-pr-head{font-size:14px;line-height:1.45;color:#6E6A85;margin:0 0 8px;white-space:normal;max-width:640px}' +
+    '.lok-pr-list{display:flex;flex-direction:column;gap:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;white-space:normal;max-width:640px;color:#45415A}' +
+    '.lok-pr{border:0;border-bottom:1px solid #E7E1F3;border-radius:0;padding:14px 0;display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px 14px;background:none;max-width:640px}' +
     '.lok-pr.lok-pr-mvon{grid-template-columns:84px minmax(0,1fr) 44px}' +
-    '.lok-pr-th{width:84px;height:84px;border-radius:10px;overflow:hidden;background:#F7F6FC}' +
+    '.lok-pr-th{width:84px;height:84px;border-radius:12px;overflow:hidden;background:#F6F4FA}' +
     '.lok-pr-th img{width:100%;height:100%;object-fit:cover;display:block}' +
-    '.lok-pr-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-height:24px}' +
-    '.lok-pr-nm{font-size:13.5px;font-weight:700;color:#45415A}' +
-    '.lok-pr-pill{font-size:11px;font-weight:700;color:#6002EE;background:#F3EBFF;border-radius:999px;padding:3px 8px;white-space:nowrap}' +
-    '.lok-pr-hint{font-size:12px;line-height:1.4;color:#6E6A85;margin-top:4px}' +
-    '.lok-pr-link{border:0;background:none;color:#6002EE;font:700 13px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;padding:12px 6px;margin:-12px -6px;cursor:pointer;min-height:44px}' +
-    '.lok-pr-link:focus-visible,.lok-pr button:focus-visible{outline:3px solid #E5D4FD;outline-offset:2px}' +
+    '.lok-pr-top{display:flex;align-items:center;justify-content:flex-start;gap:4px 10px;flex-wrap:wrap;min-height:24px}' +
+    '.lok-pr-nm{font-size:16px;font-weight:700;color:#45415A}' +
+    '.lok-pr-pill{font-size:12px;font-weight:600;color:#6E6A85;background:none;border-radius:0;padding:0;white-space:nowrap}' +
+    '.lok-pr-hint{font-size:14px;line-height:1.45;color:#6E6A85;margin-top:4px}' +
+    '.lok-pr-top + div{display:flex;flex-wrap:wrap;gap:0 16px}' +
+    '.lok-pr-link{border:0;background:none;color:#45415A;font:600 14px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:underline;text-decoration-color:#C9C2DA;text-underline-offset:3px;padding:12px 0;margin:-12px 0;cursor:pointer;min-height:44px}' +
+    '.lok-pr-link:focus-visible,.lok-pr button:focus-visible,.lok-pr-add:focus-visible{outline:3px solid #9478DC;outline-offset:2px}' +
     '.lok-pr-mv{display:flex;flex-direction:column;gap:6px}' +
-    '.lok-pr-mv button{width:44px;height:40px;border-radius:10px;border:1px solid #E7E1F3;background:#fff;color:#45415A;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}' +
+    '.lok-pr-mv button{width:44px;height:44px;border-radius:12px;border:1px solid #E7E1F3;background:#fff;color:#45415A;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}' +
     '.lok-pr-mv button:disabled{color:#CFC9DC;cursor:default}' +
-    '.lok-pr-bt{grid-column:1/-1;display:flex;gap:8px}' +
-    '.lok-pr-bt button{flex:1;height:44px;border-radius:10px;border:1px solid #E5D4FD;background:#F3EBFF;color:#6002EE;font:700 13px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 8px}' +
-    '.lok-pr-bt button.lok-pr-rm{background:#fff;border-color:#E7E1F3;color:#45415A}' +
+    '.lok-pr-bt{grid-column:1/-1;display:flex;gap:8px;margin-top:10px}' +
+    '.lok-pr-bt button{flex:1;height:44px;border-radius:12px;border:1px solid #45415A;background:#fff;color:#45415A;font:600 14px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:0 8px}' +
+    '.lok-pr-bt button.lok-pr-rm{background:#fff;border-color:#45415A;color:#45415A}' +
     '.lok-pr-bt button:disabled{opacity:.6;cursor:progress}' +
-    '.lok-pr-bt svg{width:15px;height:15px;flex:none}' +
-    '.lok-pr-ai{grid-column:1/-1;border-top:1px solid #E7E1F3}' +
+    '.lok-pr-bt svg{width:16px;height:16px;flex:none}' +
+    '.lok-pr-ai{grid-column:1/-1;border-top:0;margin-top:6px}' +
     '.lok-pr-ai:empty{display:none}' +
-    '.lok-pr-add{width:100%;max-width:560px;height:56px;border-radius:14px;border:1px solid #E5D4FD;background:#F3EBFF;color:#6002EE;font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}' +
+    '.lok-pr-add{width:100%;max-width:640px;height:56px;margin-top:14px;border-radius:12px;border:1.5px dashed #CFC4E6;background:#fff;color:#45415A;font:700 16px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}' +
     '.lok-pr-add b{font-size:22px;font-weight:500;line-height:1}' +
-    '.lok-pr-more{font-size:12.5px;color:#6E6A85;text-align:center;max-width:560px}' +
-    '.lok-pr-note{margin-top:10px;max-width:560px;background:#E6EFFB;color:#1D4E9E;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45;white-space:normal}';
+    '.lok-pr-more{font-size:12px;color:#6E6A85;text-align:center;max-width:640px;margin-top:8px}' +
+    '.lok-pr-note{margin-top:14px;max-width:640px;box-sizing:border-box;background:#F6F4FA;color:#45415A;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45;white-space:normal}';
   const PR_ICON = {
     rep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M20 10A8 8 0 0 0 6 6L4 10"/><path d="M4 14a8 8 0 0 0 14 4l2-4"/></svg>',
     rm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>',
@@ -2324,8 +2599,7 @@ const LokaliServicesPage = (() => {
       service_description: el.fieldDescription()?.value.trim() || null,
       category_id:         parseInt(el.fieldCategory()?.value) || null,
       price_type:          priceType,
-      duration_minutes:    parseInt(el.fieldDuration()?.value) || null,
-      remote:              el.fieldRemote()?.checked || false,
+      remote:             el.fieldRemote()?.checked || false,
       is_active:           el.fieldIsActive()?.checked !== false,
       price_note:          readPriceNoteForSave(),
       price_cents:         null,
@@ -2336,6 +2610,11 @@ const LokaliServicesPage = (() => {
       image_focus_y:       _imgFocus ? _imgFocus.y : null,
       sort_order:          null,
     };
+
+    // 2026-12-07: only when the "How long it takes" box is really on the page.
+    // Sending it unconditionally wrote NULL on every Save and cover autosave
+    // and erased durations set by hand (spa / beauty vendors).
+    if (el.fieldDuration()) payload.duration_minutes = parseInt(el.fieldDuration().value) || null;
 
     if (!editingId) {
       payload.sort_order = topServiceSortOrder(); // #94: new items on TOP
@@ -2423,7 +2702,8 @@ const LokaliServicesPage = (() => {
     '<path d="M64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V173.3c0-17-6.7-33.3-18.7-45.3L352 50.7C340 38.7 323.7 32 306.7 32H64zm0 96c0-17.7 14.3-32 32-32H288c17.7 0 32 14.3 32 32v64c0 17.7-14.3 32-32 32H96c-17.7 0-32-14.3-32-32V128zM224 288a64 64 0 1 1 0 128 64 64 0 1 1 0-128z"/></svg>';
   const paintSaveBtn = (btn) => {
     if (!btn) return;
-    btn.innerHTML = SAVE_ICON_SVG + '<span style="text-transform:uppercase;letter-spacing:.05em;">Save listing</span>'; // save-and-undo step 4: one clear 'Save listing'
+    // 2026-12-07 redraw: plain words, no icon, no capitals (the icon constant stays for reference).
+    btn.innerHTML = '<span>Save listing</span>'; // save-and-undo step 4: one clear 'Save listing'
     btn.style.fontFamily = "'Plus Jakarta Sans',system-ui,sans-serif";
     btn.style.display = 'flex';
     btn.style.alignItems = 'center';
@@ -2586,6 +2866,110 @@ const LokaliServicesPage = (() => {
     }
   };
 
+  // ── 2026-12-07 redraw: one window shape for this page ─────────────────────
+  // Laptop: a centered window (max 440). Phone (<600): it opens from the
+  // bottom with a grab bar. role=dialog + aria-modal, focus moved in and
+  // restored, Escape and a tap outside close it. build(card, close) fills it.
+  const SHEET_FONT = '"Plus Jakarta Sans",system-ui,sans-serif';
+  const openSheet = (labelText, build) => {
+    const prev = document.activeElement;
+    const phone = window.matchMedia && window.matchMedia('(max-width:599px)').matches;
+    const overlay = document.createElement('div');
+    overlay.className = 'lok-svc-scrim';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(69,65,90,.35);display:flex;justify-content:center;' +
+      (phone ? 'align-items:flex-end;padding:0;' : 'align-items:center;padding:20px;');
+    const card = document.createElement('div');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-label', labelText);
+    card.style.cssText = 'background:#fff;width:100%;max-width:440px;box-sizing:border-box;font-family:' + SHEET_FONT + ';color:#45415A;' +
+      'box-shadow:0 12px 40px rgba(69,65,90,.24);max-height:90vh;overflow:auto;' +
+      (phone ? 'border-radius:22px 22px 0 0;padding:10px 20px 28px;max-width:none;' : 'border-radius:20px;padding:24px;');
+    if (phone) {
+      const grab = document.createElement('div');
+      grab.setAttribute('aria-hidden', 'true');
+      grab.style.cssText = 'width:38px;height:5px;border-radius:3px;background:#E7E1F3;margin:0 auto 14px;';
+      card.appendChild(grab);
+    }
+    overlay.appendChild(card);
+    const onKey = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); close(); } };
+    function close() {
+      document.removeEventListener('keydown', onKey, true);
+      overlay.remove();
+      if (prev && prev.focus) { try { prev.focus(); } catch (e) {} }
+    }
+    document.addEventListener('keydown', onKey, true);
+    overlay.addEventListener('click', (ev) => { if (ev.target === overlay) close(); });
+    build(card, close);
+    document.body.appendChild(overlay);
+    const first = card.querySelector('button, a[href]');
+    if (first) { try { first.focus(); } catch (e) {} }
+    return close;
+  };
+  const sheetTitle = (text) => {
+    const h = document.createElement('div');
+    h.style.cssText = 'font-size:19px;font-weight:800;letter-spacing:-.3px;line-height:1.3;color:#45415A;margin:0 0 8px;';
+    h.textContent = text;
+    return h;
+  };
+  const SHEET_BTN = 'display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;border-radius:12px;font-family:' + SHEET_FONT + ';cursor:pointer;text-decoration:none;';
+  // Plan limit + Featured-picks upsell: was a browser pop-up (same words).
+  const openPlanWindow = (title, body) => openSheet(title, (card, close) => {
+    card.appendChild(sheetTitle(title));
+    const p = document.createElement('p');
+    p.style.cssText = 'font-size:16px;line-height:1.5;color:#45415A;margin:0 0 20px;';
+    p.textContent = body;
+    card.appendChild(p);
+    const plans = document.createElement('a');
+    plans.href = '/pricing';
+    plans.textContent = 'See plans';
+    plans.style.cssText = SHEET_BTN + 'min-height:48px;font-size:16px;font-weight:600;color:#45415A;background:#fff;border:1px solid #45415A;margin-bottom:10px;';
+    const cl = document.createElement('button');
+    cl.type = 'button';
+    cl.textContent = 'Close';
+    cl.style.cssText = SHEET_BTN + 'min-height:44px;font-size:14px;font-weight:600;color:#45415A;background:none;border:0;';
+    cl.addEventListener('click', close);
+    card.appendChild(plans); card.appendChild(cl);
+  });
+  // Phone row ⋯ menu (rows 56). Each row runs the card's own action.
+  const openRowMenu = (service, cardEl) => openSheet('More for ' + (service.service_name || 'this service'), (card, close) => {
+    const name = document.createElement('div');
+    name.style.cssText = 'font-size:14px;font-weight:600;color:#6E6A85;margin:0 0 4px;overflow-wrap:anywhere;';
+    name.textContent = service.service_name || 'This service';
+    card.appendChild(name);
+    const row = (label, onTap, opts) => {
+      opts = opts || {};
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-height:56px;padding:8px 0;border:0;border-bottom:1px solid #E7E1F3;background:none;text-align:left;cursor:pointer;font:' +
+        (opts.rose ? '600' : '400') + ' 16px/1.4 ' + SHEET_FONT + ';color:' + (opts.rose ? '#B0006A' : '#45415A') + ';' + (opts.dim ? 'opacity:.45;' : '');
+      b.textContent = label;
+      if (opts.sub) {
+        const sm = document.createElement('span');
+        sm.style.cssText = 'display:block;font-size:12px;line-height:1.45;color:#6E6A85;font-weight:400;';
+        sm.textContent = opts.sub;
+        b.appendChild(sm);
+      }
+      b.addEventListener('click', () => { close(); onTap(); });
+      card.appendChild(b);
+      return b;
+    };
+    row('Edit', () => openForm(service.id));
+    row('Duplicate', () => duplicateFrom(service));
+    const star = cardEl && cardEl.querySelector('.lok-pick-star');
+    if (star) {
+      const picked = service.is_featured_pick === true;
+      if (_isFeaturedPlan || picked) {
+        row(picked ? 'Stop featuring' : 'Feature it', () => star.click(),
+          { sub: picked ? 'It leads your storefront now.' : 'Up to 5 lead your storefront.' });
+      } else {
+        row('Feature it', () => openPlanWindow('Featured picks', 'Featured picks are a Featured-plan perk. Upgrade to hand-pick what leads your public page.'),
+          { dim: true, sub: 'Featured picks are a Featured-plan perk. Upgrade to hand-pick what leads your page.' });
+      }
+    }
+    row('Hide or delete…', () => handleDeactivate(service.id), { rose: true });
+  });
+
   // Trash: the old confirm promised a reversible deactivation but ran a real
   // DELETE (adapter -> supabase .delete(), no trigger intercepts). Honest
   // two-path dialog instead — primary = Deactivate (reversible, the same
@@ -2596,19 +2980,20 @@ const LokaliServicesPage = (() => {
     return new Promise(function (resolve) {
       var prev = document.activeElement;
       var overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:9990;background:rgba(51,37,78,.5);display:flex;align-items:center;justify-content:center;padding:20px;';
+      overlay.className = 'lok-svc-scrim';
+      overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:9990;background:rgba(69,65,90,.35);display:flex;align-items:center;justify-content:center;padding:20px;';
       var card = document.createElement('div');
       card.setAttribute('role', 'dialog');
       card.setAttribute('aria-modal', 'true');
       card.setAttribute('aria-labelledby', 'lok-trash-title');
-      card.style.cssText = 'background:#fff;border-radius:14px;max-width:420px;width:100%;padding:22px 20px;box-sizing:border-box;font-family:"Plus Jakarta Sans",system-ui,sans-serif;box-shadow:0 12px 40px rgba(51,37,78,.28);';
-      var btnBase = 'display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border-radius:10px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;';
+      card.style.cssText = 'background:#fff;border-radius:20px;max-width:440px;width:100%;padding:24px;box-sizing:border-box;font-family:"Plus Jakarta Sans",system-ui,sans-serif;box-shadow:0 12px 40px rgba(69,65,90,.24);';
+      var btnBase = 'display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border-radius:12px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;';
       card.innerHTML =
-        '<div id="lok-trash-title" style="font-size:16px;font-weight:700;color:#1A1829;margin-bottom:6px;"></div>' +
-        '<p style="font-size:13.5px;color:#5A5570;line-height:1.5;margin:0 0 16px;">Hiding takes it off your public page. It moves to your Hidden list and you can bring it back anytime.</p>' +
-        '<button type="button" data-trash-deactivate style="' + btnBase + 'border:1px solid #6002EE;background:#6002EE;color:#fff;margin-bottom:10px;">Hide it (keep it for later)</button>' +
-        '<button type="button" data-trash-delete style="' + btnBase + 'border:1px solid #F2C4CB;background:#fff;color:#C0152F;margin-bottom:10px;">' + (window.LokaliUndo ? 'Delete it (you can undo for a few seconds)' : 'Delete permanently (can’t be undone)') + '</button>' +
-        '<button type="button" data-trash-cancel style="' + btnBase + 'border:1px solid #E6E4F0;background:#fff;color:#5A5570;">Cancel</button>';
+        '<div id="lok-trash-title" style="font-size:19px;font-weight:800;letter-spacing:-.3px;line-height:1.3;color:#45415A;margin-bottom:8px;overflow-wrap:anywhere;"></div>' +
+        '<p style="font-size:16px;color:#45415A;line-height:1.5;margin:0 0 20px;">Hiding takes it off your public page. It moves to your Hidden list and you can bring it back anytime.</p>' +
+        '<button type="button" data-trash-deactivate style="' + btnBase + 'min-height:48px;font-size:16px;font-weight:700;border:1px solid #6002EE;background:#6002EE;color:#fff;margin-bottom:10px;">Hide it (keep it for later)</button>' +
+        '<button type="button" data-trash-delete style="' + btnBase + 'border:1px solid #F3B7D5;background:#fff;color:#B0006A;margin-bottom:10px;">' + (window.LokaliUndo ? 'Delete it (you can undo for a few seconds)' : 'Delete permanently (can’t be undone)') + '</button>' +
+        '<button type="button" data-trash-cancel style="' + btnBase + 'border:0;background:none;color:#45415A;">Cancel</button>';
       overlay.appendChild(card);
       // The name goes in as text, never markup.
       card.querySelector('#lok-trash-title').textContent = 'Remove “' + itemName + '”?';
@@ -2626,6 +3011,14 @@ const LokaliServicesPage = (() => {
       card.querySelector('[data-trash-deactivate]').addEventListener('click', function () { close('deactivate'); });
       card.querySelector('[data-trash-delete]').addEventListener('click', function () { close('delete'); });
       card.querySelector('[data-trash-cancel]').addEventListener('click', function () { close(null); });
+      // Phone: open from the bottom (house rule), same buttons.
+      if (window.matchMedia && window.matchMedia('(max-width: 599px)').matches) {
+        overlay.style.alignItems = 'flex-end';
+        overlay.style.padding = '0';
+        card.style.maxWidth = 'none';
+        card.style.borderRadius = '20px 20px 0 0';
+        card.style.padding = '24px 20px calc(24px + env(safe-area-inset-bottom, 0px))';
+      }
       document.body.appendChild(overlay);
       card.querySelector('[data-trash-deactivate]').focus();
     });
@@ -2853,6 +3246,7 @@ const LokaliServicesPage = (() => {
   // A failed load must not masquerade as the "Add your first service" empty
   // state (it reads as data loss). Explicit error card + retry instead.
   const renderLoadError = () => {
+    clearLoadingRows();
     document.body.classList.remove('lok-list-empty');
     const stack = el.stack();
     const emptyNew = el.emptyState();
@@ -2865,13 +3259,13 @@ const LokaliServicesPage = (() => {
     if (!box) {
       box = document.createElement('div');
       box.id = 'services-load-error';
-      box.style.cssText = 'font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:#fff;border:1px solid #E6E4F0;border-radius:12px;padding:24px 20px;margin:8px 0;text-align:center;';
+      box.style.cssText = 'font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:#fff;border-top:1px solid #E7E1F3;border-bottom:1px solid #E7E1F3;padding:24px 0;margin:8px 0;text-align:left;';
       stack.appendChild(box);
     }
     box.innerHTML =
-      '<div style="font-size:15px;font-weight:600;color:#1A1829;margin-bottom:4px;">Couldn’t load your services</div>' +
-      '<div style="font-size:13px;line-height:1.45;color:#6B6580;margin-bottom:14px;">Check your connection and try again.</div>' +
-      '<button type="button" data-load-retry style="font-family:inherit;font-size:14px;font-weight:600;min-height:44px;padding:10px 24px;border-radius:10px;border:1px solid #6002EE;background:#6002EE;color:#fff;cursor:pointer;">Try again</button>';
+      '<div style="font-size:19px;font-weight:800;letter-spacing:-.3px;color:#45415A;margin-bottom:6px;">Couldn’t load your services</div>' +
+      '<div style="font-size:16px;line-height:1.5;color:#45415A;margin-bottom:16px;">Check your connection and try again.</div>' +
+      '<button type="button" data-load-retry style="font-family:inherit;font-size:16px;font-weight:600;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #45415A;background:#fff;color:#45415A;cursor:pointer;">Try again</button>';
     var btn = box.querySelector('[data-load-retry]');
     btn.addEventListener('click', function () {
       btn.disabled = true;
@@ -2904,6 +3298,7 @@ const LokaliServicesPage = (() => {
   const bindEvents = () => {
 
     markRequiredFields();
+    ensureDurationUI();   // 2026-12-07: before any form opens, so populateForm fills it
     el.addBtn()?.addEventListener('click', () => openForm(null));
 
     el.pillAll()?.addEventListener('click',      () => setStatusFilter('all'));
@@ -2996,13 +3391,12 @@ const LokaliServicesPage = (() => {
     if (!host) return;
     const wrap = document.createElement('div');
     wrap.id = 'lok-service-leadtime';
-    wrap.style.cssText = "margin:14px 0 0;width:100%;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif;";
+    wrap.style.cssText = "margin:20px 0 0;width:100%;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif;white-space:normal;";
     wrap.innerHTML =
-      '<div style="font-size:13px;line-height:1.45;font-weight:600;color:#1A1829;margin-bottom:2px;">Lead time <span style="font-weight:400;color:#6E6A85;">(optional)</span></div>' +
-      '<p style="font-size:12.5px;line-height:1.45;color:#6E6A85;margin:0 0 8px;">How long until this is ready for the customer? Shown on your listing so people know what to expect.</p>' +
-      '<div data-lead-presets style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px;"></div>' +
-      '<input data-lead-input class="w-input" maxlength="' + LEAD_MAXLEN + '" placeholder="For example, ready in about 2 weeks" style="width:100%;box-sizing:border-box;font-family:inherit;">' +
-      '<p style="font-size:12px;color:#6E6A85;margin:8px 0 0;line-height:1.45;">Tap a suggestion or write your own. This is a heads-up for customers. It doesn’t block anyone from booking or ordering.</p>';
+      '<div style="font-size:14px;line-height:1.45;font-weight:600;color:#45415A;margin-bottom:2px;">Lead time <span style="font-weight:400;color:#6E6A85;">· optional</span></div>' +
+      '<p style="font-size:14px;line-height:1.45;color:#6E6A85;margin:0 0 10px;">How long until this is ready for the customer? A heads-up only; it never blocks a booking.</p>' +
+      '<div data-lead-presets style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;"></div>' +
+      '<input data-lead-input class="w-input" maxlength="' + LEAD_MAXLEN + '" aria-label="Lead time, in your own words" placeholder="Or write your own, for example: ready in about 2 weeks" style="width:100%;box-sizing:border-box;font-family:inherit;height:48px;padding:0 14px;border:1px solid #9478DC;border-radius:12px;font-size:16px;color:#45415A;margin:0;">';
     host.appendChild(wrap);
     const inp = wrap.querySelector('[data-lead-input]');
     inp.addEventListener('input', () => {
@@ -3023,9 +3417,10 @@ const LokaliServicesPage = (() => {
       b.type = 'button';
       b.textContent = label;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.style.cssText = 'font-family:inherit;font-size:13.5px;padding:7px 13px;border-radius:999px;cursor:pointer;line-height:1.3;transition:all .12s;' +
-        (on ? 'background:#F1F0F5;border:1px solid #4A4761;color:#1A1829;font-weight:600;'
-            : 'background:#fff;border:1px solid #CCCCCC;color:#5A5570;');
+      if (on) b.textContent = '\u2713 ' + label;
+      b.style.cssText = 'font-family:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:999px;cursor:pointer;line-height:1.3;color:#45415A;background:#fff;' +
+        (on ? 'border:1.5px solid #45415A;font-weight:700;'
+            : 'border:1px solid #E7E1F3;font-weight:500;');
       b.addEventListener('click', () => {
         // Tapping the active chip clears it — the field stays optional.
         _leadTime = on ? null : label;
@@ -3039,6 +3434,39 @@ const LokaliServicesPage = (() => {
   const syncLeadInput = () => {
     const inp = document.querySelector('#lok-service-leadtime [data-lead-input]');
     if (inp) inp.value = _leadTime || '';
+  };
+
+  // ── "How long it takes" (F 2026-12-07: "Services - add the field") ─────────
+  // Writes the existing services.duration_minutes column through the normal
+  // Save (buildPayload sends it only while this input is on the page). The
+  // input carries id "service-duration", the id el.fieldDuration() has always
+  // looked for, so populateForm / resetForm / the draft rescue pick it up with
+  // no other change. Mounted at init (before any form opens) inside the
+  // description's wrapper cell, for the same Webflow-grid reason as Lead time.
+  // The item page shows it as "Duration: 1 hr" (lokali-vendor-detail.js).
+  const ensureDurationUI = () => {
+    if (document.getElementById('service-duration')) return;
+    const anchor = el.fieldDescription();
+    const host = anchor ? anchor.parentElement : null;
+    if (!host) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'lok-service-duration';
+    wrap.style.cssText = "margin:20px 0 0;width:100%;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif;white-space:normal;";
+    wrap.innerHTML =
+      '<label for="service-duration" style="display:block;font-size:14px;line-height:1.45;font-weight:600;color:#45415A;margin-bottom:6px;">How long it takes <span style="font-weight:400;color:#6E6A85;">· optional</span></label>' +
+      '<div style="display:flex;align-items:center;gap:10px;">' +
+        '<input id="service-duration" type="number" inputmode="numeric" min="1" step="1" placeholder="60" style="width:140px;max-width:100%;box-sizing:border-box;height:48px;padding:0 14px;border:1px solid #9478DC;border-radius:12px;font:400 16px \'Plus Jakarta Sans\',system-ui,sans-serif;color:#45415A;background:#fff;margin:0;">' +
+        '<span style="font-size:16px;color:#45415A;">minutes</span>' +
+      '</div>' +
+      '<p style="font-size:14px;line-height:1.45;color:#6E6A85;margin:6px 0 0;">For appointments: how long you spend with the customer. Shows on your listing as Duration. Leave blank if it does not apply.</p>';
+    host.appendChild(wrap);
+  };
+  // Lead time mounts later (it waits for the client capability): keep
+  // "How long it takes" right under it.
+  const placeDurationUI = () => {
+    const d = document.getElementById('lok-service-duration');
+    const lead = document.getElementById('lok-service-leadtime');
+    if (d && lead && lead.parentElement && lead.nextSibling !== d) lead.insertAdjacentElement('afterend', d);
   };
 
   // ── #96-LISTING: per-service specialty (one optional subcategory slug) ─────
@@ -3125,22 +3553,22 @@ const LokaliServicesPage = (() => {
     // explicitly placed w-node cells — a new direct grid child gets
     // auto-placed into a leftover cell (it rendered top-right, clipped, on
     // first ship). Inside the cell = normal flow in SERVICE DETAILS.
-    wrap.style.cssText = "margin:14px 0 0;width:100%;box-sizing:border-box;background:#eee6ff;border-radius:8px;padding:12px 14px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;";
+    wrap.style.cssText = "margin:20px 0 0;width:100%;box-sizing:border-box;background:none;padding:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;white-space:normal;";
     wrap.innerHTML =
-      '<div style="font-size:13px;line-height:1.45;font-weight:600;color:#33254E;margin-bottom:2px;">What kind of service is this?</div>' +
-      '<p style="font-size:12.5px;line-height:1.45;color:#5A5570;margin:0 0 10px;">Shoppers use this to narrow The Market. Pick the closest match, or leave it on None.</p>' +
-      '<select data-subcat-select aria-label="What kind of service is this?" style="display:block;width:100%;max-width:420px;font-family:inherit;font-size:16px;padding:9px 12px;border:1px solid #C9BDE8;border-radius:8px;background:#fff;color:#1A1829;cursor:pointer;box-sizing:border-box;"></select>' +
-      '<p data-subcat-note style="display:none;font-size:12px;color:#6B6787;margin:8px 0 0;line-height:1.45;"></p>' +
+      '<div style="font-size:14px;line-height:1.45;font-weight:600;color:#45415A;margin-bottom:2px;">What kind of service is this?</div>' +
+      '<p style="font-size:14px;line-height:1.45;color:#6E6A85;margin:0 0 10px;">Shoppers use this to narrow The Market. Pick the closest match, or leave it on None.</p>' +
+      '<select data-subcat-select aria-label="What kind of service is this?" style="display:block;width:100%;max-width:420px;height:48px;font-family:inherit;font-size:16px;padding:0 14px;border:1px solid #9478DC;border-radius:12px;background:#fff;color:#45415A;cursor:pointer;box-sizing:border-box;"></select>' +
+      '<p data-subcat-note style="display:none;font-size:14px;color:#6E6A85;margin:6px 0 0;line-height:1.45;"></p>' +
       // The suggest box is folded behind one link: most vendors only ever pick
       // from the list, and the open input + button read like a required field.
-      '<button type="button" data-subcat-fold style="display:inline-block;margin-top:10px;padding:0;border:0;background:none;font-family:inherit;font-size:12.5px;font-weight:600;color:#6002EE;cursor:pointer;text-decoration:underline;">None of these fit? Suggest a new one</button>' +
-      '<div data-subcat-suggest-wrap style="display:none;border-top:1px dashed #DCD2F2;margin-top:12px;padding-top:10px;">' +
-        '<div style="display:flex;gap:6px;">' +
-          '<input data-subcat-suggest maxlength="40" placeholder="For example, power washing" style="flex:1;min-width:0;font-family:inherit;font-size:16px;padding:8px 12px;border:1px solid #C9BDE8;border-radius:8px;background:#fff;color:#1A1829;">' +
-          '<button type="button" data-subcat-suggest-btn style="font-family:inherit;font-size:13px;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid #6002EE;background:#6002EE;color:#fff;cursor:pointer;">Suggest</button>' +
+      '<button type="button" data-subcat-fold style="display:inline-flex;align-items:center;min-height:44px;margin-top:2px;padding:0;border:0;background:none;font-family:inherit;font-size:14px;font-weight:600;color:#45415A;cursor:pointer;text-decoration:underline;text-decoration-color:#C9C2DA;text-underline-offset:3px;">None of these fit? Suggest a new one</button>' +
+      '<div data-subcat-suggest-wrap style="display:none;border-top:1px solid #E7E1F3;margin-top:8px;padding-top:12px;">' +
+        '<div style="display:flex;gap:8px;">' +
+          '<input data-subcat-suggest maxlength="40" placeholder="For example, power washing" style="flex:1;min-width:0;height:48px;box-sizing:border-box;font-family:inherit;font-size:16px;padding:0 14px;border:1px solid #9478DC;border-radius:12px;background:#fff;color:#45415A;">' +
+          '<button type="button" data-subcat-suggest-btn style="font-family:inherit;font-size:16px;font-weight:600;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid #45415A;background:#fff;color:#45415A;cursor:pointer;">Suggest</button>' +
         '</div>' +
-        '<p style="font-size:12px;color:#6E6A85;margin:8px 0 0;line-height:1.45;">We review new ones first so the filters stay tidy. Once approved, yours shows up here for everyone.</p>' +
-        '<p data-subcat-hint style="font-size:12px;color:#6B6787;margin:8px 0 0;line-height:1.45;"></p>' +
+        '<p style="font-size:14px;color:#6E6A85;margin:6px 0 0;line-height:1.45;">We review new ones first so the filters stay tidy. Once approved, yours shows up here for everyone.</p>' +
+        '<p data-subcat-hint style="font-size:14px;color:#6E6A85;margin:6px 0 0;line-height:1.45;"></p>' +
         '<div data-subcat-pending style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>' +
       '</div>';
     host.appendChild(wrap);
@@ -3208,8 +3636,8 @@ const LokaliServicesPage = (() => {
         ? ((p.final_label || p.suggested_label) + ' · approved ✓')
         : (p.suggested_label + ' · under review');
       chip.style.cssText = approved
-        ? 'font-size:12px;padding:4px 12px;border-radius:999px;background:#EDFAF3;color:#1A6640;border:1px solid #A8DFC4;'
-        : 'font-size:12px;padding:4px 12px;border-radius:999px;background:#FBF3D9;color:#8A6A00;border:1px solid #E8D48A;';
+        ? 'font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:#fff;color:#17634A;border:1px solid #E7E1F3;'
+        : 'font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:#fff;color:#6E6A85;border:1px solid #E7E1F3;';
       box.appendChild(chip);
     });
   };
@@ -3218,7 +3646,7 @@ const LokaliServicesPage = (() => {
     const hint = document.querySelector('#lok-service-subcat [data-subcat-hint]');
     if (!hint) return;
     hint.textContent = text || '';
-    hint.style.color = tone === 'error' ? '#B3400F' : (tone === 'ok' ? '#1A6640' : '#6B6787');
+    hint.style.color = tone === 'error' ? '#B0006A' : (tone === 'ok' ? '#17634A' : '#6E6A85');
   };
 
   const subcatTypeahead = () => {
@@ -3233,7 +3661,7 @@ const LokaliServicesPage = (() => {
     hint.appendChild(document.createTextNode('Did you mean '));
     const link = document.createElement('span');
     link.textContent = match.label;
-    link.style.cssText = 'color:#6002EE;font-weight:600;cursor:pointer;text-decoration:underline;';
+    link.style.cssText = 'color:#45415A;font-weight:600;cursor:pointer;text-decoration:underline;';
     link.addEventListener('click', () => {
       if (_subcatList.some(s => s.slug === match.slug)) {
         _selectedSubcat = match.slug;
@@ -3245,7 +3673,7 @@ const LokaliServicesPage = (() => {
     });
     hint.appendChild(link);
     hint.appendChild(document.createTextNode('? Tap it to select.'));
-    hint.style.color = '#6B6787';
+    hint.style.color = '#6E6A85';
   };
 
   const submitSubcatSuggestion = async () => {
@@ -3370,14 +3798,14 @@ const LokaliServicesPage = (() => {
     const box = document.createElement('div');
     box.id = 'lok-draft-note';
     box.setAttribute('role', 'status');
-    box.style.cssText = 'font-family:"Plus Jakarta Sans",system-ui,sans-serif;display:block;box-sizing:border-box;width:100%;max-width:100%;flex:0 0 100%;background:#F1ECFE;border:1px solid #D4BFF9;border-radius:12px;padding:12px 14px;margin:10px 0 14px;font-size:14px;line-height:1.45;color:#2E2A47;';
+    box.style.cssText = 'font-family:"Plus Jakarta Sans",system-ui,sans-serif;display:block;box-sizing:border-box;width:100%;max-width:100%;flex:0 0 100%;background:#EEE6FD;border:0;border-radius:14px;padding:18px 20px;margin:10px 0 14px;font-size:16px;font-weight:600;line-height:1.45;color:#45415A;';
     const msg = document.createElement('div');
-    msg.textContent = 'We kept the ' + 'service' + ' you were adding, photos included. Pick up where you left off.';
-    msg.style.cssText = 'white-space:normal;overflow-wrap:anywhere;margin-bottom:8px;';
+    msg.textContent = 'We kept the ' + 'service' + ' you were adding, photos included. Carry on below.';
+    msg.style.cssText = 'white-space:normal;overflow-wrap:anywhere;margin-bottom:4px;';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = 'Start over';
-    btn.style.cssText = 'font:inherit;font-weight:600;color:#6002ee;background:#fff;border:1px solid #D4BFF9;border-radius:10px;padding:6px 12px;cursor:pointer;';
+    btn.style.cssText = 'font:600 14px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;color:#45415A;background:none;border:0;min-height:44px;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:#C9C2DA;text-underline-offset:3px;';
     btn.addEventListener('click', () => { draftClear(); resetForm(); });
     box.appendChild(msg); box.appendChild(btn);
     // Right under the form title ("Add a service"), so it is the first thing read.
@@ -3446,6 +3874,7 @@ const LokaliServicesPage = (() => {
       }
       if (typeof window !== 'undefined') window.__lokaliServicesFinalInitDone = true;
       bindEvents();
+      showLoadingRows();    // 2026-12-07: grey rows until the list arrives
       loadSubcatTaxonomy(); // #96-LISTING — fire-and-forget; selector mounts when it lands
       await loadData();
       await draftRestore();   // offer back a new listing lost to a reload
