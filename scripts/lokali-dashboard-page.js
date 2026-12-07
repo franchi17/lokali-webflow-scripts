@@ -1736,6 +1736,9 @@
       '#lok-home2 .h2acts{flex-direction:row;align-items:center;gap:16px;margin-top:26px}#lok-home2 .h2go{width:auto}#lok-home2 .h2skip{padding:0 8px}' +
       '#lok-home2 .h2cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56px}#lok-home2 .h2side>h2.h2h:first-child{margin-top:44px}}',
     '@media(min-width:1180px){#lok-home2 .h2hero{padding-right:430px;min-height:300px}#lok-home2 .h2big{font-size:34px;letter-spacing:-.9px}#lok-home2 .h2art{width:400px}}',
+    // F 2026-12-07 'text at the top or the bottom?': top. Eyes land top-left first, the
+    // box no longer looks half-loaded, and the arches keep rising from the bottom edge.
+    '@media(min-width:600px){#lok-home2 .h2hero{align-items:flex-start;align-content:flex-start}}@media(min-width:1180px){#lok-home2 .h2hero{min-height:260px}}',
     '@media(max-width:599px){#lok-home2 .h2url{display:none}#lok-home2 .h2stat{padding:12px 11px 10px}#lok-home2 .h2stat b.w{font-size:16px}}',
     '@media(min-width:992px) and (max-width:1179px){#lok-home2 .h2stat b.w{font-size:16px}}'
   ].join('');
