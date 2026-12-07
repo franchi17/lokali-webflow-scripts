@@ -1237,14 +1237,14 @@
   // ── Take payments in one tap (F 2026-12-06 'Build the take payments home screen card';
   // drawing: docs/design/take-payment-home-screen-2026-12/dashboard-phone-calm.png).
   // A storefront with card payments ON gets this card at the TOP of the home page in
-  // place of the plain home-screen card: the icon it adds opens Orders, with Take a
-  // payment at the top. Same gates as the plain card (phone, not already inside the
+  // place of the plain home-screen card: the icon it adds opens the Take a payment
+  // screen directly (F 2026-12-06 'Make it to take a payment screen direct'). Same gates as the plain card (phone, not already inside the
   // app, not closed in the last 30 days), with its own close key so a vendor who closed
   // the plain card still sees this once.
-  // How the icon opens Orders: whenever this page runs FROM the home-screen icon, it
+  // How the icon opens Take a payment: whenever this page runs FROM the home-screen icon, it
   // asks vendor_checkout_live and sets localStorage lok_icon_orders = '1' (cards on) or
   // removes it (cards off). A few lines in the site HEAD code send an icon launch of
-  // '/' (start_url /?src=homescreen) to /vendor-dashboard/orders when that flag is set
+  // '/' (start_url /?src=homescreen) to /vendor-dashboard/orders?take=1 when that flag is set
   // AND a login is stored. Shoppers never get the flag, so their icon opens the homepage.
   // iPhone: the icon keeps its own storage, so the flag is set the first time the vendor
   // logs in from the icon (step 4 of the card). Android shares storage: set on install.
@@ -1360,7 +1360,7 @@
     } else {
       how = '<p class="lok-ths-lead">On this phone:</p><ol class="lok-ths-steps">' +
         '<li><span>1</span><div>Tap <b>Add to home screen</b> below, then <b>Install</b> (not "Create shortcut").</div></li>' +
-        '<li><span>2</span><div>Tap the new Lokali icon. It opens Orders, ready to take a payment.</div></li>' +
+        '<li><span>2</span><div>Tap the new Lokali icon. It opens Take a payment, ready for your next sale.</div></li>' +
         '</ol><button type="button" class="lok-ths-btn" data-a2hs-install>Add to home screen</button>';
     }
     how += '<div><a class="lok-ths-link" href="/vendor-resources/getting-paid#take">See the full guide &rarr;</a></div>';
@@ -1374,7 +1374,7 @@
       '<div class="lok-ths-row"><div class="lok-ths-ico" aria-hidden="true"><span>L</span></div>' +
         '<div class="lok-ths-main">' +
           '<p class="lok-ths-title">Take payments in one tap<span class="lok-ths-new" data-ths-new>New</span></p>' +
-          '<p class="lok-ths-sub">Add Lokali to your home screen. Tapping it opens Orders, with <b>Take a payment</b> at the top. No app store needed.</p>' +
+          '<p class="lok-ths-sub">Add Lokali to your home screen. One tap opens <b>Take a payment</b>, ready for your next sale. No app store needed.</p>' +
           '<button type="button" class="lok-ths-show" data-ths-show aria-expanded="false" aria-controls="lok-ths-how">Show me how</button>' +
         '</div></div>' +
       '<div id="lok-ths-how" data-ths-how hidden>' + how + '</div>';
