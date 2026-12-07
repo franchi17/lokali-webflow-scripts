@@ -82,18 +82,64 @@
     });
   }
 
-  // #263 (F 2026-11-24 "Yes, Pro free and Featured half price"; "I don't like the
-  // violet with the green"): one band under the plans for registered charities.
-  // All green (brand guide soft green), no violet. Prices are applied by hand
-  // after F checks the charity letter, so the button opens an email, not checkout.
+  // #263 (F 2026-11-24 "Yes, Pro free and Featured half price"): a box under the
+  // plans for registered charities. Prices are applied by hand after F checks the
+  // charity letter, so the button opens an email, not checkout.
+  // 2026-12-07 (F "the cards look strange since they don't match width", "the green
+  // is odd", "2 cards on top of each other that are the same color"; expert panel,
+  // drawing docs/design/pricing-boxes-2026-12): everything under the plans shares
+  // the plan cards' 1160px width; the compare row becomes a plain white strip right
+  // under the plans; the card-fee box (Webflow embed #card-payments, blue) and this
+  // nonprofit box (white, page blue, no green) sit side by side, stacked on phones.
   var NP_MAIL = 'mailto:hello@golokali.com?subject=' + encodeURIComponent('Nonprofit pricing') +
     '&body=' + encodeURIComponent('Hi Lokali,\n\nWe are a registered charity and would like nonprofit pricing.\n\nOrganization name:\nOur Lokali storefront (if we have one):\n\nI have attached our charity letter (the IRS 501(c)(3) letter).\n\nThank you!');
-  function mountNonprofitBand() {
-    if (document.getElementById('lok-nonprofit-band')) return;
-    // The page has one .pricing-tier-wrapper per plan card; the band goes after
-    // the smallest block that holds ALL of them (never between two cards).
+  var BOX_CSS =
+    // compare row: white strip, words left, outlined button right
+    '.compare-sec{padding:0!important;}' +
+    '.compare-sec .compare-head{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:center;' +
+      'box-sizing:border-box;width:calc(100% - 20px);max-width:1160px;margin:0 auto;background:#fff!important;border:1px solid #D9E3F5;border-radius:16px;padding:18px 24px!important;}' +
+    '.compare-sec .compare-head .c-h2{grid-column:1;grid-row:1;font-size:20px!important;line-height:1.3;margin:0 0 2px!important;}' +
+    '.compare-sec .lk-cmp-ctl>p{grid-column:1;grid-row:2;margin:0!important;font-size:15px!important;}' +
+    '.compare-sec .lk-cmp-ctl>a{grid-column:2;grid-row:1/span 2;box-sizing:border-box;min-height:44px;justify-content:center;background:#fff!important;color:#1D4E9E!important;' +
+      'border:1.5px solid #1D4E9E;padding:10px 20px!important;}' +
+    '.compare-sec .lk-cmp-ctl>a:hover{background:#E6EFFB!important;}' +
+    '.compare-sec .ctable-wrap{box-sizing:border-box;width:calc(100% - 20px);}' +
+    // the pair of boxes
+    '#lok-price-extras{box-sizing:border-box;width:calc(100% - 20px);max-width:1160px;margin:24px auto 28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch;}' +
+    '#lok-price-extras .lkpc{width:auto;max-width:none;margin:0;}' +
+    '#lok-price-extras .lkpc-band{height:100%;padding:28px 30px;}' +
+    '#lok-price-extras .lkpc-pill{display:none;}' +
+    '#lok-price-extras .lkpc h2{font-size:23px;margin:0 0 10px;}' +
+    '#lok-price-extras .lkpc p{font-size:15.5px;max-width:none;}' +
+    '#lok-price-extras .lkpc-nums{max-width:none;gap:10px;}' +
+    '#lok-nonprofit-band{box-sizing:border-box;background:#fff;border:1px solid #D9E3F5;border-radius:20px;padding:28px 30px;font-family:"Plus Jakarta Sans",sans-serif;color:#45415A;}' +
+    '#lok-nonprofit-band *{box-sizing:border-box;font-family:"Plus Jakarta Sans",sans-serif;}' +
+    '.lok-np-top{display:flex;gap:12px;align-items:center;margin:0 0 10px;}' +
+    '.lok-np-ic{flex:none;width:40px;height:40px;border-radius:12px;background:#E6EFFB;display:inline-flex;align-items:center;justify-content:center;}' +
+    '#lok-np-h{margin:0;font-size:23px;line-height:1.2;font-weight:800;letter-spacing:-.02em;color:#1A1829;}' +
+    '.lok-np-p{margin:0 0 14px;font-size:15.5px;line-height:1.6;color:#45415A;}' +
+    '.lok-np-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 18px;}' +
+    '.lok-np-price{border:1px solid #D9E3F5;border-radius:14px;padding:12px 14px;font-size:14px;color:#4A4761;}' +
+    '.lok-np-price s{font-size:13px;opacity:.7;}.lok-np-price b{font-size:22px;font-weight:800;color:#1D4E9E;}' +
+    '#lok-np-apply{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;border:1.5px solid #1D4E9E;border-radius:999px;' +
+      'background:#fff;color:#1D4E9E;text-decoration:none;font-size:15px;font-weight:700;}' +
+    '#lok-np-apply:hover{background:#E6EFFB;}' +
+    '#lok-np-apply:focus-visible,.compare-sec .lk-cmp-ctl>a:focus-visible{outline:2px solid #1D4E9E;outline-offset:2px;}' +
+    '@media (max-width:991px){#lok-price-extras{grid-template-columns:1fr;gap:16px;}}' +
+    '@media (max-width:767px){' +
+      '.compare-sec .compare-head{grid-template-columns:1fr;padding:20px 18px!important;}' +
+      '.compare-sec .lk-cmp-ctl>p{margin:0 0 14px!important;}' +
+      '.compare-sec .lk-cmp-ctl>a{grid-column:1;grid-row:3;width:100%;}' +
+      '#lok-price-extras{margin-top:16px;}' +
+      '#lok-price-extras .lkpc-band,#lok-nonprofit-band{padding:22px 18px;}' +
+      '#lok-np-h,#lok-price-extras .lkpc h2{font-size:21px;}' +
+      '#lok-np-apply{width:100%;}' +
+    '}';
+  function planBlock() {
+    // The page has one .pricing-tier-wrapper per plan card: the smallest block
+    // that holds ALL of them (never between two cards).
     var tiers = document.querySelectorAll('.pricing-tier-wrapper');
-    if (!tiers.length) return;
+    if (!tiers.length) return null;
     var tier = tiers[0];
     while (tier && tier.parentNode) {
       var all = true;
@@ -101,27 +147,45 @@
       if (all) break;
       tier = tier.parentNode;
     }
-    if (!tier || !tier.parentNode || tier === document.body) return;
-    var G = '#17634A';
+    return (!tier || !tier.parentNode || tier === document.body) ? null : tier;
+  }
+  function mountNonprofitBand() {
+    if (document.getElementById('lok-nonprofit-band')) return;
+    var plans = planBlock();
+    if (!plans) return;
+    if (!document.getElementById('lok-price-boxes-css')) {
+      var st = document.createElement('style');
+      st.id = 'lok-price-boxes-css';
+      st.textContent = BOX_CSS;
+      document.head.appendChild(st);
+    }
     var band = document.createElement('section');
     band.id = 'lok-nonprofit-band';
     band.setAttribute('aria-labelledby', 'lok-np-h');
-    band.style.cssText = 'box-sizing:border-box;max-width:980px;margin:28px auto 8px;background:#E0F5EB;border-radius:16px;' +
-      'padding:22px 24px;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;font-family:"Plus Jakarta Sans",sans-serif;color:' + G + ';';
     band.innerHTML = // static markup only, no vendor data
-      '<span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:12px;background:#fff;display:inline-flex;align-items:center;justify-content:center;">' +
-        '<svg viewBox="0 0 512 512" width="18" height="18"><path fill="' + G + '" d="M47.6 300.4L228.3 469.1c7.5 7 17.4 10.9 27.7 10.9s20.2-3.9 27.7-10.9L464.4 300.4c30.4-28.3 47.6-68 47.6-109.5v-5.8c0-69.9-50.5-129.5-119.4-141C347 36.5 300.6 51.4 268 84L256 96 244 84c-32.6-32.6-79-47.5-124.6-39.9C50.5 55.6 0 115.2 0 185.1v5.8c0 41.5 17.2 81.2 47.6 109.5z"/></svg>' +
-      '</span>' +
-      '<div style="flex:1 1 260px;min-width:0;">' +
-        '<h3 id="lok-np-h" style="margin:0 0 4px;font:700 18px/1.3 \'Plus Jakarta Sans\',sans-serif;color:' + G + ';">Running a nonprofit?</h3>' +
-        '<p style="margin:0 0 14px;font:400 15px/1.6 \'Plus Jakarta Sans\',sans-serif;color:' + G + ';">Registered charities get Pro for free, and Featured at half price. Send us your charity letter and we\u2019ll set it up.</p>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px;">' +
-          '<div style="background:#fff;border-radius:12px;padding:10px 16px;min-width:140px;"><div style="font-size:13px;">Pro</div><div><s style="font-size:13px;opacity:.7;">$20</s> <b style="font-size:20px;font-weight:700;">Free</b></div></div>' +
-          '<div style="background:#fff;border-radius:12px;padding:10px 16px;min-width:140px;"><div style="font-size:13px;">Featured</div><div><s style="font-size:13px;opacity:.7;">$50</s> <b style="font-size:20px;font-weight:700;">$25</b><span style="font-size:13px;">/mo</span></div></div>' +
-        '</div>' +
-        '<a id="lok-np-apply" href="' + NP_MAIL + '" style="display:inline-block;background:' + G + ';color:#fff;text-decoration:none;border-radius:999px;padding:11px 20px;min-height:44px;box-sizing:border-box;font:600 14px/22px \'Plus Jakarta Sans\',sans-serif;">Apply as a nonprofit</a>' +
-      '</div>';
-    tier.parentNode.insertBefore(band, tier.nextSibling);
+      '<div class="lok-np-top"><span class="lok-np-ic" aria-hidden="true">' +
+        '<svg viewBox="0 0 512 512" width="18" height="18"><path fill="#1D4E9E" d="M47.6 300.4L228.3 469.1c7.5 7 17.4 10.9 27.7 10.9s20.2-3.9 27.7-10.9L464.4 300.4c30.4-28.3 47.6-68 47.6-109.5v-5.8c0-69.9-50.5-129.5-119.4-141C347 36.5 300.6 51.4 268 84L256 96 244 84c-32.6-32.6-79-47.5-124.6-39.9C50.5 55.6 0 115.2 0 185.1v5.8c0 41.5 17.2 81.2 47.6 109.5z"/></svg>' +
+      '</span><h3 id="lok-np-h">Running a nonprofit?</h3></div>' +
+      '<p class="lok-np-p">Registered charities get Pro for free, and Featured at half price. Send us your charity letter and we’ll set it up.</p>' +
+      '<div class="lok-np-prices">' +
+        '<div class="lok-np-price">Pro<br><s>$20</s> <b>Free</b></div>' +
+        '<div class="lok-np-price">Featured<br><s>$50</s> <b>$25</b>/mo</div>' +
+      '</div>' +
+      '<a id="lok-np-apply" href="' + NP_MAIL + '">Apply as a nonprofit</a>';
+    var compare = document.getElementById('compare');
+    var cards = document.getElementById('card-payments');
+    if (compare && compare.parentNode && cards) {
+      // compare strip stays right under the plans; the two boxes go after it, side by side
+      var pair = document.createElement('div');
+      pair.id = 'lok-price-extras';
+      compare.parentNode.insertBefore(pair, compare.nextSibling);
+      pair.appendChild(cards);
+      pair.appendChild(band);
+    } else {
+      // page changed shape: keep the box under the plans at the plan width
+      band.style.cssText = 'width:calc(100% - 20px);max-width:1160px;margin:28px auto 8px;';
+      plans.parentNode.insertBefore(band, plans.nextSibling);
+    }
     var a = document.getElementById('lok-np-apply');
     if (a) a.addEventListener('click', function () {
       try { if (typeof window.gtag === 'function') window.gtag('event', 'nonprofit_apply_click', { source: 'pricing' }); } catch (e) {}
