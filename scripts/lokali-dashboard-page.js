@@ -772,13 +772,11 @@
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, val) { try { localStorage.setItem(k, val); } catch (e) {} }
   var WEEK_MSG = 'Hi! I’m on Lokali now, where neighbors find local businesses. If you liked working with me, tap Follow on my page so you hear when I have something new: ';
-  function weekCard(v, services, products, x) {
-    var old = document.getElementById('lok-week'); if (old && old.parentNode) old.parentNode.removeChild(old);
-    // renderTiles() renames the Webflow .div-block-41 to .lok-kpis, so look for both.
-    var box = document.querySelector('.lok-kpis') || document.querySelector('.div-block-41');
-    if (!v || !box || !box.parentNode) return;
+  // 2026-12 redesign: the week's pick is computed here so the new home's lavender
+  // card and the old card read the same remembered task (same storage keys).
+  function weekState(v, services, products, x) {
     var wk = isoWeek(new Date()), sfx = v.id + ':' + wk.key;
-    if (lsGet(WK_SKIP + sfx) === '1') { WEEK_STATE = 'skipped'; return; }
+    if (lsGet(WK_SKIP + sfx) === '1') return { skipped: true, sfx: sfx };
     var now = Date.now(), WEEK = 7 * DAY;
     var listings = [].concat(services || [], products || []).filter(function (l) { return l && l.is_active !== false; });
     var lastListing = newest(listings), lastPost = newest(x.posts), lastReview = newest(x.reviews);
@@ -817,6 +815,16 @@
     }
     // Anything from the list done in the last 7 days counts: say what they did.
     var doneIt = pick.done ? pick : ['post', 'share', 'listing', 'review'].map(function (k) { return all[k]; }).filter(function (it) { return it.done; })[0];
+    return { skipped: false, sfx: sfx, pick: pick, doneIt: doneIt };
+  }
+  function weekCard(v, services, products, x) {
+    var old = document.getElementById('lok-week'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    // renderTiles() renames the Webflow .div-block-41 to .lok-kpis, so look for both.
+    var box = document.querySelector('.lok-kpis') || document.querySelector('.div-block-41');
+    if (!v || !box || !box.parentNode) return;
+    var ws = weekState(v, services, products, x);
+    if (ws.skipped) { WEEK_STATE = 'skipped'; return; }
+    var sfx = ws.sfx, pick = ws.pick, doneIt = ws.doneIt;
     var card = el('div', 'lok-card'); card.id = 'lok-week';
     var html = '<div class="lok-ct"><h3>This week, one thing</h3>' + (doneIt ? '' : '<span class="lok-pill">' + esc(pick.mins) + '</span>') + '</div>';
     if (doneIt) {
@@ -1631,6 +1639,452 @@
     // Milestones + referral cards + home-screen card (best-effort; mount after the quick actions now)
     renderGamification(v && v.id);
     renderHomeScreenCard(v);
+
+    // 2026-12 redesign: the new home goes on top; if anything in it fails, the
+    // old home (still drawn underneath) shows instead of a blank page.
+    try { renderNewHome(v, services, products, leadsData, x, ck, gateReady); }
+    catch (e) {
+      try { document.documentElement.classList.remove('lok-home2'); var n2 = document.getElementById('lok-home2'); if (n2) n2.parentNode.removeChild(n2); } catch (e2) {}
+    }
+  }
+
+  // ══ NEW DASHBOARD HOME (2026-12 redesign, F 2026-12-06 'Yes, build it') ══════
+  // Drawing: docs/design/dashboard-home-inspo-2026-12/v6.html (LOKALI repo),
+  // https://claude.ai/artifact/W5HtZ6DaMrsAw7gKqrfXiW. Two rounds of five-expert
+  // review. The old home still renders underneath (its ids feed the skeleton,
+  // the share token and the wizard); html.lok-home2 hides it and #lok-home2 is
+  // what the vendor sees. Data is the same data the old home loads; nothing new
+  // is written to the database.
+  //  - Greeting: the approved list (greetings-draft.md), moments > season > day > time.
+  //  - One lavender card, the week's one thing. Order: a lead waiting > the task
+  //    from Tuesday's email (weekly_nudge_N in the last 7 days) > the checkup's top
+  //    item > the remembered weekly pick. Violet appears on its button only.
+  //  - This week: Views / Messages / Reviews, words instead of zeros.
+  //  - What happened (rows) + Quick actions (rows) + grants line.
+  //  - Not live: the three Go-live steps in a rose card, nothing else.
+  var H2_ARCH = '<svg viewBox="0 0 1598 768" fill="none" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">' +
+    '<path d="M-103.5 800V672A609.5 609.5 0 0 1 1115.5 672V800" stroke="#6002EE" stroke-width="117"/>' +
+    '<path d="M160 800V651A347 347 0 0 1 854 651V800" stroke="#D602EE" stroke-width="120"/>' +
+    '<path d="M1239.5 800V623A310.5 310.5 0 0 1 1860.5 623V800" stroke="#EE0290" stroke-width="83"/>' +
+    '<path d="M1407.5 800V671A165 165 0 0 1 1737.5 671V800" stroke="#EE6002" stroke-width="92"/></svg>';
+  var H2_CSS = [
+    'html.lok-home2 .div-block-40,html.lok-home2 #lok-hd,html.lok-home2 .div-block-41,html.lok-home2 .lok-kpis,html.lok-home2 #lok-cols,html.lok-home2 #lok-week,html.lok-home2 .div-block-43,html.lok-home2 [data-dash-hide-v2]{display:none!important}',
+    '#lok-home2{font-family:"Plus Jakarta Sans",-apple-system,sans-serif;color:#45415A;font-size:16px;line-height:1.5;max-width:1200px;margin:0 0 40px;-webkit-font-smoothing:antialiased}',
+    '#lok-home2 *{box-sizing:border-box;min-width:0}',
+    '#lok-home2 a{color:#45415A}#lok-home2 a:hover{color:#6002EE}',
+    '#lok-home2 :focus-visible{outline:2px solid #6002EE;outline-offset:2px;border-radius:6px}',
+    '#lok-home2 h1.h2g{margin:0;font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.8px;color:#45415A;text-wrap:balance}',
+    '#lok-home2 .h2st{margin:10px 0 0;font-size:14px;color:#6E6A85;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '#lok-home2 .h2st a{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0;font-weight:600;text-decoration:none}',
+    '#lok-home2 .h2dot{width:8px;height:8px;border-radius:50%;background:#17634A}',
+    '#lok-home2 .h2live{color:#17634A;font-weight:600}',
+    '#lok-home2 .h2hero{position:relative;margin-top:28px;background:#EEE6FD;border-radius:16px;padding:26px 22px 0;overflow:hidden;display:flex;flex-wrap:wrap;align-items:flex-end}',
+    '#lok-home2 .h2hero .tx{flex:1 1 100%}',
+    '#lok-home2 .h2lab{margin:0;font-size:14px;font-weight:600;color:#5F5B78}',
+    '#lok-home2 .h2big{margin:8px 0 0;font-size:26px;line-height:1.15;font-weight:800;letter-spacing:-.6px;color:#45415A;text-wrap:balance;outline:none}',
+    '#lok-home2 .h2why{margin:8px 0 0;font-size:16px;color:#45415A;max-width:52ch}',
+    '#lok-home2 .h2acts{display:flex;flex-direction:column;margin-top:20px}',
+    '#lok-home2 .h2go{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:0 28px;border:0;border-radius:12px;background:#6002EE;color:#fff!important;font:700 16px/1.2 "Plus Jakarta Sans",sans-serif;text-decoration:none;cursor:pointer}',
+    '#lok-home2 .h2go:hover{background:#5200CC}',
+    '#lok-home2 .h2skip{display:flex;align-items:center;justify-content:center;min-height:44px;font:400 14px "Plus Jakarta Sans",sans-serif;color:#5F5B78;background:none;border:0;cursor:pointer;text-decoration:none}',
+    '#lok-home2 .h2art{flex:1 1 100%;width:80%;margin:24px -22px 0 auto;line-height:0}',
+    '#lok-home2 .h2art svg{display:block;width:100%;height:auto;overflow:visible}',
+    '#lok-home2 h2.h2h{margin:44px 0 12px;font-size:19px;font-weight:800;letter-spacing:-.3px;color:#45415A;line-height:1.3}',
+    '#lok-home2 .h2head{display:flex;justify-content:space-between;align-items:center;margin:44px 0 12px}#lok-home2 .h2head h2.h2h{margin:0}',
+    '#lok-home2 .h2head a{font-size:14px;font-weight:600;min-height:44px;margin:-12px 0;display:flex;align-items:center;text-decoration:none}',
+    '#lok-home2 .h2stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:10px}',
+    '#lok-home2 .h2stat{border:1px solid #E7E1F3;border-radius:14px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:2px;text-decoration:none;background:#fff}',
+    '#lok-home2 a.h2stat:hover{border-color:#D9CCF5}',
+    '#lok-home2 .h2stat .l{font-size:14px;font-weight:600;color:#6E6A85}',
+    '#lok-home2 .h2stat b{font-size:30px;font-weight:800;line-height:1.15;letter-spacing:-.5px;color:#45415A;font-variant-numeric:tabular-nums}',
+    '#lok-home2 .h2stat b.w{font-size:19px;line-height:1.3;padding:6px 0 5px;letter-spacing:0;white-space:nowrap}',
+    '#lok-home2 .h2stat .s{font-size:12px;color:#6E6A85}',
+    '#lok-home2 .h2list{border-top:1px solid #E7E1F3}',
+    '#lok-home2 .h2row{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:52px;padding:8px 0;border-bottom:1px solid #E7E1F3;font-size:16px;text-decoration:none;color:#45415A}',
+    '#lok-home2 .h2row b{font-weight:600}#lok-home2 .h2row .m{color:#6E6A85}',
+    '#lok-home2 .h2when{font-size:14px;color:#6E6A85;white-space:nowrap}',
+    '#lok-home2 .h2empty{margin:0;padding:14px 0;border-bottom:1px solid #E7E1F3;font-size:16px;color:#6E6A85}',
+    '#lok-home2 .h2act{min-height:64px}#lok-home2 .h2act .t{flex:1}#lok-home2 .h2act .t b{display:block;font-weight:600}#lok-home2 .h2act .t span{display:block;font-size:14px;color:#6E6A85}',
+    '#lok-home2 .h2ico{width:40px;height:40px;border-radius:12px;background:#EEE6FD;display:flex;align-items:center;justify-content:center;flex:none;color:#45415A}',
+    '#lok-home2 .h2ico svg{width:18px;height:18px}',
+    '#lok-home2 .h2chev{color:#8A84A3}',
+    '#lok-home2 .h2new{background:#FDE6F2;color:#B0006A;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}',
+    '#lok-home2 .h2side>*{margin-top:28px}',
+    '#lok-home2 .h2side #lok-grants{border:0;border-top:1px solid #E7E1F3;border-bottom:1px solid #E7E1F3;border-radius:0;margin-top:28px;background:#fff}',
+    '#lok-home2 .h2side #lok-grants .lg-line{padding:14px 0;font-size:16px;color:#45415A;min-height:52px}#lok-home2 .h2side #lok-grants #lok-grants-body{padding:0}',
+    '#lok-home2 .h2more{margin-top:32px;display:grid;gap:16px}',
+    '#lok-home2 .h2not{margin-top:28px;background:#FDE6F2;border-radius:16px;padding:24px 22px 12px}',
+    '#lok-home2 .h2not .h2lab{color:#B0006A;font-weight:700}',
+    '#lok-home2 .h2step{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-top:1px solid #F6C9E0;font-size:16px;font-weight:600;text-decoration:none;color:#45415A}',
+    '#lok-home2 .h2step small{display:block;font-size:14px;font-weight:400;color:#5F5B78}',
+    '#lok-home2 .h2circ{width:22px;height:22px;border-radius:50%;border:2px solid #B0006A;flex:none}',
+    '#lok-home2 .h2circ.ok{background:#B0006A;border:0;color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}',
+    '#lok-home2 .h2step.ok{font-weight:500}',
+    '#lok-h2toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:9999;width:min(360px,calc(100% - 32px));background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(69,65,90,.18);padding:12px 16px;display:flex;gap:12px;align-items:center;font:400 14px/1.45 "Plus Jakarta Sans",sans-serif;color:#45415A}',
+    '#lok-h2toast:empty{display:none}#lok-h2toast .ok{width:28px;height:28px;border-radius:50%;background:#EEE6FD;color:#45415A;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}',
+    '.lok-h2sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
+    '@media(min-width:600px){#lok-home2 .h2hero{padding:26px 22px 26px;padding-right:calc(38% + 16px);min-height:250px}#lok-home2 .h2art{position:absolute;right:0;bottom:0;width:38%;margin:0}}',
+    '@media(min-width:992px){#lok-home2 h1.h2g{font-size:32px;letter-spacing:-.9px}#lok-home2 .h2hero{padding:40px 44px;padding-right:calc(38% + 16px)}#lok-home2 .h2big{font-size:28px}' +
+      '#lok-home2 .h2acts{flex-direction:row;align-items:center;gap:16px;margin-top:26px}#lok-home2 .h2go{width:auto}#lok-home2 .h2skip{padding:0 8px}' +
+      '#lok-home2 .h2cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56px}#lok-home2 .h2side>h2.h2h:first-child{margin-top:44px}}',
+    '@media(min-width:1180px){#lok-home2 .h2hero{padding-right:430px;min-height:300px}#lok-home2 .h2big{font-size:34px;letter-spacing:-.9px}#lok-home2 .h2art{width:400px}}',
+    '@media(max-width:599px){#lok-home2 .h2url{display:none}#lok-home2 .h2stat{padding:12px 11px 10px}#lok-home2 .h2stat b.w{font-size:16px}}',
+    '@media(min-width:992px) and (max-width:1179px){#lok-home2 .h2stat b.w{font-size:16px}}'
+  ].join('');
+
+  // Greetings (greetings-draft.md, APPROVED F 2026-12-06). {n} = first name.
+  // Lines marked once-a-week ride a 7-day key. Market lines are left out until the
+  // dashboard knows the vendor lists a market (F: services never go to markets).
+  var H2G_LAST = 'lok_h2g_last', H2G_WEEK = 'lok_h2g_once:', H2G_SEEN = 'lok_h2g_seen';
+  function h2Greeting(v, leadsData) {
+    var d = new Date(), h = d.getHours(), m = d.getMonth(), dow = d.getDay(), mins = h * 60 + d.getMinutes();
+    var n = String(v.owner_name || '').trim().split(/\s+/)[0] || String(v.business_name || '').trim() || 'neighbor';
+    var created = tsOf(v.created_at), now = Date.now();
+    var lastSeen = Number(lsGet(H2G_SEEN + ':' + v.id) || 0);
+    lsSet(H2G_SEEN + ':' + v.id, String(now));
+    var L = leadsData || {};
+    var wrote = (L.inquiries || []).some(function (r) { return now - tsOf(r.created_at) < 2 * DAY; });
+    var moments = [];
+    if (created && now - created < 7 * DAY) moments = ['Welcome to Lokali, {n}.', 'Glad you’re here, {n}.'];
+    else if (created) {
+      var c = new Date(created);
+      if (c.getMonth() === m && c.getDate() === d.getDate() && d.getFullYear() > c.getFullYear()) moments = ['One year with us, {n}.', 'Happy Lokali birthday, {n}.'];
+    }
+    if (!moments.length && wrote) moments = ['A neighbor wrote, {n}.', 'Someone said hi, {n}.'];
+    if (!moments.length && lastSeen && now - lastSeen > 14 * DAY) moments = ['Pull up a chair, {n}.', 'Good to see you, {n}.'];
+    var season = [];
+    if (m >= 5 && m <= 7) season = ['Peak Texas summer, {n}.', '!Stay cool, {n}. Truly.'];
+    else if (m === 9 || m === 10) season = ['Cool front yet, {n}?'];
+    else if (m === 11) season = ['Holiday season, {n}. Pace yourself.'];
+    else if (m === 0) season = ['New year, your pace, {n}.'];
+    if (m === 2) season = season.concat(['Marathon month, {n}. No running required.']);
+    if (m === 2 || m === 3) season = season.concat(['Pine pollen season, {n}.']);
+    var day = [];
+    if (dow === 1) day = ['Clean slate, {n}.', 'Ease in, {n}. New week.'];
+    else if (dow === 5) day = ['Made it to Friday, {n}.'].concat(m >= 7 && m <= 10 ? ['Friday night lights, {n}?'] : []);
+    else if (dow === 6) day = ['Saturday shift or day off, {n}?', 'Busy Saturday or slow one, {n}?'];
+    else if (dow === 0) day = ['Slow Sunday, {n}.', 'Sunday reset, {n}?'];
+    var tod;
+    if (h < 7 && h >= 4) tod = ['Up with the bakers, {n}?', 'Quiet hour, {n}. Nice.', '!Early bird, {n}.', 'Beat the sun, {n}.'];
+    else if (h < 11) tod = ['Coffee or tea first, {n}?', 'Open for business, {n}?', 'Fresh start, {n}.', 'Morning, {n}. Your page is here.'];
+    else if (h < 14) tod = ['Lunch-break check-in, {n}?', 'Halfway through, {n}.', 'Quick peek, {n}?'];
+    else if (h < 18) tod = ['Second wind, {n}?', 'Afternoon stretch, {n}.'].concat(lastSeen && new Date(lastSeen).toDateString() === d.toDateString() ? ['Hi again, {n}.'] : []);
+    else if (h < 22) tod = ['Kitchen-table office, {n}?', 'Porch-light hours, {n}.', 'Feet up soon, {n}.'];
+    else tod = ['Night owl shift, {n}?', '!Still at it, {n}? Respect.'].concat(mins >= 23 * 60 + 30 || h < 4 ? ['Midnight to-do list, {n}?'] : []);
+    var last = lsGet(H2G_LAST) || '';
+    function usable(line) {
+      if (line === last) return false;
+      if (line.charAt(0) === '!') { var t = Number(lsGet(H2G_WEEK + line) || 0); if (now - t < 7 * DAY) return false; }
+      return true;
+    }
+    // Priority: a real moment always wins; otherwise season, day and time share the
+    // pool (season and day lines get a little extra weight so they are seen).
+    var pool = moments.filter(usable);
+    if (!pool.length) pool = season.concat(season, day, day, tod).filter(usable);
+    if (!pool.length) pool = tod.filter(function (l) { return l !== last && l.charAt(0) !== '!'; });
+    if (!pool.length) pool = ['Good to see you, {n}.'];
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    lsSet(H2G_LAST, pick);
+    if (pick.charAt(0) === '!') { lsSet(H2G_WEEK + pick, String(now)); pick = pick.slice(1); }
+    return pick.replace('{n}', n);
+  }
+
+  // The nine Tuesday-email tasks (my-clerk-app/lib/weekly-nudge.ts WEEK_COPY). The page
+  // can copy, so the two link weeks say 'Copy your link' where the email says 'Get'.
+  var H2_WEEKS = {
+    1: { t: 'Send your storefront to one customer you already know.', a: 'Copy your link', share: 'link' },
+    2: { t: 'Add one photo you took this week.', a: 'Add a photo', href: '/vendor-dashboard/profile' },
+    3: { t: 'Ask one happy customer for a review.', a: 'Get your review link', href: '/vendor-dashboard/marketing' },
+    4: { t: 'Add one more product or service.', a: 'Add a listing', href: '/vendor-dashboard/services' },
+    5: { t: 'Put your QR code where people pay you.', a: 'Get your codes', href: '/vendor-dashboard/marketing' },
+    6: { t: 'Add one sentence about why you started.', a: 'Edit your intro', href: '/vendor-dashboard/profile#lok-about-you' },
+    7: { t: 'Post one short update.', a: 'Post an update', href: '/vendor-dashboard/followers#post' },
+    8: { t: 'Put your Lokali link in your bio or signature.', a: 'Copy your link', share: 'bare' },
+    9: { t: 'Nine small things. What would make Lokali worth it for you?', a: 'Tell us', href: 'mailto:hello@golokali.com?subject=' + encodeURIComponent('What would make Lokali worth it') }
+  };
+  function h2EmailWeek() {
+    var S = window.LokaliSupabaseAPI;
+    if (!(S && S.notifications && S.notifications.mine)) return Promise.resolve(null);
+    return Promise.resolve(S.notifications.mine(30)).then(function (r) {
+      var rows = (r && !r.error && (r.data && (r.data.items || r.data.notifications || r.data))) || [];
+      if (!Array.isArray(rows)) rows = [];
+      var best = null;
+      rows.forEach(function (n) {
+        var k = String(n && n.kind || ''), w = /^weekly_nudge_(\d)$/.exec(k);
+        if (!w) return;
+        var t = tsOf(n.created_at);
+        if (!t || Date.now() - t > 7 * DAY) return;
+        if (!best || t > best.t) best = { n: Number(w[1]), t: t };
+      });
+      return best;
+    }).catch(function () { return null; });
+  }
+
+  function h2Toast(title, sub) {
+    var t = document.getElementById('lok-h2toast');
+    if (!t) { t = document.createElement('div'); t.id = 'lok-h2toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
+    t.innerHTML = '<span class="ok" aria-hidden="true">✓</span><span><b>' + esc(title) + '</b>' + (sub ? '<br><span style="color:#6E6A85">' + esc(sub) + '</span>' : '') + '</span>';
+    clearTimeout(t.__h); t.__h = setTimeout(function () { t.innerHTML = ''; }, 3400);
+  }
+  function h2Laptop() { try { return window.matchMedia('(min-width:992px)').matches; } catch (e) { return false; } }
+
+  // The share: phones open the phone's own share menu with a ready message; laptops
+  // (usually no share menu) copy it. Either way the same tokenized ?via= link as the
+  // old Copy link, so landings still count.
+  function h2Share(v, kind, done) {
+    var url = (SHARE_REF && SHARE_REF.url) || ownerTag(publicListingUrl(v));
+    var text = kind === 'bare' ? url : (WEEK_MSG + url);
+    if (!h2Laptop() && navigator.share) {
+      navigator.share(kind === 'bare' ? { url: url } : { text: WEEK_MSG, url: url })
+        .then(function () { h2Toast('Shared. Nice.', 'That’s this week’s small thing done.'); done(); })
+        .catch(function () {});
+      return;
+    }
+    copyToClipboard(text).then(function (ok) {
+      if (ok) { h2Toast('Link copied.', 'Paste it in a text or an email.'); done(); }
+      else h2Toast('Couldn’t copy.', url);
+    });
+  }
+
+  function h2Hero(v, services, products, x, ck, emailWeek) {
+    var waiting = x.waiting || [];
+    var wk = isoWeek(new Date()), sfx = v.id + ':' + wk.key;
+    var lab = 'This week’s small thing · 2 minutes', big = '', why = '', btn = null, skip = true, doneMsg = null;
+    if (waiting.length) {
+      var w = waiting[0], first = String(w.name).trim().split(/\s+/)[0] || 'there';
+      var okEmail = w.email && String(w.email).length <= 254 && /^[^\s@<>"',;:?&#%]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(String(w.email).trim());
+      var mailto = okEmail ? 'mailto:' + encodeURIComponent(String(w.email).trim()).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Re: your ' + (w.context ? 'question about ' + w.context : 'inquiry') + ' on Lokali') + '&body=' + encodeURIComponent('Hi ' + first + ',\n\n') : '/vendor-dashboard/leads';
+      lab = 'Someone is waiting · ' + waitingLabel(w.t).toLowerCase();
+      big = 'Reply to ' + w.name + '.';
+      why = (w.context ? w.name + ' asked about ' + w.context + '. ' : '') + 'A reply today keeps it warm.';
+      btn = { a: 'Reply by email', href: mailto };
+      skip = false;
+    } else if (emailWeek && H2_WEEKS[emailWeek.n]) {
+      var E = H2_WEEKS[emailWeek.n], ek = 'lok_h2_wkdone:' + v.id + ':' + emailWeek.n;
+      if (emailWeek.n === 9) lab = 'The last one';
+      if (lsGet(WK_SKIP + sfx) === '1') { lab = 'Skipped'; big = 'No problem. See you Tuesday.'; }
+      else if (lsGet(ek) === '1') { lab = 'Done for this week'; big = emailWeek.n === 9 ? 'Thank you. We read every one.' : 'Nice. See you Tuesday.'; }
+      else { big = E.t; btn = { a: E.a, href: E.href, share: E.share, doneKey: ek }; skip = emailWeek.n !== 9; }
+    } else if ((ck.open || []).length) {
+      var f = ck.open[0];
+      lab = 'Your next step';
+      big = f.title + (/[.?!]$/.test(f.title) ? '' : '.');
+      why = f.why || '';
+      btn = { a: f.action, href: f.href };
+      skip = false;
+    } else {
+      var ws = weekState(v, services, products, x);
+      if (ws.skipped) { lab = 'Skipped'; big = 'No problem. See you Tuesday.'; }
+      else if (ws.doneIt) { lab = 'Done for this week'; big = 'Nice. ' + ws.doneIt.did + '. See you next week.'; }
+      else {
+        var p = ws.pick;
+        big = p.t + (/[.?!]$/.test(p.t) ? '' : '.');
+        btn = { a: p.copy ? 'Copy your link' : p.a, href: p.href, share: p.copy ? 'link' : null, ask: !!p.ask, doneKey: p.copy ? (WK_DONE + sfx) : null };
+      }
+    }
+    var sec = el('section', 'h2hero');
+    sec.innerHTML = '<div class="tx"><p class="h2lab">' + esc(lab) + '</p><p class="h2big" tabindex="-1">' + esc(big) + '</p>' +
+      (why ? '<p class="h2why">' + esc(why) + '</p>' : '') +
+      (btn ? '<div class="h2acts">' +
+        (btn.share ? '<button type="button" class="h2go" data-h2go>' + esc(btn.a) + '</button>'
+                   : '<a class="h2go" data-h2go href="' + esc(btn.href) + '">' + esc(btn.a) + '</a>') +
+        (skip ? '<button type="button" class="h2skip" data-h2skip>Not this week</button>' : '') + '</div>' : '') +
+      '</div><div class="h2art">' + H2_ARCH + '</div>';
+    function finish(labText, bigText) {
+      sec.querySelector('.h2lab').textContent = labText;
+      var b = sec.querySelector('.h2big'); b.textContent = bigText;
+      var acts = sec.querySelector('.h2acts'); if (acts) acts.parentNode.removeChild(acts);
+      var y = sec.querySelector('.h2why'); if (y) y.parentNode.removeChild(y);
+      b.focus();
+    }
+    var go = sec.querySelector('[data-h2go]');
+    if (go && btn) go.addEventListener('click', function (e) {
+      if (btn.ask) lsSet(WK_ASK + sfx, '1');
+      if (btn.share) {
+        e.preventDefault();
+        h2Share(v, btn.share, function () {
+          if (btn.doneKey) lsSet(btn.doneKey, '1');
+          finish('Done for this week', 'Nice. See you Tuesday.');
+        });
+      } else if (btn.doneKey) lsSet(btn.doneKey, '1');
+    });
+    var sk = sec.querySelector('[data-h2skip]');
+    if (sk) sk.addEventListener('click', function () {
+      lsSet(WK_SKIP + sfx, '1');
+      finish('Skipped', 'No problem. See you Tuesday.');
+    });
+    return sec;
+  }
+
+  function h2NotLive(v, hasListing) {
+    var gCats = !!(v.categories_id && v.categories_id.length), gLocs = !!(v.locations_id && v.locations_id.length);
+    var gAddr = !!(v.address && String(v.address).trim()), gDesc = !!(v.business_description && String(v.business_description).trim());
+    var need1 = [];
+    if (!v.business_name) need1.push('your business name');
+    if (!gCats) need1.push('your category');
+    if (!gLocs) need1.push('where you work');
+    var PROF = '/vendor-dashboard/profile';
+    var steps = [
+      { ok: !need1.length, t: 'Tell us about your business', s: need1.length ? 'Still needed: ' + need1.join(', ') : 'Name, category and where you work', href: PROF + '#lok-sec-business' },
+      { ok: !!hasListing, t: 'Add your first service or product', s: 'A photo, a name and a price is enough', href: '/vendor-dashboard/services' },
+      { ok: gDesc && gAddr, t: gDesc ? 'Add your business address' : 'Write a few lines about you', s: gDesc ? 'Customers never see it.' : 'Plus your business address, which customers never see', href: PROF + (gDesc ? '#lok-sec-business' : '#lok-sec-about') }
+    ];
+    var left = steps.filter(function (s) { return !s.ok; }).length;
+    var sec = el('section', 'h2not');
+    sec.innerHTML = '<p class="h2lab">Not live yet</p>' +
+      '<p class="h2big">' + (left ? (left === 1 ? 'One step' : (left === 2 ? 'Two steps' : 'Three steps')) + ' and neighbors can find you.' : 'Almost there. We’re checking your storefront.') + '</p>' +
+      '<p class="h2why" style="margin:6px 0 12px">Shoppers can’t see your storefront until ' + (left ? 'these are done.' : 'it’s approved.') + '</p>' +
+      steps.map(function (s) {
+        return s.ok
+          ? '<div class="h2step ok"><span class="h2circ ok" aria-hidden="true">✓</span><span>' + esc(s.t) + '<span class="lok-h2sr"> (done)</span></span></div>'
+          : '<a class="h2step" href="' + esc(s.href) + '"><span class="h2circ" aria-hidden="true"></span><span style="flex:1">' + esc(s.t) + '<span class="lok-h2sr"> (to do)</span><small>' + esc(s.s) + '</small></span><span aria-hidden="true" style="color:#B0006A">›</span></a>';
+      }).join('');
+    return sec;
+  }
+
+  function h2Stats(v, leadsData, x) {
+    var L = leadsData || {}, W7 = 7 * DAY;
+    var views = countIn(L.views, 0, W7);
+    var msgs = countIn(L.inquiries, 0, W7) + countIn(L.contacts, 0, W7);
+    var unread = (L.totals && L.totals.unread) || 0;
+    var nRev = (x.reviews || []).length;
+    function box(label, val, sub, href) {
+      var inner = '<span class="l">' + label + '</span>' + val + '<span class="s">' + sub + '</span>';
+      return href ? '<a class="h2stat" href="' + href + '">' + inner + '</a>' : '<div class="h2stat">' + inner + '</div>';
+    }
+    var won = (x.wonRows || []).filter(function (i) { return i.status === 'won' && i.won_value_cents != null; });
+    var wonSum = won.reduce(function (a, i) { return a + Number(i.won_value_cents || 0); }, 0);
+    var html = box('Views', views ? '<b>' + views + '</b>' : '<b class="w">None yet</b>', views ? 'this week' : 'Share your link', views ? '/vendor-dashboard/analytics' : null) +
+      box('Messages', msgs ? '<b>' + msgs + '</b>' : '<b class="w">None yet</b>', unread ? unread + ' unread ›' : (msgs ? 'this week' : 'Shows up here'), (msgs || unread) ? '/vendor-dashboard/leads' : null) +
+      box('Reviews', nRev ? '<b>' + nRev + '</b>' : '<b class="w">Ask now</b>', nRev ? 'Ask for another ›' : 'Your review link ›', '/vendor-dashboard/marketing') +
+      (wonSum ? box('From Lokali', '<b>' + moneyOf(wonSum) + '</b>', 'what you told us', '/vendor-dashboard/leads') : '');
+    var d = el('div', 'h2stats'); d.innerHTML = html;
+    return d;
+  }
+
+  function h2Feed(leadsData, reviews) {
+    var items = buildFeed(leadsData, reviews).slice(0, 5);
+    var wrap = el('div');
+    wrap.innerHTML = '<div class="h2head"><h2 class="h2h">What happened</h2><a href="/vendor-dashboard/leads">See all ›</a></div>' +
+      '<div class="h2list">' + (items.length ? items.map(function (it) {
+        return '<div class="h2row"><span>' + it.html.replace(/<\/?b>/g, '') + '</span><span class="h2when">' + whenLabel(it.t) + '</span></div>';
+      }).join('') : '<p class="h2empty">Nothing yet. Views, messages and reviews show up here as they happen.</p>') + '</div>';
+    return wrap;
+  }
+
+  var H2_ICO = {
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
+    horn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2z"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18h3"/></svg>'
+  };
+  function h2Row(href, ico, title, sub, extra, attr) {
+    return '<a class="h2row h2act" href="' + esc(href) + '"' + (attr || '') + '><span class="h2ico">' + ico + '</span><span class="t"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></span>' + (extra || '') + '<span class="h2chev" aria-hidden="true">›</span></a>';
+  }
+  function h2Actions(services, products, leadsData) {
+    var sN = services.filter(function (s) { return !!s.is_active; }).length;
+    var pN = products.filter(function (p) { return !!p.is_active; }).length;
+    var unread = (leadsData && leadsData.totals && leadsData.totals.unread) || 0;
+    var prod = pN > sN;
+    var n = prod ? pN : sN;
+    var wrap = el('div', 'h2side');
+    wrap.innerHTML = '<h2 class="h2h">Quick actions</h2><div class="h2list" data-h2acts>' +
+      h2Row(prod ? '/vendor-dashboard/products' : '/vendor-dashboard/services', H2_ICO.plus, prod ? 'Add a product' : 'Add a service', n ? n + ' on your storefront' : 'Your first one takes a minute') +
+      (unread ? h2Row('/vendor-dashboard/leads', H2_ICO.mail, 'Reply to messages', unread + ' waiting for you')
+              : h2Row('/vendor-dashboard/followers#post', H2_ICO.horn, 'Post an update', 'Your followers see it')) +
+      h2Row('/vendor-dashboard/marketing', H2_ICO.qr, 'Marketing', 'Your link, a caption, a printable code') +
+      '</div>';
+    return wrap;
+  }
+  // 'Lokali on your phone' (take-home-card, F 2026-12-07 'Wait for redesign'): only
+  // for storefronts that take cards, only on phones and tablets. The row opens the
+  // existing 'Take payments in one tap' card (moved below, collapsed) instead of it
+  // sitting on top of the page.
+  function h2PhoneRow(v) {
+    var coarse = false;
+    try { coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) {}
+    if (!coarse || a2hsStandalone()) return;
+    checkoutLive(v).then(function (live) {
+      if (!live) return;
+      var list = document.querySelector('#lok-home2 [data-h2acts]');
+      if (!list || list.querySelector('[data-h2phone]')) return;
+      list.insertAdjacentHTML('beforeend', h2Row('/vendor-resources/getting-paid#take', H2_ICO.phone, 'Lokali on your phone', 'Open Take a payment from your home screen', '<span class="h2new">New</span>', ' data-h2phone'));
+      var row = list.querySelector('[data-h2phone]');
+      row.addEventListener('click', function (e) {
+        var card = document.querySelector('[data-a2hs-take]');
+        if (!card) return; // no card on this phone: the guide link opens instead
+        e.preventDefault();
+        card.removeAttribute('data-h2-tuck');
+        card.style.display = '';
+        var show = card.querySelector('[data-ths-show]'); if (show && show.style.display !== 'none') show.click();
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
+
+  // Pieces other code mounts (milestones, celebration, home-screen cards, grants,
+  // the Free share teaser) are moved into the new page so nothing is lost.
+  function h2Adopt(home) {
+    var more = home.querySelector('.h2more'), side = home.querySelector('.h2side');
+    var moved = false;
+    var cel = document.querySelector('.lok-gam-celebrate,[data-gam-moment]');
+    ['[data-gam-mounted]', '[data-a2hs]'].forEach(function (sel) {
+      Array.prototype.forEach.call(document.querySelectorAll(sel), function (n) {
+        if (!home.contains(n)) { more.appendChild(n); moved = true; }
+        if (n.hasAttribute('data-a2hs-take') && !n.__h2) { n.__h2 = true; n.setAttribute('data-h2-tuck', ''); n.style.display = 'none'; }
+      });
+    });
+    if (cel && !home.contains(cel)) more.insertBefore(cel, more.firstChild);
+    var g = document.getElementById('lok-grants');
+    if (g && !side.contains(g)) side.appendChild(g);
+    var teaser = document.getElementById('lokali-share-teaser');
+    if (teaser && !home.contains(teaser)) more.appendChild(teaser);
+    return moved;
+  }
+
+  function renderNewHome(v, services, products, leadsData, x, ck, gateReady) {
+    if (!document.getElementById('lok-h2-css')) {
+      var st = document.createElement('style'); st.id = 'lok-h2-css'; st.textContent = H2_CSS; document.head.appendChild(st);
+    }
+    var greet = document.querySelector('.div-block-40');
+    var old = document.getElementById('lok-home2');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!greet || !greet.parentNode) return false; // page markup changed: keep the old home
+    var hasListing = services.length > 0 || products.length > 0;
+    var home = el('div'); home.id = 'lok-home2';
+    var url = v.slug ? ('golokali.com/' + v.slug) : ('golokali.com/vendor?id=' + v.id);
+    var status = v.is_active === false ? '<span>Paused</span>'
+      : (gateReady ? '<span class="h2dot" aria-hidden="true"></span><span class="h2live">Live</span>' : '<span>Getting ready</span>');
+    home.innerHTML = '<h1 class="h2g">' + esc(h2Greeting(v, leadsData)) + '</h1>' +
+      '<p class="h2st">' + status + '<span class="h2url" aria-hidden="true">·</span><span class="h2url">' + esc(url) + '</span><span aria-hidden="true">·</span>' +
+      '<a href="' + esc(publicListingUrl(v)) + '" target="_blank" rel="noopener">View storefront ↗</a></p>' +
+      '<div data-h2top></div><div class="h2cols"><div data-h2main></div></div><div class="h2more"></div>';
+    greet.parentNode.insertBefore(home, greet);
+    document.documentElement.classList.add('lok-home2');
+    var top = home.querySelector('[data-h2top]'), main = home.querySelector('[data-h2main]'), cols = home.querySelector('.h2cols');
+    var live = !!gateReady || v.is_active === false;
+    if (!live) {
+      top.appendChild(h2NotLive(v, hasListing));
+      cols.style.display = 'none';
+    } else {
+      var hero = h2Hero(v, services, products, x, ck, null);
+      top.appendChild(hero);
+      // Tuesday's email decides the card when one went out in the last 7 days.
+      if (!(x.waiting || []).length) h2EmailWeek().then(function (wk) {
+        if (!wk || !document.body.contains(hero)) return;
+        top.replaceChild(h2Hero(v, services, products, x, ck, wk), hero);
+      });
+      var h = el('h2', 'h2h'); h.textContent = 'This week'; main.appendChild(h);
+      main.appendChild(h2Stats(v, leadsData, x));
+      main.appendChild(h2Feed(leadsData, x.reviews));
+      cols.appendChild(h2Actions(services, products, leadsData));
+      h2PhoneRow(v);
+    }
+    // Late mounts (milestones and grants load on their own): adopt them for a few seconds.
+    var tries = 0;
+    (function adopt() { h2Adopt(home); if (++tries < 12) setTimeout(adopt, 500); })();
+    return true;
   }
 
   // ── #90 first-run setup wizard ─────────────────────────────────────────────

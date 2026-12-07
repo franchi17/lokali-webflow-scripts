@@ -566,7 +566,39 @@
     // it was or how to clear it) and the hamburger's aria-label / title explain it.
     '#lok-ham{position:relative;}' +
     '#lok-ham .lok-ham-n{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:100px;background:#EE0290;color:#fff;' +
-      'font-family:\'Plus Jakarta Sans\',sans-serif;font-size:11px;font-weight:700;line-height:18px;text-align:center;border:2px solid #F7F6FC;box-sizing:content-box;pointer-events:none;}';
+      'font-family:\'Plus Jakarta Sans\',sans-serif;font-size:11px;font-weight:700;line-height:18px;text-align:center;border:2px solid #F7F6FC;box-sizing:content-box;pointer-events:none;}' +
+    // ── 2026-12-07 dashboard home redesign, "option B" frame (F: "violet icons
+    // and then keep b as is"). Squarespace-style: the menu and the page edge sit
+    // on one quiet tint (#F6F4FA, no border line); the page itself is a white
+    // sheet with round corners; the chosen tab is a white pill with a faint
+    // shadow, ink words and a VIOLET icon (the only violet in the menu, so the
+    // page keeps its one violet button). Words go ink #45415A (no near-black),
+    // group labels lose the shouting capitals, rows grow to 44px taps, the
+    // Leads count turns lavender, the Upgrade pill goes lavender too.
+    // `html` prefixes win over the older rule (4) above and over
+    // lokali-dashboard-mobile-nav.js's page colour (which is !important).
+    'html .lok-nav-grp{text-transform:none;letter-spacing:0;font-weight:600;font-size:12px;color:#6E6A85;padding:16px 12px 4px;}' +
+    'html .div-block-28 .dashboard-btn .text-block-17,html .div-block-28 .dashboard-btn strong.dashboard-menu{color:#45415A;}' +
+    'html .div-block-28 .dashboard-btn{min-height:44px;margin-bottom:2px;border-radius:10px;}' +
+    'html .div-block-28 .dashboard-btn svg.dashboard-icon{stroke:#45415A;}' +
+    'html .div-block-28 .dashboard-btn svg.dashboard-icon path[fill]{fill:#45415A;}' +
+    'html .section-11 .dashboard-btn.w--current{background:#EEE6FD;border-radius:10px;}' +
+    'html .section-11 .dashboard-btn.w--current .text-block-17,html .section-11 .dashboard-btn.w--current strong.dashboard-menu{color:#45415A;font-weight:700;}' +
+    'html .section-11 .dashboard-btn.w--current svg.dashboard-icon{stroke:#6002EE;}' +
+    'html .section-11 .dashboard-btn.w--current svg.dashboard-icon path[fill]{fill:#6002EE;}' +
+    // Webflow's own menu icons are <img> files (dark): tint the chosen one violet.
+    'html .section-11 .dashboard-btn.w--current .icon-div img{filter:brightness(0) saturate(100%) invert(12%) sepia(98%) saturate(6276%) hue-rotate(268deg) brightness(91%) contrast(122%);}' +
+    'html .lok-nav-badge{background:#EEE6FD;color:#45415A;}' +
+    'html .lok-acct-upbtn{background:#EEE6FD;color:#45415A;}html .lok-acct-upbtn:hover{background:#E3D6FB;color:#45415A;}' +
+    '@media (min-width:992px){' +
+      'html body,html body .div-block-38,html body .div-block-39,html body .main-content-area{background-color:transparent !important;}' +
+      'html{background:#F6F4FA !important;}' +
+      'html .section-11{background:#F6F4FA !important;border-right:0 !important;box-shadow:none !important;}' +
+      'html .section-11 .dashboard-btn.w--current{background:#fff;box-shadow:0 1px 3px rgba(69,65,90,.12);}' +
+      // The white sheet: fixed behind the content, inset 12px from the edges.
+      'html body::before{content:"";position:fixed;top:12px;right:12px;bottom:12px;left:230px;background:#fff;border-radius:20px;' +
+        'box-shadow:0 1px 2px rgba(69,65,90,.06);z-index:-1;pointer-events:none;}' +
+    '}';
   // Font Awesome Free 6 solid 'arrow-up-right-from-square' (CC BY 4.0).
   var EXT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><path d="M320 0c-17.7 0-32 14.3-32 32s14.3 32 32 32h82.7L201.4 265.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L448 109.3V192c0 17.7 14.3 32 32 32s32-14.3 32-32V32c0-17.7-14.3-32-32-32H320zM80 32C35.8 32 0 67.8 0 112V432c0 44.2 35.8 80 80 80H400c44.2 0 80-35.8 80-80V320c0-17.7-14.3-32-32-32s-32 14.3-32 32V432c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V112c0-8.8 7.2-16 16-16H192c17.7 0 32-14.3 32-32s-14.3-32-32-32H80z"/></svg>';
 
