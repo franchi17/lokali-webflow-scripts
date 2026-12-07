@@ -81,6 +81,8 @@
       '.lkw-lr{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:18px;align-items:start;padding:20px 0;border-top:1px solid #EEE8F8;}',
       '.lkw-lr > .lkw-lgo{align-self:start;margin-top:28px;}.lkw-lr:not(:has(.lkw-chips)) > .lkw-lgo{margin-top:2px;}',
       '.lkw-lr:last-child{border-bottom:1px solid #EEE8F8;}',
+      '.lkw-lr.ph{grid-template-columns:64px 128px minmax(0,1fr) auto;}',
+      '.lkw-lph{display:block;width:128px;height:128px;border-radius:14px;overflow:hidden;background:#F3EBFF;}.lkw-lph img{width:100%;height:100%;object-fit:contain;display:block;}',
       '.lkw-cal{width:64px;border:1.5px solid #E6DFF5;border-radius:14px;padding:8px 0;text-align:center;line-height:1.1;}',
       '.lkw-cal small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#6002EE;}',
       '.lkw-cal b{display:block;font-size:22px;font-weight:800;color:#45415A;margin:2px 0;}',
@@ -97,7 +99,7 @@
       '@media(max-width:700px){.lkw{padding:34px 0 56px;}.lkw-wrap{padding:0 16px;}.lkw h1{font-size:30px;}.lkw-lede{font-size:16px;}',
       '.lkw-strip{gap:4px;grid-template-columns:repeat(var(--lkw-n,7),minmax(40px,1fr));overflow-x:auto;}.lkw-d{border-radius:12px;padding:8px 2px;min-height:76px;}.lkw-d small{font-size:9.5px;letter-spacing:.08em;}.lkw-d b{font-size:19px;}.lkw-d em{display:none;}.lkw-d i{width:6px;height:6px;margin:4px 1px 0;}',
       '.lkw-ev{grid-template-columns:1fr;}.lkw-ev-ph{min-height:0;aspect-ratio:16/9;}.lkw-ev-b{padding:16px;}.lkw-ev-t{font-size:20px;}',
-      '.lkw-later{margin-top:44px;}.lkw-later h2{font-size:22px;}.lkw-lr{grid-template-columns:56px minmax(0,1fr);gap:6px 14px;align-items:start;padding:16px 0;}.lkw-cal{width:56px;}.lkw-lr > .lkw-lgo{grid-column:2;margin-top:6px;}',
+      '.lkw-later{margin-top:44px;}.lkw-later h2{font-size:22px;}.lkw-lr{grid-template-columns:56px minmax(0,1fr);gap:6px 14px;align-items:start;padding:16px 0;}.lkw-cal{width:56px;}.lkw-lr > .lkw-lgo{grid-column:2;margin-top:6px;}.lkw-lr.ph{grid-template-columns:56px minmax(0,1fr);}.lkw-lr.ph .lkw-cal{grid-row:span 3;}.lkw-lr.ph > *:not(.lkw-cal){grid-column:2;}.lkw-lph{width:100%;height:auto;aspect-ratio:4/3;max-height:240px;margin-bottom:6px;}',
       '.lkw-row{grid-template-columns:48px minmax(0,1fr);gap:4px 12px;}.lkw-row{align-items:start;}.lkw-row .lkw-av{grid-row:span 2;width:48px;height:48px;}.lkw-row .lkw-when{display:none;}.lkw-pt{display:block !important;}.lkw-go{grid-column:2;justify-self:start;margin-top:4px;}}'
     ].join('\n');
     document.head.appendChild(s);
@@ -214,7 +216,9 @@
       var left = typeof ev.tickets_left === 'number' ? ev.tickets_left : null;
       var full = left === 0, open = ev.sales_open !== false;
       var go = !open ? 'See the event' : full ? (ev.waitlist_enabled ? 'Join the waitlist' : 'See the event') : (free ? 'Reserve a spot' : 'Get tickets');
-      return '<div class="lkw-lr">' + cal + '<span style="min-width:0">' +
+      // F 2026-12-06: the event's own photo shows in Coming up too.
+      var ph = /^https:\/\//.test(ev.photo_url || '') ? '<a class="lkw-lph" href="' + href + '" tabindex="-1" aria-hidden="true"><img src="' + esc(ev.photo_url) + '" alt="" loading="lazy"></a>' : '';
+      return '<div class="lkw-lr' + (ph ? ' ph' : '') + '">' + cal + ph + '<span style="min-width:0">' +
         '<span class="lkw-chips"><span class="lkw-chip">' + (free ? 'Free' : esc(money(ev.price_cents)) + ' a ticket') + '</span>' + (full ? '<span class="lkw-chip">Full</span>' : '') + '</span>' +
         '<a class="lkw-lt" href="' + href + '">' + esc(ev.title || 'An event') + '</a>' +
         '<span class="lkw-lm">' + esc(when) + ' · Hosted by <a class="lkw-hl" href="' + store + '">' + esc(v.business_name || 'a local vendor') + '</a></span>' +
