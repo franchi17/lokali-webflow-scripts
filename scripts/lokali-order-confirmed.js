@@ -234,7 +234,24 @@
     var vid = Number(o.vendor.id), rawName = String(o.vendor.name || 'this shop'), name = esc(rawName);
     var A = window.LokaliAuth;
     var tokenP = (A && typeof A.token === 'function') ? Promise.resolve().then(function () { return A.token(); }).catch(function () { return null; }) : Promise.resolve(null);
-    tokenP.then(function (jwt) { if (jwt) signedIn(); else signedOut(); });
+    // Signed in, but maybe not the buyer: a vendor can open the pay link on their own
+    // phone and hand it over, and that phone is signed in as the VENDOR. The one-tap
+    // follow would then follow the vendor's own shop. So the signed-in tile shows only
+    // when the account's email matches the order's (compared masked, as the page has
+    // it); anyone else gets the email tiles, which always go to the order's address.
+    function mask(e) { return String(e || '').toLowerCase().replace(/^(.)(.*)(@.*)$/, function (_m, a, b, c) { return a + new Array(Math.min(b.length, 6) + 1).join('*') + c; }); }
+    function sameBuyer() {
+      var c = window.LokaliSupabase, want = String(o.shopper_email_masked || '').toLowerCase();
+      if (!want || !c || !c.auth || typeof c.auth.getUser !== 'function') return Promise.resolve(false);
+      return Promise.resolve(c.auth.getUser()).then(function (r) {
+        var em = r && r.data && r.data.user && r.data.user.email;
+        return !!em && mask(em) === want;
+      }, function () { return false; });
+    }
+    tokenP.then(function (jwt) {
+      if (!jwt) { signedOut(); return; }
+      sameBuyer().then(function (yes) { if (yes) signedIn(); else signedOut(); });
+    });
 
     function head() { return '<p class="kt-eye">Stay in touch</p><p class="kt-h">Hear from ' + name + ' again</p>'; }
 
