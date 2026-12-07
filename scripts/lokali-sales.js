@@ -50,55 +50,71 @@
   function injectStyles() {
     if ($('lok-sales-css')) return;
     var s = el('style'); s.id = 'lok-sales-css';
+    // 2026-12 redraw (v6 look): UI colours live in U_*; the printed card (drawCard) keeps the old ones.
+    var U_INK = '#45415A', U_SOFT = '#6E6A85', U_LINE = '#E7E1F3', U_LAV = '#EEE6FD', U_MENU = '#F6F4FA',
+        U_FIELD = '#9478DC', U_ROSE = '#B0006A', U_ROSE_L = '#FDE6F2';
     s.textContent =
-      '#lok-sales-page{font-family:' + FONT + ';color:' + INK + ';max-width:760px;}' +
+      '#lok-sales-page{font-family:' + FONT + ';color:' + U_INK + ';max-width:820px;font-size:16px;line-height:1.5;}' +
       '#lok-sales-page *{box-sizing:border-box;}' +
-      '.sp-load{padding:40px 0;text-align:center;color:' + GRAY + ';font-size:14px;}' +
-      '.sp-spin{width:28px;height:28px;border:3px solid ' + VIOLET_B + ';border-top-color:' + VIOLET + ';border-radius:50%;margin:0 auto 12px;animation:spspin .8s linear infinite;}@keyframes spspin{to{transform:rotate(360deg)}}' +
-      '.sp-head{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px;}' +
-      '.sp-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;border:1px solid ' + VIOLET_B + ';background:#fff;color:' + VIOLET + ';font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none;}' +
-      '.sp-btn.primary{background:' + VIOLET + ';color:#fff;border-color:' + VIOLET + ';}.sp-btn.small{min-height:44px;padding:0 16px;font-size:14px;}.sp-btn[disabled]{opacity:.6;cursor:default;}' +
-      '.sp-note{background:' + VIOLET_L + ';border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.55;color:' + DUSK + ';margin:0 0 16px;}.sp-note a{color:' + VIOLET + ';font-weight:700;}' +
-      '.sp-card{background:#fff;border:1px solid ' + LINE + ';border-radius:16px;padding:16px;margin:0 0 10px;box-shadow:0 1px 2px rgba(26,24,41,.04);}' +
-      '.sp-card.off{background:' + SNOW + ';}' +
-      '.sp-top{display:flex;gap:12px;align-items:flex-start;}' +
-      '.sp-badge{width:40px;height:40px;border-radius:12px;background:' + VIOLET_L + ';color:' + VIOLET + ';display:flex;align-items:center;justify-content:center;flex:none;}' +
-      '.sp-card.off .sp-badge{background:#ECEAF4;color:' + GRAY + ';}' +
-      '.sp-main{flex:1;min-width:0;}' +
-      '.sp-name{font-size:16px;font-weight:700;letter-spacing:.01em;overflow-wrap:anywhere;}' +
-      '.sp-what{font-size:14px;line-height:1.5;color:' + DUSK + ';margin-top:2px;}' +
-      '.sp-stats{font-size:13px;line-height:1.5;color:' + GRAY + ';margin-top:8px;}.sp-stats b{color:' + INK + ';font-weight:700;}' +
-      '.sp-pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:4px 9px;border-radius:999px;margin-left:8px;vertical-align:middle;}' +
-      '.sp-pill.on{background:' + GREEN_L + ';color:' + GREEN + ';}.sp-pill.off,.sp-pill.ended{background:#ECEAF4;color:' + GRAY + ';}.sp-pill.soon{background:' + VIOLET_L + ';color:' + VIOLET + ';}' +
-      '.sp-sw{position:relative;width:52px;height:32px;border-radius:999px;border:0;background:#C9C5DB;cursor:pointer;flex:none;padding:0;transition:background .15s;}' +
-      '.sp-sw:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(26,24,41,.25);}' +
-      '.sp-sw[aria-checked="true"]{background:' + VIOLET + ';}.sp-sw[aria-checked="true"]:after{left:23px;}.sp-sw[disabled]{opacity:.5;cursor:default;}' +
-      '.sp-swwrap{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:' + GRAY + ';padding:6px;margin:-6px;}' +
-      '.sp-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}' +
-      '.sp-err{font-size:14px;line-height:1.45;color:' + PINK + ';margin-top:10px;}' +
-      '.sp-form{background:#fff;border:1px solid ' + VIOLET_B + ';border-radius:16px;padding:18px 16px;margin:0 0 16px;}' +
-      '.sp-form h3{margin:0;font-size:18px;font-weight:700;}.sp-form .sp-sub{font-size:14px;color:' + GRAY + ';margin:2px 0 6px;}' +
-      '.sp-form label,.sp-form .sp-lab{display:block;font-size:14px;line-height:1.45;font-weight:700;color:' + INK + ';margin:16px 0 6px;}' +
-      '.sp-form label small,.sp-form .sp-lab small{font-weight:500;color:' + GRAY + ';font-size:13px;}' +
-      '.sp-form input[type=text],.sp-form input[type=number],.sp-form input[type=date]{width:100%;min-height:48px;font-family:inherit;font-size:16px;padding:10px 14px;border:1px solid ' + LINE + ';border-radius:12px;color:' + INK + ';background:#fff;}' +
-      '.sp-form input:focus{outline:2px solid ' + VIOLET + ';outline-offset:1px;}' +
-      '.sp-code{text-transform:uppercase;letter-spacing:.06em;font-weight:700;}' +
-      '.sp-seg{display:flex;gap:8px;}.sp-seg button{flex:1;min-height:48px;border-radius:12px;border:1px solid ' + LINE + ';background:#fff;font-family:inherit;font-size:15px;font-weight:700;color:' + DUSK + ';cursor:pointer;}' +
-      '.sp-seg button[aria-pressed="true"]{border-color:' + VIOLET + ';background:' + VIOLET_L + ';color:' + VIOLET + ';}' +
-      '.sp-amt{position:relative;}.sp-amt span{position:absolute;top:50%;transform:translateY(-50%);font-size:16px;font-weight:700;color:' + GRAY + ';pointer-events:none;}' +
+      '#lok-sales-page button,#lok-sales-page input{font-family:' + FONT + ';}' +
+      '#lok-sales-page :focus-visible{outline:2px solid ' + VIOLET + ';outline-offset:2px;}' +
+      '.sp-load{padding:40px 0;text-align:center;color:' + U_SOFT + ';font-size:14px;}' +
+      '.sp-spin{width:28px;height:28px;border:3px solid ' + U_LAV + ';border-top-color:' + U_INK + ';border-radius:50%;margin:0 auto 12px;animation:spspin .8s linear infinite;}@keyframes spspin{to{transform:rotate(360deg)}}' +
+      '.sp-head{display:flex;flex-direction:column;gap:12px;margin:20px 0 28px;}' +
+      '.sp-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;border:1px solid ' + U_INK + ';background:#fff;color:' + U_INK + ';font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap;}' +
+      '.sp-btn.primary{min-height:52px;padding:0 24px;background:' + VIOLET + ';color:#fff;border-color:' + VIOLET + ';font-weight:700;}.sp-btn.primary:hover{background:#5200CC;}' +
+      '.sp-btn.small{min-height:44px;padding:0 16px;font-size:14px;}.sp-btn[disabled]{background:#EDE9F5;color:' + U_SOFT + ';border-color:#EDE9F5;cursor:default;}' +
+      // while a form or the printed card is open, the top buttons go quiet (one violet button per screen)
+      '#lok-sales-page:has(.sp-form) .sp-head .sp-btn.primary,#lok-sales-page:has(.sp-print img) .sp-head .sp-btn.primary{background:#fff;color:' + U_INK + ';border-color:' + U_INK + ';min-height:48px;font-weight:600;}' +
+      '.sp-tbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;margin-left:-4px;border:0;background:none;font-family:inherit;font-size:14px;font-weight:600;color:' + U_INK + ';text-decoration:underline;text-underline-offset:3px;cursor:pointer;}' +
+      '.sp-tbtn[disabled]{color:' + U_SOFT + ';cursor:default;}' +
+      '.sp-note{display:flex;gap:12px;align-items:flex-start;background:' + U_ROSE_L + ';border-radius:16px;padding:18px 20px;font-size:14px;line-height:1.55;color:' + U_ROSE + ';margin:20px 0 0;}.sp-note a{color:' + U_ROSE + ';font-weight:700;text-decoration:underline;text-underline-offset:3px;}' +
+      '.sp-list{border-top:1px solid ' + U_LINE + ';}' +
+      '.sp-card{display:grid;grid-template-columns:40px minmax(0,1fr) auto;column-gap:14px;align-items:start;padding:16px 0;border-bottom:1px solid ' + U_LINE + ';min-height:72px;}' +
+      '.sp-top{display:contents;}' +
+      '.sp-badge{width:40px;height:40px;border-radius:12px;background:' + U_LAV + ';color:' + U_INK + ';display:flex;align-items:center;justify-content:center;flex:none;}' +
+      '.sp-card.off .sp-badge{background:' + U_MENU + ';color:' + U_SOFT + ';}.sp-card.ended .sp-badge{opacity:.6;}' +
+      '.sp-main{min-width:0;}' +
+      '.sp-name{font-size:16px;font-weight:700;letter-spacing:.02em;overflow-wrap:anywhere;display:flex;align-items:center;flex-wrap:wrap;gap:8px;}.sp-card.ended .sp-name{font-weight:600;}' +
+      '.sp-what{font-size:14px;line-height:1.5;color:' + U_SOFT + ';margin-top:2px;}' +
+      '.sp-stats{font-size:14px;line-height:1.5;color:' + U_INK + ';margin-top:4px;}.sp-stats b{font-weight:700;}.sp-stats.none{color:' + U_SOFT + ';}' +
+      '.sp-pill{display:inline-flex;align-items:center;font-size:12px;font-weight:700;line-height:18px;padding:2px 8px;border-radius:6px;background:' + U_MENU + ';color:' + U_INK + ';white-space:nowrap;letter-spacing:0;}' +
+      '.sp-swwrap{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:-6px;font-size:14px;font-weight:600;color:' + U_INK + ';cursor:pointer;}.sp-swwrap span{min-width:24px;}' +
+      '.sp-sw{position:relative;width:52px;height:32px;border-radius:16px;border:0;background:#fff;box-shadow:inset 0 0 0 1.5px #8A84A3;cursor:pointer;flex:none;padding:0;transition:background .15s;}' +
+      '.sp-sw:after{content:"";position:absolute;top:5px;left:5px;width:22px;height:22px;border-radius:50%;background:#8A84A3;transition:left .15s;}' +
+      '.sp-sw[aria-checked="true"]{background:' + U_FIELD + ';box-shadow:none;}.sp-sw[aria-checked="true"]:after{top:3px;left:23px;width:26px;height:26px;background:#fff;}.sp-sw[disabled]{opacity:.5;cursor:default;}' +
+      '.sp-acts{display:flex;flex-wrap:wrap;column-gap:20px;row-gap:0;margin-top:4px;}' +
+      '.sp-card>.sp-acts,.sp-card>.sp-err,.sp-card>.sp-print{grid-column:2/4;}' +
+      '.sp-err{font-size:14px;line-height:1.45;font-weight:600;color:' + U_ROSE + ';margin-top:6px;}' +
+      '.sp-form{max-width:560px;padding:4px 0 0;margin:0 0 36px;}' +
+      '.sp-form h3{margin:0;font-size:19px;font-weight:800;letter-spacing:-.3px;color:' + U_INK + ';}.sp-form .sp-sub{font-size:14px;color:' + U_SOFT + ';margin:2px 0 0;}' +
+      '.sp-form label,.sp-form .sp-lab{display:block;font-size:14px;line-height:1.45;font-weight:700;color:' + U_INK + ';margin:20px 0 6px;}' +
+      '.sp-form label small,.sp-form .sp-lab small{font-weight:500;color:' + U_SOFT + ';font-size:14px;margin-left:4px;}' +
+      '.sp-form input[type=text],.sp-form input[type=number],.sp-form input[type=date]{width:100%;min-height:48px;font-family:inherit;font-size:16px;padding:11px 14px;border:1px solid ' + U_FIELD + ';border-radius:12px;color:' + U_INK + ';background:#fff;}' +
+      '.sp-form input::placeholder{color:#8A84A3;}' +
+      '.sp-form input:focus{outline:none;border:2px solid ' + VIOLET + ';padding:10px 13px;}' +
+      '.sp-form .sp-amt.pre input:focus{padding-left:27px;}.sp-form .sp-amt.post input:focus{padding-right:33px;}' +
+      '.sp-code{text-transform:uppercase;letter-spacing:.02em;font-weight:700;font-size:19px!important;}' +
+      '.sp-seg{display:flex;gap:4px;background:' + U_MENU + ';border-radius:12px;padding:4px;}.sp-seg button{flex:1;min-height:44px;border-radius:9px;border:0;background:transparent;font-family:inherit;font-size:14px;font-weight:600;color:' + U_SOFT + ';cursor:pointer;}' +
+      '.sp-seg button[aria-pressed="true"]{background:#fff;color:' + U_INK + ';font-weight:700;box-shadow:0 1px 3px rgba(69,65,90,.12);}' +
+      '.sp-amt{position:relative;}.sp-amt span{position:absolute;top:50%;transform:translateY(-50%);font-size:16px;font-weight:600;color:' + U_SOFT + ';pointer-events:none;}' +
       '.sp-amt.pre span{left:14px;}.sp-amt.pre input{padding-left:28px;}.sp-amt.post span{right:14px;}.sp-amt.post input{padding-right:34px;}' +
-      '.sp-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}' +
-      '.sp-pick{max-height:260px;overflow:auto;border:1px solid ' + LINE + ';border-radius:12px;margin-top:8px;}' +
-      '.sp-pick label{display:flex;align-items:center;gap:10px;min-height:48px;margin:0;padding:6px 14px;font-weight:500;font-size:15px;border-bottom:1px solid #EFEDF7;cursor:pointer;}' +
-      '.sp-pick label:last-child{border-bottom:0;}.sp-pick input{width:20px;height:20px;accent-color:' + VIOLET + ';flex:none;}.sp-pick em{font-style:normal;color:' + GRAY + ';margin-left:auto;white-space:nowrap;}' +
-      '.sp-prev{background:' + SNOW + ';border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.5;margin-top:8px;}.sp-prev s{color:' + GRAY + ';margin-left:6px;}.sp-prev b{color:' + VIOLET + ';}' +
-      '.sp-hint{font-size:13px;line-height:1.5;color:' + GRAY + ';margin-top:10px;}' +
-      '.sp-empty{background:#fff;border:1px solid ' + LINE + ';border-radius:16px;padding:22px 18px;}.sp-empty h3{margin:0 0 6px;font-size:17px;}.sp-empty p{margin:0 0 8px;font-size:15px;color:' + DUSK + ';line-height:1.55;}' +
-      '.sp-print{margin-top:14px;padding-top:14px;border-top:1px solid #EFEDF7;}.sp-print img{display:block;width:100%;max-width:280px;border-radius:12px;border:1px solid ' + LINE + ';}' +
+      '.sp-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;}' +
+      '.sp-pick{max-height:312px;overflow:auto;border-top:1px solid ' + U_LINE + ';margin-top:8px;}' +
+      '.sp-pick label{display:flex;align-items:center;gap:12px;min-height:52px;margin:0;padding:4px 0;font-weight:500;font-size:16px;border-bottom:1px solid ' + U_LINE + ';cursor:pointer;}' +
+      '.sp-pick input{width:22px;height:22px;accent-color:' + U_INK + ';flex:none;}.sp-pick em{font-style:normal;color:' + U_SOFT + ';font-size:14px;margin-left:auto;white-space:nowrap;}' +
+      '.sp-prev{font-size:16px;line-height:1.5;margin-top:6px;}.sp-prev s{color:' + U_SOFT + ';margin-left:8px;}.sp-prev b{color:' + U_INK + ';font-weight:700;}' +
+      '.sp-hint{font-size:14px;line-height:1.5;color:' + U_SOFT + ';margin-top:10px;}' +
+      '.sp-empty{max-width:720px;padding:28px 0 0;}.sp-empty .sp-ill{width:64px;height:64px;border-radius:18px;background:' + U_LAV + ';color:' + U_INK + ';display:flex;align-items:center;justify-content:center;margin:0 0 16px;}' +
+      '.sp-empty h3{margin:0 0 8px;font-size:19px;font-weight:800;letter-spacing:-.3px;}.sp-empty p{margin:0 0 8px;font-size:16px;color:' + U_SOFT + ';line-height:1.55;}.sp-empty p b{color:' + U_INK + ';}' +
+      '.sp-empty .sp-head{margin:20px 0 0;}' +
+      '.sp-print{margin-top:12px;}.sp-print img{display:block;width:100%;max-width:300px;border-radius:8px;border:1px solid ' + U_LINE + ';}.sp-print .sp-acts{column-gap:12px;row-gap:12px;margin-top:18px;}' +
       '#sp-print-sheet{display:none;}' +
       '@media print{@page{size:4in 6in;margin:0;}body.sp-printing>*:not(#sp-print-sheet){display:none!important;}body.sp-printing #sp-print-sheet{display:block!important;}body.sp-printing #sp-print-sheet img{width:100%;height:auto;display:block;}}' +
-      '.sp-how{font-size:13px;line-height:1.6;color:' + GRAY + ';margin:18px 0 0;}' +
-      '@media(max-width:480px){.sp-head .sp-btn{flex:1;padding:0 12px;}.sp-two{grid-template-columns:1fr;}}';
+      '.sp-how{display:flex;gap:10px;font-size:14px;line-height:1.55;color:' + U_SOFT + ';margin:28px 0 0;}.sp-how svg{margin-top:3px;}' +
+      '@media(max-width:599px){.sp-head .sp-btn{width:100%;}.sp-two{grid-template-columns:1fr;}.sp-form .sp-acts .sp-btn{width:100%;}.sp-form .sp-acts{row-gap:12px;}}' +
+      // laptop/tablet: main button last (on the right), as on Orders
+      '@media(min-width:600px){.sp-head{flex-direction:row;justify-content:flex-end;flex-wrap:wrap;}.sp-head .sp-btn.primary{order:2;}.sp-empty .sp-head{justify-content:flex-start;}.sp-empty .sp-head .sp-btn.primary{order:0;}}';
     document.head.appendChild(s);
   }
 
@@ -145,13 +161,13 @@
   }
 
   function card(r) {
-    var c = el('div', 'sp-card' + (r.state === 'on' || r.state === 'soon' ? '' : ' off'));
+    var c = el('div', 'sp-card' + (r.state === 'on' || r.state === 'soon' ? '' : ' off') + (r.state === 'ended' ? ' ended' : ''));
     var used = r.uses ? 'Used <b>' + r.uses + (r.uses === 1 ? ' time' : ' times') + '</b> · <b>' + money(r.sold_cents) + '</b> sold · ' + money(r.given_cents) + ' in discounts' : 'Not used yet';
     c.innerHTML =
       '<div class="sp-top">' +
         '<div class="sp-badge">' + icon(r.kind === 'sale' ? 'percent' : 'tag', 20) + '</div>' +
         '<div class="sp-main"><div class="sp-name">' + esc(r.kind === 'sale' ? r.name : r.code) + (r.state === 'soon' || r.state === 'ended' ? '<span class="sp-pill ' + esc(r.state) + '">' + esc(stateText(r)) + '</span>' : '') + '</div>' +
-          '<div class="sp-what">' + esc(whatText(r)) + '</div><div class="sp-stats">' + used + '</div></div>' +
+          '<div class="sp-what">' + esc(whatText(r)) + '</div><div class="sp-stats' + (r.uses ? '' : ' none') + '">' + used + '</div></div>' +
         (r.state === 'ended' ? '' : '<label class="sp-swwrap"><button type="button" class="sp-sw" role="switch" aria-checked="' + (r.is_on ? 'true' : 'false') + '" aria-label="' + esc((r.kind === 'sale' ? r.name : r.code) + (r.is_on ? ', on' : ', off')) + '"></button><span>' + (r.is_on ? 'On' : 'Off') + '</span></label>') +
       '</div><div class="sp-acts"></div><div class="sp-err" hidden></div>';
     var err = c.querySelector('.sp-err'), sw = c.querySelector('.sp-sw'), acts = c.querySelector('.sp-acts');
@@ -163,11 +179,11 @@
       }).catch(function () { sw.disabled = false; err.textContent = 'Could not save. Try again.'; err.hidden = false; });
     });
     if (r.kind === 'code' && r.state === 'on') {
-      var p = el('button', 'sp-btn small'); p.type = 'button'; p.innerHTML = icon('printer') + 'Print a card with this code';
+      var p = el('button', 'sp-tbtn'); p.type = 'button'; p.innerHTML = icon('printer') + 'Print a card with this code';
       p.addEventListener('click', function () { openCard(r, c, p); });
       acts.appendChild(p);
     }
-    var e = el('button', 'sp-btn small'); e.type = 'button'; e.innerHTML = icon('pencil') + (r.state === 'ended' ? 'Run it again' : 'Edit');
+    var e = el('button', 'sp-tbtn'); e.type = 'button'; e.innerHTML = icon('pencil') + (r.state === 'ended' ? 'Run it again' : 'Edit');
     e.addEventListener('click', function () { openForm(r.kind, r); });
     acts.appendChild(e);
     return c;
@@ -264,25 +280,30 @@
     mount.innerHTML = '';
     if (!S.live) {
       var n = el('div', 'sp-note');
-      n.innerHTML = 'Codes and sales work once shoppers can pay by card on your storefront. You can set them up now and they start working the day card payments are on. <a href="/vendor-dashboard/payments">Set up card payments</a>';
+      n.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="flex:none;margin-top:1px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span>Codes and sales work once shoppers can pay by card on your storefront. You can set them up now and they start working the day card payments are on. <a href="/vendor-dashboard/payments">Set up card payments</a></span>';
       mount.appendChild(n);
     }
     var head = el('div', 'sp-head');
     var b1 = el('button', 'sp-btn primary'); b1.type = 'button'; b1.innerHTML = icon('plus') + 'Make a code'; b1.addEventListener('click', function () { openForm('code'); });
     var b2 = el('button', 'sp-btn'); b2.type = 'button'; b2.innerHTML = icon('percent') + 'Start a sale'; b2.addEventListener('click', function () { openForm('sale'); });
-    head.appendChild(b1); head.appendChild(b2); mount.appendChild(head);
+    head.appendChild(b1); head.appendChild(b2);
+    // 2026-12 redraw: with nothing yet, the two buttons sit inside the empty state (one action, kind words).
+    if (S.rows.length) mount.appendChild(head);
     var formHost = el('div'); formHost.id = 'sp-form-host'; mount.appendChild(formHost);
     if (!S.rows.length) {
       var e = el('div', 'sp-empty');
-      e.innerHTML = '<h3>Nothing here yet</h3>' +
+      e.innerHTML = '<div class="sp-ill">' + icon('tag', 28) + '</div><h3>Nothing here yet</h3>' +
         '<p><b>A code</b> is a word you print on a card or a flyer, like MARKET10. The shopper types it in their bag, and you see how many orders it brought in.</p>' +
         '<p><b>A sale</b> lowers the prices on your storefront for a few days. Shoppers see your usual price crossed out beside the sale price.</p>';
+      e.appendChild(head);
       mount.appendChild(e);
     } else {
-      S.rows.forEach(function (r) { mount.appendChild(card(r)); });
+      var list = el('div', 'sp-list');
+      S.rows.forEach(function (r) { list.appendChild(card(r)); });
+      mount.appendChild(list);
     }
     var how = el('div', 'sp-how');
-    how.innerHTML = 'You give the discount. Lokali\'s fee and Texas sales tax are worked out on the lower price. Codes work in the shopper\'s bag, not in Take a payment, where you type the amount yourself.';
+    how.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="flex:none;"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>You give the discount. Lokali\'s fee and Texas sales tax are worked out on the lower price. Codes work in the shopper\'s bag, not in Take a payment, where you type the amount yourself.</span>';
     mount.appendChild(how);
     if (S.form) drawForm();
   }

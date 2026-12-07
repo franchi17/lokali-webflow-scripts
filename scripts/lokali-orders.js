@@ -19,9 +19,10 @@
   'use strict';
 
   var BASE = ((window.LOKALI_BILLING_BASE ? String(window.LOKALI_BILLING_BASE) : 'https://lokali-api.vercel.app/api/lokali')).replace(/\/$/, '');
-  var INK = '#1A1829', DUSK = '#4A4761', GRAY = '#6E6A85', VIOLET = '#6002EE', VIOLET_L = '#F3EBFF', VIOLET_B = '#E5D4FD',
-      GREEN = '#1D6A45', GREEN_L = '#EAFAF2', PINK = '#B1006A', PINK_L = '#FDE7F3',
-      SNOW = '#F7F6FC';
+  // 2026-12 redraw (v6 look): ink #45415A, lines #E7E1F3, lavender #EEE6FD, rose for attention, green only for paid/Done.
+  var INK = '#45415A', DUSK = '#6E6A85', GRAY = '#6E6A85', VIOLET = '#6002EE', VIOLET_L = '#EEE6FD', VIOLET_B = '#E7E1F3',
+      GREEN = '#17634A', GREEN_L = '#E0F5EB', PINK = '#B0006A', PINK_L = '#FDE6F2',
+      SNOW = '#F6F4FA', LINE = '#E7E1F3', FIELD = '#9478DC', ROSE_LINE = '#F6C9E0';
   var FONT = '"Plus Jakarta Sans",-apple-system,sans-serif';
 
   function $(id) { return document.getElementById(id); }
@@ -45,49 +46,111 @@
     if ($('lok-orders-css')) return;
     var s = el('style'); s.id = 'lok-orders-css';
     s.textContent =
-      '#lok-orders-page{font-family:' + FONT + ';color:' + INK + ';}' +
+      '#lok-orders-page{font-family:' + FONT + ';color:' + INK + ';font-size:16px;line-height:1.5;}' +
       '#lok-orders-page *{box-sizing:border-box;}' +
+      '#lok-orders-page button,#lok-orders-page input,#lok-orders-page textarea{font-family:' + FONT + ';}' +
+      '#lok-orders-page :focus-visible{outline:2px solid ' + VIOLET + ';outline-offset:2px;}' +
       '.op-load{padding:40px 0;text-align:center;color:' + GRAY + ';font-size:14px;}' +
-      '.op-spin{width:28px;height:28px;border:3px solid ' + VIOLET_B + ';border-top-color:' + VIOLET + ';border-radius:50%;margin:0 auto 12px;animation:opspin .8s linear infinite;}@keyframes opspin{to{transform:rotate(360deg)}}' +
-      '.op-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 20px;}' +
-      '.op-tile{background:#fff;border:1px solid #DEDAEE;border-radius:14px;padding:14px 16px;}' +
-      '.op-tile b{display:block;font-size:22px;font-weight:700;}.op-tile span{font-size:12px;line-height:1.45;color:' + GRAY + ';}' +
-      '.op-h{font-size:15px;font-weight:700;margin:22px 0 10px;display:flex;align-items:center;gap:8px;}' +
-      '.op-h small{font-weight:600;color:' + GRAY + ';font-size:12px;background:' + SNOW + ';padding:3px 8px;border-radius:999px;}' +
-      '.op-card{background:#fff;border:1px solid #DEDAEE;border-radius:16px;padding:16px;margin:0 0 10px;box-shadow:0 1px 2px rgba(26,24,41,.04);}' +
-      '.op-top{display:flex;gap:12px;align-items:flex-start;}' +
-      '.op-img{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none;background:' + SNOW + ';}' +
-      '.op-main{flex:1;min-width:0;}.op-name{font-size:15px;font-weight:700;}' +
-      '.op-sub{font-size:13px;line-height:1.45;color:' + DUSK + ';margin-top:2px;}.op-sub b{font-weight:600;}' +
-      '.op-amt{font-size:16px;font-weight:700;white-space:nowrap;text-align:right;}' +
-      '.op-pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:4px 9px;border-radius:999px;margin-top:6px;}' +
-      '.op-pill.paid{background:' + VIOLET_L + ';color:' + VIOLET + ';}.op-pill.fulfilled{background:' + GREEN_L + ';color:' + GREEN + ';}' +
-      '.op-pill.due{background:#FFF7E8;color:#7A4A00;margin-left:4px;}.op-pill.due.late{background:' + PINK_L + ';color:' + PINK + ';}' +
-      '.op-pill.refunded,.op-pill.partially_refunded,.op-pill.canceled{background:' + SNOW + ';color:' + GRAY + ';}.op-pill.disputed{background:' + PINK_L + ';color:' + PINK + ';}' +
-      '.op-who{font-size:13px;color:' + DUSK + ';margin-top:10px;line-height:1.5;}.op-who a{color:' + VIOLET + ';font-weight:600;text-decoration:none;}' +
-      '.op-note{font-size:13px;background:' + SNOW + ';border-radius:10px;padding:8px 10px;margin-top:8px;color:' + DUSK + ';}' +
-      '.op-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}' +
-      '.op-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid ' + VIOLET_B + ';background:#fff;color:' + VIOLET + ';font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;}' +
-      '.op-btn.primary{background:' + VIOLET + ';color:#fff;border-color:' + VIOLET + ';}.op-btn.danger{color:' + PINK + ';border-color:#F5C3DB;}.op-btn[disabled]{opacity:.6;cursor:default;}' +
-      '.op-form{margin-top:10px;padding:12px;border:1px dashed ' + VIOLET_B + ';border-radius:12px;background:#FCFBFF;}' +
-      '.op-form label{display:block;font-size:12px;line-height:1.45;font-weight:600;color:' + DUSK + ';margin:8px 0 4px;}' +
-      '.op-form input,.op-form textarea{width:100%;font-family:inherit;font-size:14px;padding:9px 11px;border:1px solid #DEDAEE;border-radius:10px;color:' + INK + ';background:#fff;}' +
-      '.op-form textarea{min-height:64px;resize:vertical;}.op-form .op-check{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.45;margin-top:8px;}' +
-      '.op-err{font-size:13px;line-height:1.45;color:' + PINK + ';margin-top:8px;}' +
-      '.op-fold{font-family:inherit;background:none;border:0;color:' + VIOLET + ';font-weight:700;font-size:13px;cursor:pointer;padding:8px 0;}' +
-      '.op-hist{font-size:12px;color:' + GRAY + ';margin-top:8px;line-height:1.5;}' +
-      '.op-help{margin-top:12px;padding:12px;border-radius:14px;background:' + VIOLET_L + ';font-size:14px;line-height:1.5;color:' + DUSK + ';overflow-wrap:anywhere;}' +
-      '.op-help.done{background:' + SNOW + ';}.op-help b{color:' + INK + ';}' +
-      '.op-help-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#fff;color:' + VIOLET + ';margin:0 0 8px;}' +
-      '.op-help q{display:block;quotes:none;margin:2px 0 0;color:' + INK + ';}.op-help q:before{content:"\\201C";}.op-help q:after{content:"\\201D";}' +
-      '.op-help-photo{display:inline-block;margin-top:8px;}.op-help-photo img{display:block;width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid ' + VIOLET_B + ';}' +
-      '.op-help .op-acts .op-btn{min-height:44px;font-size:14px;}.op-help .op-btn svg{margin-right:6px;}' +
-      '.op-help-rule{font-size:13px;color:' + GRAY + ';margin-top:10px;}' +
-      '@media(max-width:480px){.op-help .op-acts .op-btn{width:100%;}}' +
-      '.op-empty{background:#fff;border:1px solid #DEDAEE;border-radius:16px;padding:24px;}' +
-      '.op-empty h3{margin:0 0 8px;font-size:17px;}.op-empty p{margin:0 0 10px;font-size:14px;color:' + DUSK + ';line-height:1.55;}' +
-      '.op-empty ol{margin:0 0 14px 18px;padding:0;font-size:14px;color:' + DUSK + ';line-height:1.7;}' +
-      '@media(max-width:480px){.op-amt{font-size:15px;}.op-img{width:48px;height:48px;}}';
+      '.op-spin{width:28px;height:28px;border:3px solid ' + VIOLET_L + ';border-top-color:' + INK + ';border-radius:50%;margin:0 auto 12px;animation:opspin .8s linear infinite;}@keyframes opspin{to{transform:rotate(360deg)}}' +
+      // header row: Take a payment, quiet on Orders (the one violet button belongs to the open order)
+      '.op-headrow{display:flex;justify-content:flex-end;margin:20px 0 0;}' +
+      '#lok-orders-page .lkt-open{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin:0;padding:0 20px;border-radius:12px;border:1px solid ' + INK + ';background:#fff;color:' + INK + ';font:600 16px ' + FONT + ';box-shadow:none;}' +
+      '@media(max-width:599px){.op-headrow{display:block;}#lok-orders-page .lkt-open{width:100%;}}' +
+      '.op-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:28px 0 0;}' +
+      '@media(min-width:600px){.op-strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}}' +
+      '.op-tile{background:#fff;border:1px solid ' + LINE + ';border-radius:14px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:2px;}' +
+      '.op-tile b{display:block;font-size:30px;font-weight:800;line-height:1.15;letter-spacing:-.5px;}.op-tile b.none{font-size:19px;line-height:1.3;padding:6px 0 5px;letter-spacing:0;}' +
+      '.op-tile span{font-size:14px;line-height:1.45;font-weight:600;color:' + GRAY + ';}' +
+      '@media(max-width:599px){.op-tile b.none{font-size:16px;}}' +
+      // list + open order side by side only from 1280 wide
+      '.op-split{margin-top:36px;}' +
+      '.op-listcol{max-width:760px;}' +
+      '@media(min-width:1280px){.op-split.two{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:48px;align-items:start;}.op-split.two .op-listcol{max-width:none;}' +
+        '.op-panel{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow-y:auto;border-left:1px solid ' + LINE + ';padding:0 4px 24px 40px;min-height:400px;}}' +
+      '@media(min-width:1440px){.op-split.two{grid-template-columns:minmax(0,1fr) 452px;}}' +
+      '.op-pickhint{font-size:14px;color:' + GRAY + ';text-align:center;padding-top:120px;}' +
+      '.op-h{font-size:19px;font-weight:800;line-height:1.3;letter-spacing:-.3px;margin:40px 0 12px;display:flex;align-items:baseline;gap:8px;}' +
+      '.op-split .op-listcol>.op-h:first-child,.op-att+.op-h{margin-top:28px;}.op-split .op-listcol>.op-h:first-child{margin-top:0;}' +
+      '.op-h small{font-weight:600;color:' + GRAY + ';font-size:14px;letter-spacing:0;}' +
+      '.op-list{border-top:1px solid ' + LINE + ';}' +
+      '.op-emptyline{font-size:14px;line-height:1.45;color:' + GRAY + ';padding:4px 0 8px;}' +
+      // order rows
+      '.op-row{display:flex;align-items:center;gap:14px;min-height:72px;padding:12px 0;border-bottom:1px solid ' + LINE + ';text-decoration:none;color:' + INK + ';cursor:pointer;}' +
+      '.op-row:hover .op-rname{text-decoration:underline;text-underline-offset:3px;}' +
+      '.op-row[aria-current="true"]{background:' + SNOW + ';border-radius:12px;margin:0 -12px;padding-left:12px;padding-right:12px;border-bottom-color:transparent;}' +
+      '.op-thumb{width:48px;height:48px;border-radius:12px;flex:none;background:#EDE9F5;object-fit:cover;display:flex;align-items:center;justify-content:center;color:' + INK + ';}.op-thumb.tile{background:' + VIOLET_L + ';}' +
+      '.op-rmain{flex:1;min-width:0;}' +
+      '.op-rname{display:block;font-weight:600;font-size:16px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.op-rname span{color:' + GRAY + ';}' +
+      '.op-rsub{display:block;font-size:14px;color:' + GRAY + ';line-height:1.45;overflow-wrap:anywhere;}' +
+      '.op-ramt{text-align:right;flex:none;white-space:nowrap;min-width:72px;font-weight:700;font-size:16px;}.op-ramt small{display:block;font-size:12px;font-weight:600;color:' + GRAY + ';}' +
+      '.op-chev{color:#8A84A3;flex:none;display:flex;}' +
+      '.op-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}' +
+      // Needs your help: one rose block at the top
+      '.op-att{background:' + PINK_L + ';border-radius:16px;padding:20px 20px 12px;}' +
+      '.op-att-lab{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:' + PINK + ';margin:0 0 12px;}' +
+      '.op-att .op-row{background:#fff;border-radius:12px;padding:8px 12px;margin:0 0 8px;border:0;min-height:60px;}' +
+      '.op-att .op-row[aria-current="true"]{box-shadow:0 0 0 2px ' + PINK + ';margin:0 0 8px;}' +
+      // status tags: small, normal case
+      '.op-pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;line-height:18px;padding:2px 8px;border-radius:6px;background:' + SNOW + ';color:' + INK + ';white-space:nowrap;}' +
+      '.op-pill.fulfilled{background:' + GREEN_L + ';color:' + GREEN + ';}' +
+      '.op-pill.due.late,.op-pill.disputed{background:' + PINK_L + ';color:' + PINK + ';}' +
+      // the open order (detail)
+      '.op-card{padding:0;margin:0;}' +
+      '.op-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0 0 12px -6px;padding:0 6px;border:0;background:none;font-size:14px;font-weight:600;color:' + INK + ';cursor:pointer;}' +
+      '.op-top{display:flex;gap:16px;align-items:flex-start;}' +
+      '.op-card .op-img{display:none;}' +
+      '.op-main{flex:1;min-width:0;display:flex;flex-direction:column;}' +
+      '.op-name{font-size:19px;font-weight:800;line-height:1.3;letter-spacing:-.3px;}' +
+      '.op-sub{order:-1;font-size:14px;line-height:1.45;color:' + GRAY + ';margin:0 0 2px;}.op-sub b{font-weight:400;}' +
+      '.op-amt{font-size:24px;font-weight:800;white-space:nowrap;text-align:right;letter-spacing:-.5px;line-height:1.2;}.op-amt div{letter-spacing:0;}' +
+      '@media(min-width:600px){.op-amt{font-size:30px;}}' +
+      '.op-lbl{font-size:14px;font-weight:700;color:' + INK + ';margin:0 0 6px;}' +
+      '.op-who{font-size:16px;color:' + GRAY + ';margin-top:28px;line-height:1.5;overflow-wrap:anywhere;}.op-who b{color:' + INK + ';font-weight:700;}.op-who a{color:' + INK + ';font-weight:600;text-decoration:underline;text-underline-offset:3px;}' +
+      '.op-note{font-size:14px;line-height:1.5;padding:12px 0;margin-top:0;border-bottom:1px solid ' + LINE + ';color:' + GRAY + ';overflow-wrap:anywhere;}.op-note b{color:' + INK + ';}' +
+      '.op-who+.op-note,.op-help+.op-note,.op-top+.op-note{margin-top:20px;border-top:1px solid ' + LINE + ';}' +
+      '.op-note+div[style*="border-top"]{margin-top:0!important;border-top:0!important;}' +
+      '.op-acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;align-items:center;}' +
+      '.op-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;border:1px solid ' + INK + ';background:#fff;color:' + INK + ';font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap;}' +
+      '.op-btn.primary{min-height:52px;padding:0 24px;background:' + VIOLET + ';color:#fff;border-color:' + VIOLET + ';font-weight:700;}.op-btn.primary:hover{background:#5200CC;}' +
+      '.op-btn.danger{color:' + PINK + ';border-color:' + PINK + ';}' +
+      '.op-btn[disabled]{background:#EDE9F5;color:' + GRAY + ';border-color:#EDE9F5;cursor:default;}' +
+      '@media(max-width:599px){.op-card .op-acts .op-btn{width:100%;}}' +
+      // while a note or refund form is open, the order's own buttons step aside (one violet at a time)
+      '.op-card:has(> [id^="op-form-"] > .op-form) > .op-acts,.op-card:has(> [id^="op-form-"] > .op-form) .op-help > .op-acts{display:none;}' +
+      '.op-help:has(> [data-help="form"][data-kind]) > .op-acts{display:none;}' +
+      '.op-form{margin-top:20px;}' +
+      '.op-form label{display:block;font-size:14px;line-height:1.45;font-weight:700;color:' + INK + ';margin:20px 0 6px;}.op-form label:first-child{margin-top:0;}' +
+      '.op-form input,.op-form textarea{width:100%;min-height:48px;font-family:inherit;font-size:16px;line-height:24px;padding:11px 14px;border:1px solid ' + FIELD + ';border-radius:12px;color:' + INK + ';background:#fff;}' +
+      '.op-form input::placeholder,.op-form textarea::placeholder{color:#8A84A3;}' +
+      '.op-form input:focus,.op-form textarea:focus{outline:none;border:2px solid ' + VIOLET + ';padding:10px 13px;}' +
+      '.op-form textarea{min-height:104px;resize:vertical;}' +
+      '.op-form .op-check{display:flex;align-items:flex-start;gap:12px;font-size:16px;font-weight:400;line-height:1.45;margin:16px 0 0;min-height:44px;cursor:pointer;}' +
+      '.op-form .op-check input{width:22px!important;height:22px;min-height:0;flex:none;margin:1px 0 0;accent-color:' + INK + ';}' +
+      '.op-err{font-size:14px;line-height:1.45;font-weight:600;color:' + PINK + ';margin-top:10px;}.op-err:empty{display:none;}' +
+      '.op-fold{display:inline-flex;align-items:center;min-height:44px;font-family:inherit;background:none;border:0;color:' + INK + ';font-weight:600;font-size:14px;cursor:pointer;padding:0 4px;margin-left:-4px;text-decoration:underline;text-underline-offset:3px;}' +
+      '.op-hist{font-size:12px;color:' + GRAY + ';margin-top:20px;line-height:1.5;}' +
+      '.op-hist:empty{display:none;}' +
+      // Needs your help inside the open order
+      '.op-help{margin-top:24px;padding:20px;border-radius:16px;background:' + PINK_L + ';font-size:16px;line-height:1.5;color:' + INK + ';overflow-wrap:anywhere;}' +
+      '.op-help.done{background:#fff;border:1px solid ' + LINE + ';color:' + GRAY + ';font-size:14px;}.op-help b{color:' + INK + ';}' +
+      '.op-help-pill{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;padding:0;border-radius:0;background:none;color:' + PINK + ';margin:0 0 8px;}' +
+      '.op-help.done .op-help-pill{font-size:12px;padding:2px 8px;border-radius:6px;background:' + SNOW + ';color:' + INK + ';}' +
+      '.op-help q{display:block;quotes:none;margin:10px 0 0;padding-left:14px;border-left:3px solid ' + ROSE_LINE + ';color:' + INK + ';}.op-help q:before{content:"\\201C";}.op-help q:after{content:"\\201D";}' +
+      '.op-help-photo{display:inline-block;margin-top:12px;}.op-help-photo img{display:block;width:88px;height:88px;object-fit:cover;border-radius:12px;}' +
+      '.op-help .op-acts .op-btn:not(.primary){background:#fff;}.op-help .op-btn svg{margin-right:0;}' +
+      '.op-help .op-acts [data-help="sorted"]{border:0;background:none!important;min-height:44px;padding:0 4px;font-size:14px;text-decoration:underline;text-underline-offset:3px;}' +
+      '.op-help .op-form textarea{background:#fff;}.op-help .op-form{background:transparent!important;}' +
+      '.op-help-rule{font-size:14px;color:' + GRAY + ';margin-top:12px;}' +
+      '@media(max-width:599px){.op-help .op-acts .op-btn:not([data-help="sorted"]){width:100%;}}' +
+      // empty state: kind, three steps, one button
+      '.op-empty{max-width:720px;padding:8px 0 0;margin-top:28px;}' +
+      '.op-empty .op-ill{width:64px;height:64px;border-radius:18px;background:' + VIOLET_L + ';display:flex;align-items:center;justify-content:center;color:' + INK + ';margin-bottom:16px;}' +
+      '.op-empty h3{margin:0 0 8px;font-size:19px;font-weight:800;letter-spacing:-.3px;}.op-empty p{margin:0;font-size:16px;color:' + GRAY + ';line-height:1.55;}' +
+      '.op-empty ol{margin:16px 0 20px;padding:0;list-style:none;counter-reset:ops;border-top:1px solid ' + LINE + ';font-size:16px;color:' + INK + ';}' +
+      '.op-empty ol li{counter-increment:ops;display:flex;gap:12px;align-items:center;min-height:52px;padding:8px 0;border-bottom:1px solid ' + LINE + ';}' +
+      '.op-empty ol li:before{content:counter(ops);width:28px;height:28px;border-radius:50%;border:1.5px solid ' + INK + ';display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none;}' +
+      '.op-empty ol a{color:' + INK + '!important;font-weight:700;text-decoration:underline;text-underline-offset:3px;}' +
+      '@media(max-width:599px){.op-empty .op-btn{width:100%;}}';
     document.head.appendChild(s);
   }
 
@@ -159,7 +222,7 @@
     if (o.fulfilment === 'event' || ['paid', 'fulfilled', 'partially_refunded'].indexOf(o.status) < 0) return '';
     if (helpOpen(o)) return ''; // one thing at a time: the shopper's problem comes first
     var first = String(o.shopper_name || '').trim().split(/\s+/)[0] || 'the shopper';
-    return '<div class="op-note" style="background:#EAFAF2;color:#1D6A45;">Lokali will ask ' + esc(first) + ' for a review a few days after they have their order. Reviews from orders show <b>Verified buyer</b> on your storefront.</div>';
+    return '<div class="op-note">Lokali will ask ' + esc(first) + ' for a review a few days after they have their order. Reviews from orders show <b>Verified buyer</b> on your storefront.</div>';
   }
 
   // ── Order help (stage 1): "Needs your help" ────────────────────────────────
@@ -250,12 +313,12 @@
         (o.product_image_url ? '<img class="op-img" src="' + esc(o.product_image_url) + '" alt="">' : '<div class="op-img"></div>') +
         '<div class="op-main"><div class="op-name">' + esc(o.product_name) + (o.quantity > 1 ? ' <span style="color:' + GRAY + ';font-weight:600;">x ' + o.quantity + '</span>' : '') + '</div>' +
         '<div class="op-sub"><b>' + fulfilLabel(o) + '</b> · ' + when(o.paid_at || o.created_at) + (o.status === 'paid' ? ' · ' + ago(o.paid_at || o.created_at) : '') + '</div>' +
-        '<span class="op-pill ' + esc(o.status) + '">' + statusLabel(o) + '</span>' + duePill(o) + '</div>' +
+        '<div class="op-tags"><span class="op-pill ' + esc(o.status) + '">' + statusLabel(o) + '</span>' + duePill(o) + '</div></div>' +
         '<div class="op-amt">' + money(o.total_cents) + refunded + '</div>' +
       '</div>' +
-      '<div class="op-who"><b>' + esc(o.shopper_name || 'Shopper') + '</b>' + (o.fulfilment === 'event' && o.guest_name ? ' · on the guest list as ' + esc(o.guest_name) : '') + (contact.length ? ' · ' + contact.join(' · ') : '') +
+      helpBlock(o) + // 2026-12: the shopper's problem comes first, above their details
+      '<div class="op-who"><div class="op-lbl">Shopper</div><b>' + esc(o.shopper_name || 'Shopper') + '</b>' + (o.fulfilment === 'event' && o.guest_name ? ' · on the guest list as ' + esc(o.guest_name) : '') + (contact.length ? ' · ' + contact.join(' · ') : '') +
         (o.fulfilment === 'shipping' && o.shipping_address ? '<br>' + addr(o.shipping_address) : '') + '</div>' +
-      helpBlock(o) +
       packList(o) +
       discountLine(o) +
       depositBlock(o) +
@@ -263,7 +326,7 @@
       (o.shopper_note ? '<div class="op-note">Their note: ' + esc(o.shopper_note) + '</div>' : '') +
       (o.vendor_note ? '<div class="op-note">Your note: ' + esc(o.vendor_note) + '</div>' : '') +
       reviewLine(o) +
-      (o.status === 'disputed' ? '<div class="op-note" style="background:' + PINK_L + ';color:' + PINK + ';">The shopper\'s bank opened a dispute. Answer it with your evidence in your Stripe dashboard (Payments, Open Stripe dashboard). The amount is held until it is decided.</div>' : '') +
+      (o.status === 'disputed' ? '<div class="op-note" style="background:' + PINK_L + ';color:' + PINK + ';border:0;border-radius:14px;padding:14px 16px;margin-top:20px;">The shopper\'s bank opened a dispute. Answer it with your evidence in your Stripe dashboard (Payments, Open Stripe dashboard). The amount is held until it is decided.</div>' : '') +
       '<div class="op-acts" id="op-acts-' + o.id + '"></div><div id="op-form-' + o.id + '"></div>' +
       '<div class="op-hist">' + (o.events || []).map(function (e) { return esc(String(e.kind || '').replace('_', ' ')) + ' ' + when(e.at); }).join(' · ') + '</div>';
     var retry = c.querySelector('#op-lretry-' + o.id);
@@ -282,7 +345,8 @@
       var g = el('a', 'op-btn primary', 'Open the guest list'); g.href = '/vendor-dashboard/events';
       acts.appendChild(g);
     } else if (o.status === 'paid' || o.status === 'partially_refunded') {
-      var f = el('button', 'op-btn primary', o.fulfilment === 'deposit' ? 'Mark finished' : o.fulfilment === 'in_person' ? 'Mark handed over' : o.fulfilment === 'shipping' ? 'Mark shipped' : o.fulfilment === 'delivery' ? 'Mark delivered' : 'Mark picked up');
+      // 2026-12: with an open "Needs your help", Reply is the one violet button; Mark ... steps back to quiet.
+      var f = el('button', helpOpen(o) ? 'op-btn' : 'op-btn primary', o.fulfilment === 'deposit' ? 'Mark finished' : o.fulfilment === 'in_person' ? 'Mark handed over' : o.fulfilment === 'shipping' ? 'Mark shipped' : o.fulfilment === 'delivery' ? 'Mark delivered' : 'Mark picked up');
       f.addEventListener('click', function () { openFulfil(o, c); });
       acts.appendChild(f);
     }
@@ -301,7 +365,7 @@
     if (o.fulfilment !== 'deposit' || !r) return '';
     var later = (Number(r.agreed_cents) || 0) - (Number(r.amount_cents) || 0);
     var d = r.service_date ? new Date(r.service_date + 'T12:00:00') : null;
-    var boxCss = 'margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#E0F5EB;color:#17634A;font-size:13px;line-height:1.5;';
+    var boxCss = 'margin:20px 0 0;padding:14px 16px;border-radius:14px;border:1px solid #E7E1F3;background:#fff;color:#45415A;font-size:14px;line-height:1.5;';
     var when = d && !isNaN(d) ? ' · ' + d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
     // 2026-12 the rest of a job: agreed_cents is the whole total, amount_cents what was paid now.
     if (r.kind === 'balance') return '<div style="' + boxCss + '"><b>' + esc(r.covers || '') + '</b>' + when +
@@ -310,8 +374,8 @@
     if (later > 0 && r.rest) return '<div style="' + boxCss + '"><b>' + esc(r.covers || '') + '</b>' + when +
       '<br>Agreed price ' + money(r.agreed_cents) + ' · <b>the rest (' + money(r.rest.amount_cents) + ') is paid too</b></div>';
     if (later > 0 && r.kinds) return '<div style="' + boxCss + '"><b>' + esc(r.covers || '') + '</b>' + when +
-      '<br>Agreed price ' + money(r.agreed_cents) + ' · <b>' + money(later) + ' left to pay</b> · <a href="/vendor-dashboard/leads" style="color:#17634A;font-weight:700;">Ask for the rest in Leads</a></div>';
-    return '<div style="margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#E0F5EB;color:#17634A;font-size:13px;line-height:1.5;">' +
+      '<br>Agreed price ' + money(r.agreed_cents) + ' · <b>' + money(later) + ' left to pay</b> · <a href="/vendor-dashboard/leads" style="color:#45415A;font-weight:700;text-decoration:underline;text-underline-offset:3px;">Ask for the rest in Leads</a></div>';
+    return '<div style="' + boxCss + '">' +
       '<b>' + esc(r.covers || '') + '</b>' + (d && !isNaN(d) ? ' · ' + d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '') +
       '<br>Agreed price ' + money(r.agreed_cents) + (later > 0 ? ' · <b>' + money(later) + ' to collect yourself</b>' : ' · paid in full') + '</div>';
   }
@@ -321,14 +385,14 @@
   function labelBlock(o) {
     var l = o.label;
     if (!l || o.fulfilment !== 'shipping') return '';
-    var box = 'margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#F3EBFF;font-size:13px;line-height:1.5;color:#45415A;';
+    var box = 'margin:20px 0 0;padding:14px 0;border-top:1px solid #E7E1F3;border-bottom:1px solid #E7E1F3;font-size:14px;line-height:1.5;color:#45415A;';
     var labelUrl = httpsUrl(l.label_url), trackUrl = httpsUrl(l.tracking_url);
     if (l.status === 'bought' && labelUrl) {
       return '<div style="' + box + '"><b>Shipping label paid</b>' + (l.service ? ' · ' + esc(l.service) : '') +
-        (l.tracking_number ? '<br>Tracking: ' + (trackUrl ? '<a href="' + esc(trackUrl) + '" target="_blank" rel="noopener" style="color:' + VIOLET + ';">' + esc(l.tracking_number) + '</a>' : esc(l.tracking_number)) : '') +
-        '<div style="margin-top:8px;"><a class="op-btn primary" href="' + esc(labelUrl) + '" target="_blank" rel="noopener">Print label</a></div></div>';
+        (l.tracking_number ? '<br>Tracking: ' + (trackUrl ? '<a href="' + esc(trackUrl) + '" target="_blank" rel="noopener" style="color:' + INK + ';font-weight:600;">' + esc(l.tracking_number) + '</a>' : esc(l.tracking_number)) : '') +
+        '<div style="margin-top:12px;"><a class="op-btn" href="' + esc(labelUrl) + '" target="_blank" rel="noopener">Print label</a></div></div>';
     }
-    if (l.status === 'failed') return '<div style="' + box + 'background:' + PINK_L + ';">The shipping label could not be made yet. Lokali has been told. <button type="button" class="op-btn" id="op-lretry-' + o.id + '" style="margin-left:6px;">Try again</button></div>';
+    if (l.status === 'failed') return '<div style="' + box + 'background:' + PINK_L + ';color:' + PINK + ';border:0;border-radius:14px;padding:14px 16px;">The shipping label could not be made yet. Lokali has been told. <div style="margin-top:12px;"><button type="button" class="op-btn" id="op-lretry-' + o.id + '">Try again</button></div></div>';
     if (l.status === 'void_requested' || l.status === 'voided') return '<div style="' + box + '">The unused label was canceled and its postage refunded.</div>';
     if (o.status === 'paid') return '<div style="' + box + '">Your shipping label is being made. It arrives by email in a minute or two.</div>';
     return '';
@@ -384,15 +448,89 @@
     render($('lok-orders-page'), _orders);
   }
 
+  // ── 2026-12 redraw: a calm list; opening one order shows everything ─────────
+  // From 1280px wide the list and the open order sit side by side (the help order
+  // opens by itself, else the first waiting one). Below that, an order opens on its
+  // own screen with "‹ Orders" and #order-<id> in the address, so the phone's back
+  // gesture returns to the list. Display only: every action lives in card(o) as before.
+  var _sel = null, _open = null, _active = {}, _listY = 0, _mq = null, _pushed = false;
+  function wide() { try { return window.matchMedia('(min-width: 1280px)').matches; } catch (e) { return false; } }
+  function byId(id) { for (var i = 0; i < _orders.length; i++) if (String(_orders[i].id) === String(id)) return _orders[i]; return null; }
+  function hashId() { var m = /^#order-(\d+)$/.exec(String(window.location.hash || '')); return m ? m[1] : null; }
+  function shortName(n) { var p = String(n || '').trim().split(/\s+/).filter(Boolean); if (!p.length) return 'Shopper'; return p[0] + (p.length > 1 ? ' ' + p[p.length - 1].charAt(0).toUpperCase() + '.' : ''); }
+  var I_TICKET = '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>';
+  var I_CHEV = '<path d="m9 18 6-6-6-6"/>', I_BACK = '<path d="m15 18-6-6 6-6"/>', I_BAG = '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>';
+  function row(o, inHelp) {
+    var a = el('a', 'op-row'); a.href = '#order-' + o.id; a.setAttribute('data-oid', o.id);
+    var thumb = o.product_image_url ? '<img class="op-thumb" src="' + esc(o.product_image_url) + '" alt="">'
+      : (o.fulfilment === 'event' ? '<span class="op-thumb tile">' + hIco(I_TICKET, 20) + '</span>' : '<span class="op-thumb"></span>');
+    var h = o.help, line;
+    if (inHelp && h) line = esc(shortName(o.shopper_name)) + ' · ' + esc(h.reason_label || '') + ' · sent ' + esc(hDay(h.created_at));
+    else line = esc(shortName(o.shopper_name)) + ' · ' + fulfilLabel(o) + ' · ' + when(o.paid_at || o.created_at) + (o.status === 'paid' ? ' · ' + ago(o.paid_at || o.created_at) : '');
+    a.innerHTML = thumb +
+      '<span class="op-rmain"><span class="op-rname">' + esc(o.product_name) + (o.quantity > 1 ? ' <span>x ' + o.quantity + '</span>' : '') + '</span>' +
+        '<span class="op-rsub">' + line + '</span>' +
+        (inHelp ? '' : '<span class="op-tags"><span class="op-pill ' + esc(o.status) + '">' + statusLabel(o) + '</span>' + duePill(o) + '</span>') +
+      '</span>' +
+      (inHelp ? '<span class="op-chev">' + hIco(I_CHEV, 18) + '</span>'
+        : '<span class="op-ramt">' + money(o.total_cents) + (o.refunded_cents > 0 ? '<small>' + money(o.refunded_cents) + ' refunded</small>' : '') + '</span>');
+    if (String(_sel) === String(o.id) && wide()) a.setAttribute('aria-current', 'true');
+    a.addEventListener('click', function (ev) { ev.preventDefault(); openOrder(o.id); });
+    return a;
+  }
+  function openOrder(id) {
+    var mount = $('lok-orders-page'); if (!mount) return;
+    if (wide()) { _sel = id; render(mount, _orders); return; }
+    _listY = window.pageYOffset || 0;
+    _open = id;
+    try { if (hashId() !== String(id)) { history.pushState({ lokOrder: id }, '', '#order-' + id); _pushed = true; } } catch (e) {}
+    render(mount, _orders);
+    try { var top = mount.getBoundingClientRect().top + (window.pageYOffset || 0) - 80; if ((window.pageYOffset || 0) > top) window.scrollTo(0, Math.max(0, top)); } catch (e) {}
+  }
+  function closeOrder() {
+    if (hashId() && _pushed) { _pushed = false; try { history.back(); return; } catch (e) {} }
+    // opened from a link straight to #order-<id>: drop the hash without leaving the page
+    try { if (hashId()) history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+    _open = null; render($('lok-orders-page'), _orders);
+    try { window.scrollTo(0, _listY); } catch (e) {}
+  }
+  function onPop() {
+    var mount = $('lok-orders-page'); if (!mount || !_orders.length) return;
+    var id = hashId();
+    if (id && byId(id)) { if (wide()) _sel = id; else _open = id; render(mount, _orders); return; }
+    _pushed = false;
+    if (_open != null) { _open = null; render(mount, _orders); try { window.scrollTo(0, _listY); } catch (e) {} }
+  }
+
   function render(mount, orders) {
     _orders = orders;
     mount.innerHTML = '';
-    // Take a payment (in person): only when lokali-take-payment.js is on the page.
-    if (window.LokaliTake && typeof window.LokaliTake.button === 'function') mount.appendChild(window.LokaliTake.button('Take a payment'));
+    if (!_mq) {
+      try {
+        _mq = window.matchMedia('(min-width: 1280px)');
+        var onMq = function () { var m = $('lok-orders-page'); if (!m || !_orders.length) return; if (wide() && _open != null) { _sel = _open; _open = null; } render(m, _orders); };
+        if (_mq.addEventListener) _mq.addEventListener('change', onMq); else if (_mq.addListener) _mq.addListener(onMq);
+        window.addEventListener('popstate', onPop);
+      } catch (e) {}
+      var hid = hashId(); if (hid) { if (wide()) _sel = hid; else _open = hid; }
+    }
+    // Below 1280: one order on its own screen.
+    if (_open != null && !wide()) {
+      var oo = byId(_open);
+      if (oo) {
+        var back = el('button', 'op-back'); back.type = 'button'; back.innerHTML = hIco(I_BACK, 18) + 'Orders';
+        back.addEventListener('click', closeOrder);
+        mount.appendChild(back); mount.appendChild(card(oo));
+        return;
+      }
+      _open = null;
+    }
+    // Take a payment (in person): only when lokali-take-payment.js is on the page. Quiet here (the violet one is on Payments).
+    if (window.LokaliTake && typeof window.LokaliTake.button === 'function') { var hr = el('div', 'op-headrow'); hr.appendChild(window.LokaliTake.button('Take a payment', { quiet: true })); mount.appendChild(hr); }
     if (!orders.length) {
       var e = el('div', 'op-empty');
-      e.innerHTML = '<h3>No orders yet</h3><p>Once shoppers can pay by card on your product pages, every paid order lands here with the shopper\'s details and a button to mark it done.</p>' +
-        '<ol><li>Open <a href="/vendor-dashboard/payments" style="color:' + VIOLET + ';font-weight:600;">Payments</a> and connect your bank with Stripe.</li>' +
+      e.innerHTML = '<div class="op-ill">' + hIco(I_BAG, 28) + '</div><h3>No orders yet</h3><p>Once shoppers can pay by card on your product pages, every paid order lands here with the shopper\'s details and a button to mark it done.</p>' +
+        '<ol><li><span>Open <a href="/vendor-dashboard/payments" style="color:' + VIOLET + ';font-weight:600;">Payments</a> and connect your bank with Stripe.</span></li>' +
         '<li>Give your products a price and, if you ship, a shipping price.</li><li>Turn on Show Add to bag on my products.</li></ol>' +
         '<a class="op-btn primary" href="/vendor-dashboard/payments">Set up card payments</a>';
       mount.appendChild(e); return;
@@ -409,24 +547,55 @@
     var net = month.reduce(function (s, o) { return s + (o.total_cents - o.refunded_cents); }, 0);
     var fees = month.reduce(function (s, o) { return s + (o.platform_fee_cents || 0); }, 0);
     var strip = el('div', 'op-strip');
-    strip.innerHTML = tile(paid.length, 'waiting on you') + tile(month.length, 'orders this month') + tile(money(net), 'sales this month') + tile(money(fees), 'Lokali fees this month');
+    // words instead of zeros (display only; the sums above are unchanged)
+    strip.innerHTML = tile(paid.length, 'waiting on you', 'None') + tile(month.length, 'orders this month', 'None yet') + tile(net ? money(net) : 0, 'sales this month', 'None yet') + tile(fees ? money(fees) : 0, 'Lokali fees this month', 'None yet');
     mount.appendChild(strip);
-    section(mount, 'Waiting on you', paid, 'Nothing waiting on you.');
-    if (tickets.length) section(mount, 'Tickets', tickets.slice(0, 30), '');
-    section(mount, 'Done', done.slice(0, 20), 'Nothing fulfilled yet.');
-    if (rest.length) {
-      var h = el('div', 'op-h'); h.innerHTML = 'Everything else <small>' + rest.length + '</small>'; mount.appendChild(h);
-      var fold = el('button', 'op-fold', 'Show refunded, disputed and canceled'); var box = el('div'); box.style.display = 'none';
-      rest.forEach(function (o) { box.appendChild(card(o)); });
-      fold.addEventListener('click', function () { var on = box.style.display === 'none'; box.style.display = on ? '' : 'none'; fold.textContent = on ? 'Hide' : 'Show refunded, disputed and canceled'; });
-      mount.appendChild(fold); mount.appendChild(box);
+    var helpRows = paid.filter(helpOpen), waiting = paid.filter(function (o) { return !helpOpen(o); });
+
+    // Which order is open on a wide screen: keep the chosen one; once it is handled
+    // (it left Needs your help / Waiting on you), open the next one.
+    var nowActive = {}; paid.forEach(function (o) { nowActive[o.id] = true; });
+    if (wide()) {
+      var cur = _sel != null ? byId(_sel) : null;
+      if (!cur || (_active[cur.id] && !nowActive[cur.id])) { var nx = helpRows[0] || waiting[0] || null; _sel = nx ? nx.id : null; }
     }
-    function tile(v, l) { return '<div class="op-tile"><b>' + esc(v) + '</b><span>' + l + '</span></div>'; }
+    _active = nowActive;
+
+    var split = el('div', 'op-split' + (wide() ? ' two' : '')), col = el('div', 'op-listcol');
+    split.appendChild(col); mount.appendChild(split);
+    if (helpRows.length) {
+      var att = el('div', 'op-att');
+      var asked = helpRows.every(function (o) { return o.help && o.help.lokali_asked_at; });
+      att.innerHTML = '<div class="op-att-lab">' + hIco(HI_BUOY, 16) + (asked ? 'Lokali has been asked to help' : 'Needs your help') + '</div>';
+      helpRows.forEach(function (o) { att.appendChild(row(o, true)); });
+      col.appendChild(att);
+    }
+    section(col, 'Waiting on you', waiting, 'Nothing waiting on you.');
+    if (tickets.length) section(col, 'Tickets', tickets.slice(0, 30), '');
+    section(col, 'Done', done.slice(0, 20), 'Nothing fulfilled yet.');
+    if (rest.length) {
+      var h = el('div', 'op-h'); h.innerHTML = 'Everything else <small>' + rest.length + '</small>'; col.appendChild(h);
+      var fold = el('button', 'op-fold', 'Show refunded, disputed and canceled'); fold.type = 'button'; var box = el('div', 'op-list'); box.style.display = 'none';
+      var selInRest = false;
+      rest.forEach(function (o) { box.appendChild(row(o)); if (wide() && String(_sel) === String(o.id)) selInRest = true; });
+      fold.setAttribute('aria-expanded', 'false');
+      fold.addEventListener('click', function () { var on = box.style.display === 'none'; box.style.display = on ? '' : 'none'; fold.textContent = on ? 'Hide' : 'Show refunded, disputed and canceled'; fold.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+      if (selInRest) { box.style.display = ''; fold.textContent = 'Hide'; fold.setAttribute('aria-expanded', 'true'); }
+      col.appendChild(fold); col.appendChild(box);
+    }
+    if (wide()) {
+      var panel = el('div', 'op-panel'), so = _sel != null ? byId(_sel) : null;
+      if (so) panel.appendChild(card(so)); else panel.appendChild(el('div', 'op-pickhint', 'Pick an order to see it here.'));
+      split.appendChild(panel);
+    }
+    function tile(v, l, none) { return v ? '<div class="op-tile"><b>' + esc(v) + '</b><span>' + l + '</span></div>' : '<div class="op-tile"><b class="none">' + none + '</b><span>' + l + '</span></div>'; }
   }
   function section(mount, title, rows, emptyText) {
     var h = el('div', 'op-h'); h.innerHTML = esc(title) + ' <small>' + rows.length + '</small>'; mount.appendChild(h);
-    if (!rows.length) { var p = el('div', null, emptyText); p.style.cssText = 'font-size:13px;line-height:1.45;color:' + GRAY + ';padding:4px 0 8px;'; mount.appendChild(p); return; }
-    rows.forEach(function (o) { mount.appendChild(card(o)); });
+    if (!rows.length) { mount.appendChild(el('div', 'op-emptyline', emptyText)); return; }
+    var list = el('div', 'op-list');
+    rows.forEach(function (o) { list.appendChild(row(o)); });
+    mount.appendChild(list);
   }
 
   function load(mount, attempt) {
