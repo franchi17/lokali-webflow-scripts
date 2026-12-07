@@ -597,6 +597,9 @@
     '@media (min-width:992px){' +
       'html body,html body .div-block-38,html body .div-block-39,html body .main-content-area{background-color:transparent !important;}' +
       'html{background:#F6F4FA !important;}' +
+      // Services/Products and other pages wrap their content in Webflow containers painted
+      // var(--snow): clear them so the white sheet shows through (checked on Services 12-07).
+      'html body #sidebar-wrapper~div .w-container,html body #sidebar-wrapper~div .w-layout-blockcontainer,html body #sidebar-wrapper~.w-container,html body #sidebar-wrapper~.w-layout-blockcontainer,html body #sidebar-wrapper~section,html body #sidebar-wrapper~div section{background-color:transparent !important;}' +
       'html .section-11{background:#F6F4FA !important;border-right:0 !important;box-shadow:none !important;}' +
       'html .section-11 .dashboard-btn.w--current{background:#fff;box-shadow:0 1px 3px rgba(69,65,90,.12);}' +
       // Mouse on a laptop: 40px rows keep the whole list on screen without a scrollbar.
