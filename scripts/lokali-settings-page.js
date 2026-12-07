@@ -23,10 +23,24 @@
   // Quick fixes 2026-11-23 (team review, F 'Yes, all eight'): the Webflow switch
   // embeds on this page carry their own orange (#FF8C35); Availability's switches
   // are violet. One rule makes them match the brand guide's one violet.
+  // Redraw 2026-12-07 (dashboard-rest-2026-12/settings, F 12-07 'Yes, use lavender'): ONE
+  // switch shared with Availability: 52x32; off = white track, 1.5px #8A84A3 edge and knob;
+  // on = #9478DC lavender track, white knob. Violet stays for the one main button. The
+  // checkbox stays the real control (visually hidden, not display:none) so it can take
+  // keyboard focus and show a focus ring. Same style id as before (idempotent).
   (function () {
     if (document.getElementById('lok-settings-switch-violet')) return;
     var st = document.createElement('style'); st.id = 'lok-settings-switch-violet';
-    st.textContent = '.lk-toggle input:checked + .lk-toggle-track{background:#6002EE !important;}';
+    st.textContent =
+      '.lk-toggle{position:relative;display:inline-flex !important;align-items:center;min-height:44px;cursor:pointer;}' +
+      '.lk-toggle input{display:block !important;position:absolute !important;opacity:0 !important;width:1px !important;height:1px !important;margin:0 !important;pointer-events:none;}' +
+      '.lk-toggle .lk-toggle-track{box-sizing:border-box !important;width:52px !important;height:32px !important;border-radius:16px !important;background:#fff !important;border:1.5px solid #8A84A3 !important;position:relative;transition:background .15s,border-color .15s;}' +
+      '.lk-toggle .lk-toggle-thumb{width:22px !important;height:22px !important;top:3.5px !important;left:3.5px !important;background:#8A84A3 !important;box-shadow:none !important;transition:transform .15s,background .15s;}' +
+      '.lk-toggle input:checked + .lk-toggle-track{background:#9478DC !important;border-color:#9478DC !important;}' +
+      '.lk-toggle input:checked + .lk-toggle-track .lk-toggle-thumb{background:#fff !important;transform:translateX(20px) !important;}' +
+      '.lk-toggle input:focus-visible + .lk-toggle-track{outline:2px solid #6002EE;outline-offset:3px;}' +
+      '.lk-toggle input:disabled + .lk-toggle-track{cursor:not-allowed;}' +
+      '@media (prefers-reduced-motion:reduce){.lk-toggle .lk-toggle-track,.lk-toggle .lk-toggle-thumb{transition:none;}}';
     (document.head || document.documentElement).appendChild(st);
   })();
 
@@ -60,17 +74,36 @@
   }
 
   function toast(type, msg) {
+    // Redraw 2026-12-07: one calm white message (was green / blue / red pills). Phones:
+    // at the bottom, 16px above the safe area, so it never covers the page title.
+    // Laptops: top centre of the white sheet. Tick circle lavender; a problem gets rose.
     var el = $('lokali-settings-toast');
     if (!el) {
+      if (!$('lok-set-toast-css')) {
+        var tcss = document.createElement('style'); tcss.id = 'lok-set-toast-css';
+        tcss.textContent =
+          '#lokali-settings-toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;max-width:420px;margin:0 auto;box-sizing:border-box;' +
+            "display:none;align-items:center;gap:12px;padding:12px 16px;background:#fff;color:#45415A;border-radius:14px;box-shadow:0 6px 24px rgba(69,65,90,.18);font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;line-height:1.35;font-weight:500;text-align:left;}" +
+          '#lokali-settings-toast.on{display:flex;}' +
+          '#lokali-settings-toast .lok-t-ic{flex:none;width:28px;height:28px;border-radius:50%;background:#EEE6FD;color:#45415A;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;}' +
+          '#lokali-settings-toast.bad .lok-t-ic{background:#FDE6F2;color:#B0006A;}' +
+          '@media (min-width:992px){#lokali-settings-toast{top:24px;bottom:auto;left:236px;right:0;}}';
+        document.head.appendChild(tcss);
+      }
       el = document.createElement('div');
       el.id = 'lokali-settings-toast';
-      el.style.cssText = 'position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:9999;padding:12px 20px;border-radius:999px;box-shadow:0 8px 20px rgba(15,23,42,.2);' +
-        "font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:500;color:#fff;display:none;max-width:90vw;text-align:center;";
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
       document.body.appendChild(el);
     }
-    el.style.background = type === 'success' ? '#047857' : (type === 'info' ? '#4a26fd' : '#b91c1c');
-    el.textContent = msg || '';
-    el.style.display = 'block';
+    el.className = (type === 'success' || type === 'info') ? '' : 'bad';
+    el.innerHTML = '';
+    var ic = document.createElement('span'); ic.className = 'lok-t-ic'; ic.setAttribute('aria-hidden', 'true');
+    ic.textContent = type === 'success' ? '✓' : (type === 'info' ? 'i' : '!');
+    var tx = document.createElement('span'); tx.textContent = msg || '';
+    el.appendChild(ic); el.appendChild(tx);
+    el.classList.add('on');
+    el.style.display = '';
     clearTimeout(el._t);
     el._t = setTimeout(function () { el.style.display = 'none'; }, 5000);
   }
@@ -183,7 +216,10 @@
         var input = t.tagName === 'INPUT' ? t : inputOf(t);
         if (input) { input.disabled = true; input.checked = false; }
         var label = (input && input.closest) ? input.closest('label') : t;
-        if (label && label.style) { label.style.opacity = '0.5'; label.style.pointerEvents = 'none'; }
+        // Redraw 2026-12-07: a locked switch is drawn OFF at full strength (no fading);
+        // the 'Pro & Featured' tag carries the meaning.
+        if (label && label.style) { label.style.pointerEvents = 'none'; label.style.cursor = 'not-allowed'; }
+        if (input) input.setAttribute('aria-disabled', 'true');
         // pointer-events:none suppresses a title tooltip — the unlock hint has
         // to be visible text (linked to /pricing).
         var row = t.closest ? t.closest('.div-block-160') : null;
@@ -193,8 +229,8 @@
           pill.className = 'lok-pro-pill';
           pill.href = (typeof window.LOKALI_PRICING_URL === 'string' && window.LOKALI_PRICING_URL) || '/pricing';
           pill.textContent = 'Pro & Featured';
-          pill.style.cssText = 'display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#F3EBFF;color:#6002EE;' +
-            "font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:600;text-decoration:none;vertical-align:middle;";
+          pill.style.cssText = 'display:inline-flex;align-items:center;height:24px;margin-left:8px;padding:0 10px;border-radius:12px;background:#EEE6FD;color:#5F5B78;' +
+            "font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:700;text-decoration:none;vertical-align:middle;white-space:nowrap;";
           head.appendChild(pill);
         }
       });
@@ -226,24 +262,50 @@
     }
 
     var currentSlug = (_vendor && _vendor.slug) || '';
-    var label = '<div style="font-size:12px;line-height:1.45;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#6E6A85;margin-bottom:6px;">Your own web address</div>';
+    // Redraw 2026-12-07: sentence-case label, 'golokali.com/' inside one 48px box with a
+    // #9478DC edge, Save address quiet until a new free address is typed (then the page's
+    // one violet button). Free: a lined row with a lock tile and a 'Pro & Featured' tag
+    // (a /pricing link, which lokali-billing.js opens as the plan window).
+    if (!$('lok-slug-css')) {
+      var scss = document.createElement('style'); scss.id = 'lok-slug-css';
+      scss.textContent =
+        '#lok-slug-section{margin-top:24px !important;color:#45415A;}' +
+        '#lok-slug-section .lok-slug-lb{display:block;font-size:14px;font-weight:600;color:#45415A;margin:0 0 6px;}' +
+        '#lok-slug-section .lok-slug-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}' +
+        '#lok-slug-section .lok-slug-box{flex:1 1 240px;display:flex;align-items:stretch;height:48px;border:1px solid #9478DC;border-radius:12px;background:#fff;overflow:hidden;box-sizing:border-box;}' +
+        '#lok-slug-section .lok-slug-box:focus-within{box-shadow:0 0 0 3px #E3D6FB;}' +
+        '#lok-slug-section .lok-slug-box.bad{border-color:#B0006A;}' +
+        '#lok-slug-section .lok-slug-pre{display:flex;align-items:center;padding:0 2px 0 14px;font-size:16px;color:#6E6A85;white-space:nowrap;}' +
+        '#lok-slug-section #lok-slug-input{flex:1;min-width:0;height:100%;border:0 !important;outline:0;padding:0 14px 0 0;font-size:16px !important;color:#45415A;background:transparent;font-family:inherit;min-height:0 !important;}' +
+        '#lok-slug-section #lok-slug-save{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;border:1px solid #CFC8DF;background:#fff;color:#6E6A85;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;}' +
+        '#lok-slug-section #lok-slug-save.go{background:#6002EE;border-color:#6002EE;color:#fff;font-weight:700;}' +
+        '#lok-slug-section #lok-slug-save:focus-visible{outline:2px solid #6002EE;outline-offset:2px;}' +
+        '#lok-slug-section #lok-slug-status{font-size:14px;font-weight:600;margin-top:8px;color:#6E6A85;}' +
+        '#lok-slug-section #lok-slug-status:empty{display:none;}' +
+        '#lok-slug-section .lok-slug-hint{font-size:12px;line-height:1.45;color:#6E6A85;margin-top:6px;}' +
+        '#lok-slug-section .lok-slug-lock{display:flex;align-items:center;gap:16px;min-height:72px;padding:12px 0;border-top:1px solid #E7E1F3;border-bottom:1px solid #E7E1F3;}' +
+        '#lok-slug-section .lok-slug-ico{flex:none;width:40px;height:40px;border-radius:12px;background:#EEE6FD;color:#45415A;display:flex;align-items:center;justify-content:center;}' +
+        '#lok-slug-section .lok-slug-lock b{display:block;font-size:16px;font-weight:600;line-height:1.35;}' +
+        '#lok-slug-section .lok-slug-lock span.t{display:block;font-size:14px;line-height:1.45;color:#6E6A85;margin-top:2px;}' +
+        '#lok-slug-section .lok-slug-chip{flex:none;margin-left:auto;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:#EEE6FD;color:#5F5B78;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;}';
+      document.head.appendChild(scss);
+    }
 
     if (!slugAllowed()) {
-      host.innerHTML = label +
-        '<div style="border:1px dashed #c8c6d8;border-radius:10px;padding:14px;background:#F7F6FC;color:#4A4761;font-size:14px;line-height:1.5;">' +
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true" focusable="false" style="width:1em;height:1em;vertical-align:-.125em;flex-shrink:0;"><path d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"/></svg> Claim your own link, like <strong>golokali.com/' + escapeHtml(currentSlug || 'your-name') + '</strong>, with Pro &amp; Featured.</div>';
+      host.innerHTML =
+        '<div class="lok-slug-lock"><span class="lok-slug-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>' +
+        '<div style="flex:1;min-width:0;"><b>Your own web address</b><span class="t">Claim your own link, like golokali.com/' + escapeHtml(currentSlug || 'your-name') + ', with Pro &amp; Featured.</span></div>' +
+        '<a class="lok-slug-chip" href="' + escapeHtml((typeof window.LOKALI_PRICING_URL === 'string' && window.LOKALI_PRICING_URL) || '/pricing') + '">Pro &amp; Featured</a></div>';
       return;
     }
 
-    host.innerHTML = label +
-      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-      '<span style="color:#6E6A85;font-size:14px;">golokali.com/</span>' +
-      '<input id="lok-slug-input" type="text" value="' + escapeHtml(currentSlug) + '" maxlength="30" autocomplete="off" spellcheck="false" ' +
-      'style="flex:1;min-width:140px;border:1px solid #c8c6d8;border-radius:8px;padding:9px 12px;font-size:14px;color:#1A1829;background:#fff;font-family:inherit;">' +
-      '<button type="button" id="lok-slug-save" style="border:none;border-radius:8px;background:#6002ee;color:#fff;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">Save address</button>' +
-      '</div>' +
-      '<div id="lok-slug-status" style="font-size:13px;margin-top:6px;min-height:18px;color:#6E6A85;"></div>' +
-      '<div style="font-size:12px;line-height:1.45;color:#6E6A85;margin-top:2px;">Lowercase letters, numbers, hyphens. One change every 30 days; your old link keeps working.</div>';
+    host.innerHTML =
+      '<label class="lok-slug-lb" for="lok-slug-input">Your own web address</label>' +
+      '<div class="lok-slug-row"><div class="lok-slug-box"><span class="lok-slug-pre" aria-hidden="true">golokali.com/</span>' +
+      '<input id="lok-slug-input" type="text" value="' + escapeHtml(currentSlug) + '" maxlength="30" autocomplete="off" spellcheck="false" aria-describedby="lok-slug-status">' +
+      '</div><button type="button" id="lok-slug-save">Save address</button></div>' +
+      '<div id="lok-slug-status" aria-live="polite"></div>' +
+      '<div class="lok-slug-hint">Lowercase letters, numbers, hyphens. One change every 30 days; your old link keeps working.</div>';
 
     var input = $('lok-slug-input');
     var saveBtn = $('lok-slug-save');
@@ -256,27 +318,36 @@
     // sentence; anything unmapped falls through to the our-fault line, never the
     // raw code. Note "your old link keeps working" in the hint above is now
     // true — the Worker 301s retired slugs as of 2026-08-16 (#130).
-    var SLUG_OUR_FAULT = 'Something went wrong on our end. Your URL wasn’t changed. Please try again.';
+    var SLUG_OUR_FAULT = 'Something went wrong on our end. Your web address wasn’t changed. Please try again.';
     var SLUG_ERRORS = {
-      rate_limited:  'You can change your URL once every 30 days, and this one was changed recently, so it’s not available yet.',
-      slug_taken:    'That URL is already taken. Try another.',
-      slug_reserved: 'That URL is reserved by Lokali. Try another.',
+      rate_limited:  'You can change your web address once every 30 days. You changed it recently, so try again later.',
+      slug_taken:    'That web address is taken. Try another.',
+      slug_reserved: 'That web address is reserved by Lokali. Try another.',
       invalid_slug:  'Use 3 to 30 characters: lowercase letters, numbers and hyphens only.',
-      plan_required: 'A custom URL is a Pro and Featured feature. Upgrade to claim yours.',
+      plan_required: 'Your own web address is a Pro and Featured feature. Upgrade to claim yours.',
       not_found:     'We couldn’t find your storefront. Try reloading the page.',
       unauthorized:  'You were signed out to keep your account safe. Sign in again, then save once more.'
     };
     function slugErrorMessage(code) { return SLUG_ERRORS[code] || SLUG_OUR_FAULT; }
 
     function setStatus(msg, color) { if (status) { status.textContent = msg || ''; status.style.color = color || '#6E6A85'; } }
+    // Look only: the box edge turns rose on a problem; Save turns violet when a new,
+    // free address is typed. What Save does is unchanged.
+    var box = input.parentNode;
+    function look(state) {
+      if (box && box.classList) box.classList.toggle('bad', state === 'bad');
+      if (saveBtn && saveBtn.classList) saveBtn.classList.toggle('go', state === 'go');
+    }
 
     input.addEventListener('input', function () {
       var v = input.value.trim().toLowerCase();
       input.value = v;
       clearTimeout(checkTimer);
+      look('');
       if (!v || v === currentSlug) { setStatus(''); return; }
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(v) || v.length < 3) {
-        setStatus('Use 3 to 30 characters: lowercase letters, numbers and single hyphens.', '#B1006A');
+        setStatus('Use 3 to 30 characters: lowercase letters, numbers and single hyphens.', '#B0006A');
+        look('bad');
         return;
       }
       setStatus('Checking availability…');
@@ -286,8 +357,8 @@
           // A failed check resolves an { error } envelope with no `available`
           // key — don't report that as "taken".
           if (!r || r.error) { setStatus('Couldn’t check availability. Try again.'); return; }
-          if (r.available) setStatus('✓ golokali.com/' + v + ' is available', '#047857');
-          else setStatus('That URL is already taken.', '#B1006A');
+          if (r.available) { setStatus('✓ golokali.com/' + v + ' is available', '#45415A'); look('go'); }
+          else { setStatus('That web address is taken. Try another.', '#B0006A'); look('bad'); }
         });
       }, 450);
     });
@@ -300,13 +371,15 @@
       window.LokaliAPI.vendors.updateSlug(v).then(function (res) {
         if (res.error) {
           var msg = slugErrorMessage(res.error);
-          setStatus(msg, '#B1006A');
+          setStatus(msg, '#B0006A');
+          look('bad');
           toast('error', msg);
         } else {
           currentSlug = (res.data && (res.data.slug || (res.data.value && res.data.value.slug))) || v;
           if (_vendor) _vendor.slug = currentSlug;
-          setStatus('✓ Your profile now lives at golokali.com/' + currentSlug, '#047857');
-          toast('success', 'Custom URL saved.');
+          setStatus('✓ Your profile now lives at golokali.com/' + currentSlug, '#45415A');
+          look('');
+          toast('success', 'Web address saved.');
         }
       }).catch(function () {
         toast('error', 'We couldn\u2019t reach Lokali, so nothing changed. Check your connection and try again.');
@@ -544,10 +617,12 @@
     if (del) {
       var delCard = document.createElement('div');
       delCard.id = 'settings-delete-confirm';
-      delCard.style.cssText = 'display:none;width:100%;box-sizing:border-box;margin-top:14px;padding:14px 16px;' +
-        "border:1px solid #F3D6D6;border-radius:12px;background:#FDF7F7;font-family:'Plus Jakarta Sans',sans-serif;";
+      // Redraw 2026-12-07: the delete steps open in place in a white box with a soft rose
+      // edge; words, order and checks unchanged.
+      delCard.style.cssText = 'display:none;width:100%;box-sizing:border-box;margin-top:12px;padding:18px;' +
+        "border:1px solid #F2B8D6;border-radius:14px;background:#fff;color:#45415A;font-family:'Plus Jakarta Sans',sans-serif;";
       var delHelp = document.createElement('div');
-      delHelp.style.cssText = 'font-size:13px;line-height:1.45;color:#6B6580;margin-bottom:10px;';
+      delHelp.style.cssText = 'font-size:14px;line-height:1.5;color:#45415A;margin-bottom:10px;';
       delHelp.appendChild(document.createTextNode('Type '));
       var bTag = document.createElement('b'); bTag.textContent = 'DELETE';
       delHelp.appendChild(bTag);
@@ -556,8 +631,8 @@
       // (increment-only counter; a forfeited slot never reopens or comes back).
       if (_vendor && _vendor.is_founding_member) {
         var foundWarn = document.createElement('div');
-        foundWarn.style.cssText = 'margin:0 0 10px;padding:8px 10px;border-radius:8px;' +
-          "background:#FBEFD6;color:#9A6B00;font-size:13px;font-weight:600;font-family:'Plus Jakarta Sans',sans-serif;";
+        foundWarn.style.cssText = 'margin:0 0 14px;padding:14px 16px;border-radius:12px;' +
+          "background:#FDE6F2;color:#B0006A;font-size:14px;line-height:1.5;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;";
         foundWarn.textContent = 'Heads up: you’re a founding vendor. Deleting permanently retires your founding spot and today’s rate, which you keep for as long as you stay. It can’t be undone or reclaimed.';
         delCard.appendChild(foundWarn);
       }
@@ -576,22 +651,22 @@
       ];
       var exitReason = '';
       var surveyWrap = document.createElement('div');
-      surveyWrap.style.cssText = 'margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #F3D6D6;';
+      surveyWrap.style.cssText = 'margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #E7E1F3;';
       var sTitle = document.createElement('div');
-      sTitle.style.cssText = 'font-size:13px;line-height:1.45;font-weight:600;color:#4A4761;margin-bottom:8px;';
+      sTitle.style.cssText = 'font-size:16px;line-height:1.45;font-weight:700;color:#45415A;margin-bottom:10px;';
       sTitle.textContent = 'Before you go: why are you leaving? (optional)';
       surveyWrap.appendChild(sTitle);
       var pillRow = document.createElement('div');
-      pillRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;';
+      pillRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;';
       var exitComment = document.createElement('textarea');
       exitComment.rows = 2;
       exitComment.placeholder = 'Anything we could have done better? (optional)';
       exitComment.style.cssText = 'width:100%;max-width:100%;box-sizing:border-box;display:none;' +
-        'margin-bottom:2px;padding:9px 12px;border:1px solid #ECE8F8;border-radius:10px;font:inherit;resize:vertical;';
-      var pillOff = 'font-family:inherit;font-size:12.5px;line-height:1.3;text-align:left;padding:7px 12px;' +
-        'border-radius:999px;cursor:pointer;transition:all .12s;background:#fff;border:1px solid #E4E2F0;color:#4A4761;';
-      var pillOn = 'font-family:inherit;font-size:12.5px;line-height:1.3;text-align:left;padding:7px 12px;' +
-        'border-radius:999px;cursor:pointer;transition:all .12s;background:#6002EE;border:1px solid #6002EE;color:#fff;font-weight:600;';
+        'margin-bottom:2px;padding:12px 14px;border:1px solid #9478DC;border-radius:12px;font:inherit;font-size:16px;color:#45415A;resize:vertical;';
+      var pillOff = 'font-family:inherit;font-size:14px;font-weight:600;line-height:1.3;text-align:left;min-height:44px;padding:0 14px;' +
+        'border-radius:22px;cursor:pointer;background:#fff;border:1px solid #E7E1F3;color:#45415A;';
+      var pillOn = 'font-family:inherit;font-size:14px;font-weight:700;line-height:1.3;text-align:left;min-height:44px;padding:0 14px;' +
+        'border-radius:22px;cursor:pointer;background:#F6F4FA;border:1px solid #45415A;color:#45415A;';
       EXIT_REASONS.forEach(function (r) {
         var b = document.createElement('button');
         b.type = 'button'; b.textContent = r[1]; b.style.cssText = pillOff;
@@ -609,13 +684,13 @@
 
       var delIn = document.createElement('input');
       delIn.type = 'text'; delIn.placeholder = 'Type DELETE';
-      delIn.style.cssText = 'max-width:180px;margin-right:8px;padding:9px 12px;border:1px solid #ECE8F8;border-radius:10px;font:inherit;';
+      delIn.style.cssText = 'width:200px;max-width:100%;box-sizing:border-box;height:48px;margin:0 8px 8px 0;padding:0 14px;border:1px solid #9478DC;border-radius:12px;font:inherit;font-size:16px;color:#45415A;vertical-align:middle;';
       var delGo = document.createElement('button');
       delGo.type = 'button'; delGo.textContent = 'Permanently delete';
-      delGo.style.cssText = 'padding:9px 16px;border:0;border-radius:999px;background:#E0245E;color:#fff;font:inherit;font-weight:600;cursor:pointer;margin-right:8px;';
+      delGo.style.cssText = 'min-height:48px;padding:0 22px;border:0;border-radius:12px;background:#B0006A;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;margin:0 8px 8px 0;vertical-align:middle;';
       var delNo = document.createElement('button');
       delNo.type = 'button'; delNo.textContent = 'Cancel';
-      delNo.style.cssText = 'padding:9px 16px;border:1px solid #ECE8F8;border-radius:999px;background:#fff;color:#231D3F;font:inherit;font-weight:600;cursor:pointer;';
+      delNo.style.cssText = 'min-height:48px;padding:0 16px;border:1px solid #45415A;border-radius:12px;background:#fff;color:#45415A;font:inherit;font-size:16px;font-weight:600;cursor:pointer;margin:0 0 8px;vertical-align:middle;';
       delCard.appendChild(surveyWrap); delCard.appendChild(delHelp); delCard.appendChild(delIn); delCard.appendChild(delGo); delCard.appendChild(delNo);
       // Drop the card BELOW the whole [description | button] flex row (as a sibling
       // of that row) so it spans full width, instead of being trapped in the
@@ -696,110 +771,211 @@
   // name, is hidden.
   // ---------------------------------------------------------------------------
   var FONT = "'Plus Jakarta Sans',sans-serif";
+  // Redraw 2026-12-07 (docs/design/dashboard-rest-2026-12/settings, built from the approved
+  // home v6): one quiet page of rows with thin lines, no boxed cards, no capitals, sizes
+  // 32/19/16/14/12, ink #45415A, violet #6002EE only for the screen's one main button,
+  // lavender #9478DC switches, rose #B0006A on #FDE6F2 for attention. Look only: every id,
+  // save path and confirmation is unchanged. Webflow's own blocks are restyled under
+  // body.lok-set-page (set by regroup()).
+  var INK = '#45415A', SOFT = '#6E6A85', LINE = '#E7E1F3';
+  var PG = 'body.lok-set-page ';
   var RG_CSS =
-    '.lok-set-jump{display:flex;gap:8px;overflow-x:auto;margin:4px 0 18px;padding-bottom:2px;-webkit-overflow-scrolling:touch;}' +
-    '.lok-set-jump a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #DEDAEE;border-radius:100px;background:#fff;' +
-      'font-family:' + FONT + ';font-size:13.5px;font-weight:700;color:#4A4761;text-decoration:none;}' +
-    '.lok-set-jump a:hover,.lok-set-jump a:focus-visible{border-color:#D4BFF9;color:#6002EE;}' +
-    '.lok-set-sec{scroll-margin-top:84px;}' +
-    '.lok-set-sub{font-family:' + FONT + ';font-size:13.5px;color:#6E6A85;margin:-4px 0 12px;}' +
-    '.lok-set-grp{font-family:' + FONT + ';font-size:12px;line-height:1.45;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6E6A85;margin:18px 0 6px;}' +
-    '.lok-set-grp:first-of-type{margin-top:4px;}' +
-    '.lok-set-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 14px;margin:0 0 10px;border:1px solid #DEDAEE;border-radius:12px;' +
-      'background:#F7F6FC;text-decoration:none;font-family:' + FONT + ';}' +
-    '.lok-set-link:hover,.lok-set-link:focus-visible{border-color:#D4BFF9;background:#EEE6FF;}' +
-    '.lok-set-link b{display:block;font-size:15px;font-weight:600;color:#1A1829;}' +
-    '.lok-set-link span{display:block;font-size:13px;line-height:1.45;color:#6E6A85;}' +
-    '.lok-set-link i{font-style:normal;font-size:14px;font-weight:700;color:#6002EE;flex:0 0 auto;}' +
+    // Page title and the line under it
+    PG + '.div-block-45{margin-bottom:0 !important;}' +
+    PG + '.div-block-45 .heading-20{font-family:' + FONT + ';font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.9px;color:' + INK + ';align-self:flex-start;}' +
+    PG + '.div-block-45 .subheader{font-family:' + FONT + ';font-size:16px;line-height:1.5;color:' + SOFT + ';margin-top:8px;max-width:620px;}' +
+    '@media (min-width:992px){' + PG + '.div-block-45 .heading-20{font-size:32px;}}' +
+    // Section list: a sliding row of buttons; on a wide laptop a sticky list on the left
+    '.lok-set-grid{margin-top:20px;font-family:' + FONT + ';}' +
+    '.lok-set-jump{display:flex;gap:8px;overflow-x:auto;margin:0 0 4px;padding:0 0 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}' +
+    '.lok-set-jump::-webkit-scrollbar{display:none;}' +
+    // The button row scrolls sideways inside the page; without this its full width
+    // pushed the whole page wider than a phone.
+    '@media (max-width:1179px){.lok-set-jump{contain:inline-size;}}' +
+    'html ' + PG + '.div-block-39{min-width:0;}' +
+    '.lok-set-jump a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid ' + LINE + ';border-radius:22px;background:#fff;' +
+      'font-family:' + FONT + ';font-size:14px;font-weight:600;color:' + INK + ';text-decoration:none;}' +
+    '.lok-set-jump a.on{border-color:' + INK + ';}' +
+    '.lok-set-jump a:hover{background:#F6F4FA;}' +
+    '.lok-set-jump a:focus-visible,.lok-set-grid a:focus-visible,.lok-set-grid button:focus-visible{outline:2px solid #6002EE;outline-offset:2px;}' +
+    '@media (min-width:1180px){' +
+      'html ' + PG + '.div-block-39{max-width:1060px !important;}' +
+      '.lok-set-grid{display:grid;grid-template-columns:200px minmax(0,720px);column-gap:64px;margin-top:8px;align-items:start;}' +
+      '.lok-set-jump{flex-direction:column;gap:2px;overflow:visible;position:sticky;top:24px;align-self:start;margin:32px 0 0;padding:0;}' +
+      '.lok-set-jump a{border:0;border-radius:10px;padding:0 12px;background:none;}' +
+      '.lok-set-jump a.on{background:#F6F4FA;font-weight:700;}' +
+    '}' +
+    '@media (min-width:992px) and (max-width:1179px){.lok-set-grid>.w-form{max-width:720px;}}' +
+    // Sections: no cards, just a head and rows
+    '.lok-set-grid .w-form form>section,.lok-set-grid #lok-verify-section,.lok-set-grid #lokali-pay-moved{background:transparent !important;box-shadow:none !important;border:0 !important;border-radius:0 !important;padding:0 !important;margin:0 !important;}' +
+    '.lok-set-sec{scroll-margin-top:84px;color:' + INK + ';font-family:' + FONT + ';}' +
+    '.lok-set-sec .form-heading-div{margin:44px 0 4px !important;gap:0 !important;}' +
+    '.lok-set-grid .w-form form>section.lok-set-sec:first-child .form-heading-div{margin-top:28px !important;}' +
+    '.lok-set-sec .form-heading-div .heading-icon,.lok-set-sec .form-heading-div img,.lok-set-sec .form-heading-div svg{display:none !important;}' +
+    '.lok-set-sec .section-heading{font-family:' + FONT + ' !important;font-size:19px !important;line-height:1.3;font-weight:800 !important;letter-spacing:-.3px;color:' + INK + ' !important;}' +
+    '.lok-set-sub{font-family:' + FONT + ';font-size:14px;line-height:1.5;color:' + SOFT + ';margin:0 0 12px;}' +
+    '.lok-set-grp{font-family:' + FONT + ';font-size:14px;line-height:1.45;font-weight:700;color:' + SOFT + ';margin:24px 0 0;padding:0 0 8px;border-bottom:1px solid ' + LINE + ';}' +
+    '.lok-set-sec .settings-lokali-text,.lok-set-sec .settings-lokali-text a{color:' + SOFT + ' !important;font-size:14px;line-height:1.45;margin-right:0;}' +
+    // You: names, then Email / How you sign in as lined rows
+    '.lok-set-sec .div-block-154{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px;}' +
+    '@media (min-width:600px){.lok-set-sec .div-block-154{grid-template-columns:1fr 1fr;}}' +
+    '.lok-set-sec .settings-header{font-family:' + FONT + ';font-size:14px !important;line-height:1.4;font-weight:600;color:' + INK + ' !important;margin:0 0 6px;}' +
+    '.lok-set-sec input.input,.lok-set-sec input[type="text"]:not(#lok-slug-input),.lok-set-sec input[type="email"],.lok-sf input{box-sizing:border-box;height:48px;min-height:48px !important;padding:0 14px !important;border:1px solid #9478DC !important;border-radius:12px !important;' +
+      'background:#fff;font-family:' + FONT + ';font-size:16px !important;color:' + INK + ' !important;outline:none;box-shadow:none;}' +
+    '.lok-set-sec input.input:focus,.lok-set-sec input[type="text"]:focus,.lok-set-sec input[type="email"]:focus,.lok-sf input:focus{box-shadow:0 0 0 3px #E3D6FB !important;border-color:#9478DC !important;}' +
+    '.lok-set-sec .div-block-156,.lok-set-sec .div-block-157{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center;min-height:72px;box-sizing:border-box;padding:12px 0;margin:0 !important;border-bottom:1px solid ' + LINE + ';}' +
+    '.lok-set-sec .div-block-156{margin-top:20px !important;border-top:1px solid ' + LINE + ';}' +
+    '.lok-set-sec .div-block-156>.settings-header,.lok-set-sec .div-block-157>.settings-header{grid-column:1;font-size:16px !important;margin:0;line-height:1.35;}' +
+    '.lok-set-sec .div-block-155{display:contents;}' +
+    '.lok-set-sec .div-block-155>.settings-lokali-text{grid-column:1;margin-top:2px;overflow-wrap:anywhere;}' +
+    '.lok-set-sec .div-block-155>a{grid-column:2;grid-row:1 / span 2;}' +
+    // Text links (Change email, Manage sign-in): 44px tall, ink, underlined
+    '.lok-set-sec .link-block-6{display:inline-flex;align-items:center;min-height:44px;padding:0 2px !important;margin:0 !important;text-decoration:none;}' +
+    '.lok-set-sec .div-block-155 .text-link{font-family:' + FONT + ';font-size:14px;font-weight:600;color:' + INK + ' !important;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#C9C2DA;}' +
+    // Rows with a switch
+    '.lok-set-sec .div-block-160,.lok-set-sec .div-block-162,.lok-set-sec .div-block-163{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;box-sizing:border-box;padding:12px 0;margin:0 !important;border-bottom:1px solid ' + LINE + ';}' +
+    '.lok-set-sec .div-block-160>div:first-child,.lok-set-sec .div-block-162>div:first-child,.lok-set-sec .div-block-163>div:first-child{flex:1 1 auto;min-width:0;}' +
+    '.lok-set-sec .notifications-header,.lok-set-sec .visibility-header{font-family:' + FONT + ';font-size:16px;line-height:1.35;font-weight:600;color:' + INK + ';white-space:normal;margin:0;}' +
+    '.lok-set-sec .div-block-160 .settings-lokali-text,.lok-set-sec .div-block-162 .settings-lokali-text{margin-top:2px;}' +
+    '.lok-set-sec .div-block-161,.lok-set-sec .div-block-164{display:flex;align-items:center;flex-wrap:wrap;gap:4px 0;}' +
+    '.lok-set-sec .plan-badge{display:inline-flex;align-items:center;height:24px;padding:0 10px;margin-left:8px;border:0;border-radius:12px;background:#EEE6FD;color:#5F5B78;text-transform:none;}' +
+    '.lok-set-sec .plan-badge .text-block-93{font-family:' + FONT + ';font-size:12px;font-weight:700;color:#5F5B78;text-transform:none;letter-spacing:0;}' +
+    '.lok-set-sec .lok-set-pauserow{margin-top:20px !important;border-top:1px solid ' + LINE + ';}' +
+    '.lok-set-sec .lk-toggle{opacity:1 !important;}' +
     '.lok-set-tog{display:flex !important;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto;margin:0 !important;padding:0 !important;}' +
     // .w-embed carries clearfix ::before/::after; as flex items they put a gap to the
     // RIGHT of the switch, so a tapped switch sat 8px left of its neighbours.
     '.lok-set-tog::before,.lok-set-tog::after{display:none !important;content:none !important;}' +
     '.lok-set-tog label.lk-toggle{margin:0 !important;flex:0 0 auto;}' +
-    // Billing row: the native lilac pill was built around one sentence-long link.
-    '.lok-set-sec .div-block-158.stripe{background:transparent !important;padding:0 !important;border-radius:0 !important;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}' +
-    '.lok-set-sec .div-block-158.stripe .lok-set-billnote{flex:1 1 240px;min-width:0;}' +
-    '.lok-set-sec .div-block-158.stripe a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid #DEDAEE;border-radius:10px;background:#fff;text-decoration:none;flex:0 0 auto;}' +
-    '.lok-set-sec .div-block-158.stripe a:hover{border-color:#D4BFF9;background:#EEE6FF;}' +
-    '.lok-set-sec .div-block-158.stripe a img{display:none;}' +
-    '.lok-set-sec .div-block-158.stripe a .text-link{font-family:' + FONT + ';font-size:14px;font-weight:700;color:#4A4761;margin:0;}' +
-    '.lok-set-saved{font-family:' + FONT + ';font-size:12.5px;line-height:1.45;font-weight:700;color:#1B7A4B;opacity:0;transition:opacity .2s;min-width:42px;text-align:right;}' +
+    '.lok-set-saved{font-family:' + FONT + ';font-size:12px;line-height:1.45;font-weight:700;color:' + SOFT + ';opacity:0;transition:opacity .2s;min-width:40px;text-align:right;margin-right:4px;}' +
     '.lok-set-saved.on{opacity:1;}' +
-    '.lok-set-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #D4BFF9;background:#fff;' +
-      'font-family:' + FONT + ';font-size:14px;font-weight:700;color:#6002EE;cursor:pointer;flex:0 0 auto;}' +
-    '.lok-set-btn:hover{background:#EEE6FF;}' +
-    '.lok-set-btn.pri{background:#6002EE;border-color:#6002EE;color:#fff;}.lok-set-btn.pri:hover{background:#6002EE;opacity:.88;}' +
-    '.lok-set-btn.quiet{border-color:#DEDAEE;color:#4A4761;}' +
+    // Rows that go somewhere (Not taking new clients, Away): whole row taps, arrow on the right
+    '.lok-set-link{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;box-sizing:border-box;padding:12px 0;margin:0;border-bottom:1px solid ' + LINE + ';' +
+      'background:none;text-decoration:none;font-family:' + FONT + ';color:' + INK + ';}' +
+    '.lok-set-sub+.lok-set-link{border-top:1px solid ' + LINE + ';}' +
+    '.lok-set-link>div{flex:1 1 auto;min-width:0;}' +
+    '.lok-set-link b{display:block;font-size:16px;line-height:1.35;font-weight:600;color:' + INK + ';}' +
+    '.lok-set-link span{display:block;font-size:14px;line-height:1.45;color:' + SOFT + ';margin-top:2px;}' +
+    '.lok-set-link i{display:inline-flex;align-items:center;gap:12px;font-style:normal;font-size:14px;font-weight:400;color:' + SOFT + ';flex:0 0 auto;}' +
+    '.lok-set-link i::after{content:"›";font-size:20px;line-height:1;color:#8A84A3;}' +
+    '.lok-set-link:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#C9C2DA;}' +
+    '@media (max-width:599px){.lok-set-link i{font-size:0;gap:0;}.lok-set-link i::after{font-size:20px;}}' +
+    // Plan and billing: the plan row (filled by lokali-billing.js) and the card row
+    '.lok-set-sec .div-block-159{margin:0 !important;padding:12px 0;border-top:1px solid ' + LINE + ';border-bottom:1px solid ' + LINE + ';}' +
+    '.lok-set-sec .div-block-159>.settings-header{position:absolute !important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}' +
+    '.lok-set-sec #settings-current-plan{display:grid !important;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;row-gap:2px;align-items:center;padding:0 !important;background:transparent !important;border-radius:0;}' +
+    '.lok-set-sec #settings-current-plan>.settings-lokali-text{grid-column:1;font-size:16px !important;font-weight:600;color:' + INK + ' !important;line-height:1.35;}' +
+    '.lok-set-sec #settings-current-plan>.lok-set-plannote{grid-column:1;font-family:' + FONT + ';font-size:14px;line-height:1.45;color:' + SOFT + ';margin:0;}' +
+    '.lok-set-sec #settings-current-plan>.lok-set-planacts,.lok-set-sec #settings-current-plan>a{grid-column:2;grid-row:1 / span 2;margin:0;}' +
+    PG + '#settings-current-plan .lok-set-planacts{gap:12px;flex-wrap:wrap;justify-content:flex-end;}' +
+    PG + '#settings-current-plan .lok-set-planacts a.link-block-6,' + PG + '#settings-current-plan>a.link-block-6{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px !important;border:1px solid ' + INK + ';border-radius:12px;background:#fff !important;text-decoration:none;}' +
+    PG + '#settings-current-plan .lok-set-planacts a.link-block-6 .text-link,' + PG + '#settings-current-plan>a.link-block-6 .text-link{color:' + INK + ' !important;font-size:16px;font-weight:600;}' +
+    PG + '#settings-current-plan .lok-set-plandown{display:inline-flex;align-items:center;min-height:44px;font-family:' + FONT + ';font-size:14px;font-weight:600;color:' + INK + ';text-decoration-color:#C9C2DA;text-underline-offset:3px;}' +
+    // Free: the plan row is the page's one lavender block, Upgrade its one violet button
+    '.lok-set-free .div-block-159{border:0 !important;padding:0 !important;}' +
+    PG + '.lok-set-free #settings-current-plan{display:block !important;background:#EEE6FD !important;border-radius:16px !important;padding:24px 22px !important;}' +
+    '.lok-set-free #settings-current-plan>.settings-lokali-text{font-size:14px !important;font-weight:600;color:#5F5B78 !important;}' +
+    '.lok-set-free #settings-current-plan>.lok-set-plannote{font-size:19px;line-height:1.3;font-weight:800;color:' + INK + ';margin:6px 0 0;}' +
+    '.lok-set-free #settings-current-plan>.lok-set-planacts{display:flex;justify-content:flex-start;margin-top:16px;}' +
+    PG + '.lok-set-free #settings-current-plan .lok-set-planacts a.link-block-6,' + PG + '.lok-set-free #settings-current-plan>a.link-block-6{min-height:48px;padding:0 22px !important;border-color:#6002EE;background:#6002EE !important;}' +
+    PG + '.lok-set-free #settings-current-plan .lok-set-planacts a.link-block-6 .text-link,' + PG + '.lok-set-free #settings-current-plan>a.link-block-6 .text-link{color:#fff !important;font-weight:700;}' +
+    '.lok-set-billrow{display:grid;grid-template-columns:minmax(0,1fr);padding:12px 0;min-height:72px;box-sizing:border-box;border-bottom:1px solid ' + LINE + ';}' +
+    '.lok-set-billrow>.settings-header{font-size:16px !important;line-height:1.35;margin:0 0 2px;}' +
+    '.lok-set-sec .div-block-158.stripe{background:transparent !important;padding:0 !important;margin:0 !important;border-radius:0 !important;display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;}' +
+    '.lok-set-sec .div-block-158.stripe .lok-set-billnote{flex:1 1 240px;min-width:0;}' +
+    '.lok-set-sec .div-block-158.stripe a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px !important;border:0;background:none !important;text-decoration:none;flex:0 0 auto;}' +
+    '.lok-set-sec .div-block-158.stripe a img{display:none;}' +
+    '.lok-set-sec .div-block-158.stripe a .text-link{font-family:' + FONT + ';font-size:14px;font-weight:600;color:' + INK + ' !important;margin:0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#C9C2DA;}' +
+    // 'Card payments moved' (drawn by lokali-get-paid.js) sits here as one more row
+    '.lok-set-grid #lokali-pay-moved{display:flex !important;align-items:center;justify-content:space-between;gap:16px;min-height:72px;padding:12px 0 !important;border-bottom:1px solid ' + LINE + ' !important;font-family:' + FONT + ';}' +
+    '.lok-set-grid #lokali-pay-moved p{margin:0;font-size:14px;line-height:1.45;color:' + SOFT + ';}' +
+    '.lok-set-grid #lokali-pay-moved p strong{display:block;font-size:16px;font-weight:600;color:' + INK + ';margin-bottom:2px;}' +
+    '.lok-set-grid #lokali-pay-moved a{display:inline-flex;align-items:center;gap:12px;min-height:44px;font-size:14px;font-weight:400;color:' + SOFT + ' !important;text-decoration:none;white-space:nowrap;background:none !important;border:0 !important;padding:0 !important;}' +
+    '.lok-set-grid #lokali-pay-moved a::after{content:"›";font-size:20px;line-height:1;color:#8A84A3;}' +
+    // Buttons: quiet outline by default, one violet main button, text buttons, rose for remove
+    '.lok-set-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid ' + INK + ';background:#fff;' +
+      'font-family:' + FONT + ';font-size:16px;font-weight:600;color:' + INK + ';cursor:pointer;flex:0 0 auto;white-space:nowrap;text-decoration:none;}' +
+    '.lok-set-btn:hover{background:#F6F4FA;}' +
+    '.lok-set-btn.pri{min-height:48px;padding:0 22px;background:#6002EE;border-color:#6002EE;color:#fff;font-weight:700;}.lok-set-btn.pri:hover{background:#5200CC;}' +
+    '.lok-set-btn.quiet{border-color:transparent;background:none;padding:0 2px;font-size:14px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#C9C2DA;}' +
+    '.lok-set-btn.quiet:hover{background:none;text-decoration-color:' + INK + ';}' +
     // #215 Your storefronts (link / switch / disconnect)
-    '.lok-set-btn.danger{border-color:#F3C6C6;color:#B42318;}.lok-set-btn.danger:hover{background:#FDF1F1;}' +
+    '.lok-set-btn.danger{min-height:44px;padding:0 22px;background:#B0006A;border-color:#B0006A;color:#fff;font-weight:700;}.lok-set-btn.danger:hover{background:#94005A;}' +
     '.lok-set-btn[disabled]{opacity:.55;cursor:default;}' +
-    '.lok-sf{font-family:' + FONT + ';margin:0 0 8px;scroll-margin-top:84px;}' +
-    '.lok-sf-head{font-size:15px;line-height:1.45;font-weight:700;color:#1A1829;margin:22px 0 4px;}' +
-    '.lok-set-other .lok-set-sub + .lok-sf .lok-sf-head{margin-top:4px;}' +
-    '.lok-sf-sub{font-size:13.5px;line-height:1.5;color:#6E6A85;margin:0 0 12px;}' +
-    '.lok-sf-list{display:flex;flex-direction:column;gap:8px;margin:0 0 12px;}' +
-    '.lok-sf-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 12px 10px 10px;border:1px solid #DEDAEE;border-radius:12px;background:#fff;}' +
-    '.lok-sf-row.is-current{background:#F7F6FC;}' +
-    '.lok-sf-av{position:relative;width:40px;height:40px;border-radius:10px;background:#F0E6FF;color:#6002EE;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto;text-transform:uppercase;}' +
-    '.lok-sf-av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:10px;box-shadow:inset 0 0 0 1px #EEEDF6;}' +
-    // #215b hot-pink unread dot (#EE0290, F 2026-10-12 'brighter') on the logo + a pink count line
-    // (the count text stays #B1006A: #EE0290 is 4.2:1, under AA for 13px text).
-    '.lok-sf-pdot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#EE0290;box-shadow:0 0 0 2px #fff;}' +
-    '.lok-sf-txt span.new{color:#B1006A;font-weight:700;}' +
-    '.lok-sf-txt{flex:1 1 auto;min-width:0;}' +
-    '.lok-sf-txt b{display:block;font-size:15px;font-weight:600;color:#1A1829;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-    '.lok-sf-txt span{display:block;font-size:13px;line-height:1.45;color:#6E6A85;}' +
-    '.lok-sf-txt span.on{color:#1B7A4B;font-weight:600;}' +
-    '.lok-sf-acts{display:flex;gap:8px;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end;}' +
+    '.lok-sf{font-family:' + FONT + ';margin:0;scroll-margin-top:84px;color:' + INK + ';}' +
+    '.lok-sf-head{font-size:16px;line-height:1.4;font-weight:700;color:' + INK + ';margin:28px 0 2px;}' +
+    '.lok-set-other .lok-set-sub + .lok-sf .lok-sf-head{margin-top:8px;}' +
+    '.lok-sf-sub{font-size:14px;line-height:1.5;color:' + SOFT + ';margin:0 0 12px;}' +
+    '.lok-sf-list{display:flex;flex-direction:column;gap:0;margin:0;border-top:1px solid ' + LINE + ';}' +
+    '.lok-sf-list:empty{display:none;}' +
+    '.lok-sf-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;min-height:72px;box-sizing:border-box;padding:12px 0;border:0;border-bottom:1px solid ' + LINE + ';border-radius:0;background:transparent;}' +
+    '.lok-sf-row.is-current{background:transparent;}' +
+    '.lok-sf-av{position:relative;width:40px;height:40px;border-radius:12px;background:#EEE6FD;color:' + INK + ';font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto;text-transform:uppercase;}' +
+    '#lok-pl .lok-sf-av{border-radius:50%;}' +
+    '.lok-sf-av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;box-shadow:inset 0 0 0 1px ' + LINE + ';}' +
+    '.lok-sf-pdot{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#B0006A;box-shadow:0 0 0 2px #fff;}' +
+    '.lok-sf-txt{flex:1 1 160px;min-width:0;}' +
+    '.lok-sf-txt b{display:block;font-size:16px;line-height:1.35;font-weight:600;color:' + INK + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+    '.lok-sf-txt span{display:block;font-size:14px;line-height:1.45;color:' + SOFT + ';margin-top:2px;}' +
+    '.lok-sf-txt span.on{color:' + SOFT + ';font-weight:500;}' +
+    '.lok-sf-txt span.new{color:#B0006A;font-weight:700;}' +
+    '.lok-sf-acts{display:flex;align-items:center;gap:8px 12px;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end;margin-left:auto;}' +
+    '.lok-sf-row>.lok-sf-acts:not(.lok-sf-confirm) .lok-set-btn.quiet{order:-1;}' +
+    '.lok-sf-confirm{flex:1 1 100%;justify-content:flex-start;padding-left:56px;}' +
     '.lok-sf-form{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;}' +
-    '.lok-sf-form input{flex:1 1 240px;min-width:0;min-height:44px;padding:0 14px;border:1.5px solid #DEDAEE;border-radius:10px;background:#FDFCFF;font-family:' + FONT + ';font-size:15px;color:#1A1829;outline:none;}' +
-    '.lok-sf-form input:focus{border-color:#6002EE;box-shadow:0 0 0 3px rgba(96,2,238,.12);}' +
-    '.lok-sf-msg{font-size:13.5px;line-height:1.5;margin:10px 0 0;color:#6E6A85;}' +
-    '.lok-sf-msg.err{color:#B42318;}.lok-sf-msg.ok{color:#1B7A4B;}' +
-    '.lok-sf-ask{border:1px solid #D4BFF9;background:#F7F3FF;border-radius:14px;padding:16px;margin:0 0 14px;}' +
-    '.lok-sf-ask b{display:block;font-size:16px;font-weight:700;color:#1A1829;margin:0 0 4px;}' +
-    '.lok-sf-ask p{font-size:14px;line-height:1.5;color:#4A4761;margin:0 0 12px;}' +
-    '.lok-sf-ask .lok-sf-acts{justify-content:flex-start;}' +
+    '.lok-sf-form input{flex:1 1 240px;min-width:0;}' +
+    '.lok-sf-msg{font-size:14px;line-height:1.5;margin:10px 0 0;color:' + SOFT + ';}' +
+    '.lok-sf-msg.err{color:#B0006A;font-weight:600;}.lok-sf-msg.ok{color:' + INK + ';font-weight:600;}' +
+    '.lok-sf-ask{border:1px solid ' + LINE + ';background:#fff;border-radius:14px;padding:18px;margin:0 0 14px;}' +
+    '.lok-sf-ask b{display:block;font-size:16px;line-height:1.4;font-weight:700;color:' + INK + ';margin:0 0 4px;}' +
+    '.lok-sf-ask p{font-size:14px;line-height:1.5;color:' + INK + ';margin:0 0 12px;}' +
+    '.lok-sf-ask .lok-sf-acts{justify-content:flex-start;margin-left:0;}' +
     // #217 Add another business / Link your storefronts panels
-    '.lok-sf-btns{display:flex;gap:10px;flex-wrap:wrap;}' +
-    '.lok-sf-panel{border:1px solid #DEDAEE;background:#FDFCFF;border-radius:14px;padding:16px;margin:12px 0 0;}' +
-    '.lok-sf-panel>b{display:block;font-size:16px;font-weight:700;color:#1A1829;margin:0 0 12px;}' +
+    '.lok-sf-btns{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:16px;}' +
+    '.lok-sf-panel{border:1px solid ' + LINE + ';background:#fff;border-radius:14px;padding:18px;margin:12px 0 0;}' +
+    '.lok-sf-panel>b{display:block;font-size:16px;font-weight:700;color:' + INK + ';margin:0 0 12px;}' +
     '.lok-sf-field{display:block;margin:0 0 14px;}' +
-    '.lok-sf-field>span{display:block;font-size:13px;line-height:1.45;font-weight:600;color:#4A4761;margin:0 0 6px;}' +
-    '.lok-sf-field input{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:0 14px;border:1.5px solid #DEDAEE;border-radius:10px;background:#fff;font-family:' + FONT + ';font-size:15px;color:#1A1829;outline:none;}' +
-    '.lok-sf-field input:focus{border-color:#6002EE;box-shadow:0 0 0 3px rgba(96,2,238,.12);}' +
-    '.lok-sf-hint{font-size:13px;line-height:1.5;color:#6E6A85;margin:6px 0 12px;overflow-wrap:anywhere;}' +
-    '.lok-sf-field .lok-sf-hint{margin-bottom:0;}' +
-    '.lok-sf-panel .lok-sf-acts{justify-content:flex-start;}' +
-    '.lok-sf-panel .lok-sf-form input{background:#fff;}' +
-    '@media (max-width:560px){.lok-sf-row{flex-wrap:wrap;}.lok-sf-acts{flex-basis:100%;justify-content:flex-start;padding-left:50px;}.lok-sf-ask .lok-sf-acts{padding-left:0;}.lok-sf-panel .lok-sf-acts{padding-left:0;}}' +
-    '.lok-set-break{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:0 0 16px;margin:0 0 16px;border-bottom:1px solid #EEEDF6;}' +
+    '.lok-sf-field>span{display:block;font-size:14px;line-height:1.4;font-weight:600;color:' + INK + ';margin:0 0 6px;}' +
+    '.lok-sf-field input{display:block;width:100%;}' +
+    '.lok-sf-hint{font-size:14px;line-height:1.5;color:' + SOFT + ';margin:6px 0 12px;overflow-wrap:anywhere;}' +
+    '.lok-sf-field .lok-sf-hint{margin-bottom:0;font-size:12px;}' +
+    '.lok-sf-panel .lok-sf-acts{justify-content:flex-start;margin-left:0;}' +
+    '@media (max-width:560px){.lok-sf-acts{flex-basis:100%;justify-content:flex-start;padding-left:56px;}.lok-sf-ask .lok-sf-acts,.lok-sf-panel .lok-sf-acts{padding-left:0;}.lok-sf-confirm{padding-left:56px;}}' +
+    // Close your account
+    '.lok-set-break{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;min-height:72px;box-sizing:border-box;padding:12px 0;margin:0;border-top:1px solid ' + LINE + ';border-bottom:1px solid ' + LINE + ';}' +
     '.lok-set-break>div{flex:1 1 240px;min-width:0;}' +
-    '.lok-set-break b{display:block;font-family:' + FONT + ';font-size:15px;font-weight:700;color:#1A1829;}' +
-    '.lok-set-break span{display:block;font-family:' + FONT + ';font-size:13.5px;color:#6E6A85;}' +
+    '.lok-set-break b{display:block;font-family:' + FONT + ';font-size:16px;line-height:1.35;font-weight:600;color:' + INK + ';}' +
+    '.lok-set-break span{display:block;font-family:' + FONT + ';font-size:14px;line-height:1.45;color:' + SOFT + ';margin-top:2px;}' +
+    '.lok-set-break.off{background:#FDE6F2;border:0;border-radius:16px;padding:20px;margin:0 0 4px;}' +
+    '.lok-set-break.off b{font-size:14px;font-weight:700;color:#B0006A;}' +
+    '.lok-set-break.off span{font-size:16px;color:' + INK + ';}' +
+    '.lok-set-sec .div-block-165{display:flex !important;flex-flow:row wrap !important;align-items:center;justify-content:space-between;gap:8px 16px;min-height:72px;box-sizing:border-box;padding:12px 0;margin:0 !important;border-bottom:1px solid ' + LINE + ';}' +
+    '.lok-set-sec .div-block-167{flex:1 1 240px;min-width:0;margin:0;}' +
+    '.lok-set-sec .danger-heading{font-family:' + FONT + ';font-size:16px;line-height:1.35;font-weight:600;color:' + INK + ';}' +
+    '.lok-set-sec .div-block-167 .settings-lokali-text{margin-top:2px;}' +
+    '.lok-set-sec .link-block-7{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;}' +
+    '.lok-set-sec #settings-delete .text-block-94{border:0 !important;padding:0 2px !important;max-width:none;background:none !important;font-family:' + FONT + ';font-size:14px;font-weight:600;color:#B0006A !important;' +
+      'text-decoration:underline;text-underline-offset:3px;text-decoration-color:#F2B8D6;}' +
     '#lok-set-namebar{display:none;position:sticky;bottom:12px;z-index:50;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;padding:10px 12px 10px 16px;' +
-      'background:#fff;border:1px solid #D4BFF9;border-radius:14px;box-shadow:0 10px 28px rgba(38,10,80,.16);font-family:' + FONT + ';font-size:14px;font-weight:600;color:#1A1829;}' +
+      'background:#fff;border:1px solid ' + LINE + ';border-radius:14px;box-shadow:0 6px 24px rgba(69,65,90,.18);font-family:' + FONT + ';font-size:14px;font-weight:600;color:' + INK + ';}' +
     '#lok-set-namebar.on{display:flex;}' +
     '#lok-set-namebar>span:last-child{display:flex;gap:8px;}' +
-    // Phone: the longer switch titles must wrap instead of pushing the switch
-    // off the card (the title + plan badge pair was a no-wrap flex row).
-    '.lok-set-sec .div-block-161,.lok-set-sec .div-block-164{flex-wrap:wrap;}' +
-    '.lok-set-sec .div-block-160>div:first-child,.lok-set-sec .div-block-162>div:first-child,.lok-set-sec .div-block-163>div:first-child{flex:1 1 auto;min-width:0;}' +
-    // 2026-09-21, measured on the live signed-in page (F's Chrome): bring this page to the
-    // same floor as the shopper hub: AA text, 44px tap areas, 16px fields.
-    // Slate #6E6A85 was 3.28:1 on white; #6E6A85 is 5.17:1.
-    '.lok-set-sec .settings-header,.lok-set-sec .settings-lokali-text,.lok-set-sec .settings-lokali-text a{color:#6E6A85 !important;}' +
-    // #EE0290 was 4.16:1 at 14px; #D1007E is 5.23:1.
-    '.lok-set-sec #settings-delete .text-block-94{color:#D1007E !important;}' +
-    // Fields under 16px make iOS zoom the whole page on focus (name fields were 12px).
-    '.lok-set-sec input[type="text"],.lok-set-sec input[type="email"],.lok-set-sec input:not([type]),#lok-slug-input{font-size:16px !important;}' +
-    '#lok-slug-input{min-height:44px;box-sizing:border-box;}' +
-    // Text links were 26px tall: same look, 44px tap area.
-    '.lok-set-sec .link-block-6{display:inline-flex;align-items:center;min-height:44px;}' +
-    // Switches stay 44x24 to the eye; the hit area grows to 44px tall.
-    '.lok-set-tog label.lk-toggle{position:relative;}' +
-    '.lok-set-tog label.lk-toggle::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px;}' +
-    '@media (prefers-reduced-motion:reduce){.lok-set-saved{transition:none;}}';
+    // This phone (ships with the Lokali Pay icon work; see LOK_SET_THIS_PHONE)
+    '.lok-set-phone fieldset{border:0;margin:0;padding:0;min-width:0;}' +
+    '.lok-set-phone legend{font-family:' + FONT + ';font-size:16px;font-weight:700;color:' + INK + ';padding:0;margin:0 0 6px;}' +
+    '.lok-set-rad{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid ' + LINE + ';font-family:' + FONT + ';font-size:16px;font-weight:500;color:' + INK + ';cursor:pointer;margin:0;}' +
+    '.lok-set-rad:first-of-type{border-top:1px solid ' + LINE + ';}' +
+    '.lok-set-rad input{width:22px;height:22px;margin:0;accent-color:' + INK + ';flex:none;}' +
+    '.lok-set-rad input:focus-visible{outline:2px solid #6002EE;outline-offset:2px;}' +
+    '.lok-set-phone .lok-set-phmsg{font-family:' + FONT + ';font-size:14px;color:' + INK + ';margin:8px 0 0;}' +
+    '.lok-set-phone .lok-set-phmsg:empty{display:none;}' +
+    '.lok-set-pinkrow{display:flex;align-items:center;gap:16px;width:100%;min-height:72px;margin-top:16px;padding:12px 0;border:0;border-top:1px solid ' + LINE + ';border-bottom:1px solid ' + LINE + ';background:none;text-align:left;cursor:pointer;font-family:' + FONT + ';}' +
+    '.lok-set-pinkl{flex:none;width:40px;height:40px;border-radius:10px;background:#fff;border:1px solid ' + LINE + ';color:#EE0290;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center;}' +
+    '.lok-set-pinkrow b{flex:1;font-size:16px;font-weight:600;color:' + INK + ';}' +
+    '.lok-set-pinkrow::after{content:"›";font-size:20px;color:#8A84A3;transition:transform .15s;}' +
+    '.lok-set-pinkrow[aria-expanded="true"]::after{transform:rotate(90deg);}' +
+    '.lok-set-phone .lok-set-pinkbox p{font-family:' + FONT + ';font-size:16px;line-height:1.5;color:' + INK + ';margin:12px 0;}' +
+    '@media (prefers-reduced-motion:reduce){.lok-set-saved,.lok-set-pinkrow::after{transition:none;}}';
 
   function sectionOf(id) { var e = $(id); return e && e.closest ? e.closest('section') : null; }
   function toggleInput(id) { var t = $(id); return t ? (t.tagName === 'INPUT' ? t : inputOf(t)) : null; }
@@ -867,6 +1043,8 @@
     var btn = $('lok-set-hide'); if (!btn) return;
     var live = !(_vendor && _vendor.is_active === false);
     btn.textContent = live ? 'Hide my storefront' : 'Show my storefront again';
+    btn.classList.toggle('pri', !live);
+    var row = btn.parentNode; if (row && row.classList) row.classList.toggle('off', !live);
     var t = $('lok-set-break-title'), d = $('lok-set-break-desc');
     if (t) t.textContent = live ? 'Need a break?' : 'Your storefront is hidden';
     if (d) d.textContent = live
@@ -933,7 +1111,7 @@
     var anchor = $('toggle-notify-announcements');
     var ref = anchor && anchor.closest ? anchor.closest('.div-block-160') : null;
     if (!ref) return;
-    var row = mk('div', ref.className || 'div-block-160');
+    var row = mk('div', (ref.className || 'div-block-160') + ' lok-set-pauserow');
     var txt = mk('div');
     txt.appendChild(mk('div', 'notifications-header', 'Pause every optional email'));
     txt.appendChild(mk('div', 'settings-lokali-text', 'Customer messages still reach you.'));
@@ -1005,7 +1183,7 @@
       var em = document.createElement('input'); em.type = 'email'; em.maxLength = 254; em.autocomplete = 'off'; em.placeholder = 'you@gmail.com';
       lab.appendChild(em); f.appendChild(lab);
       var acts = mk('div', 'lok-sf-acts');
-      var go = mk('button', 'lok-set-btn pri', 'Send the link'); go.type = 'submit'; acts.appendChild(go);
+      var go = mk('button', 'lok-set-btn', 'Send the link'); go.type = 'submit'; acts.appendChild(go); // redraw 12-07: quiet (the form is always open)
       if (state && state.pending) {
         var cancel = mk('button', 'lok-set-btn quiet', 'Cancel'); cancel.type = 'button';
         cancel.addEventListener('click', function () { formOpen = false; say('', ''); render(); });
@@ -1043,7 +1221,7 @@
         row.appendChild(txt);
         var acts = mk('div', 'lok-sf-acts');
         if (!confirmOff) {
-          var sw = mk('button', 'lok-set-btn pri', 'Switch to shopping'); sw.type = 'button';
+          var sw = mk('button', 'lok-set-btn', 'Switch to shopping'); sw.type = 'button';
           sw.addEventListener('click', function () {
             sw.disabled = true; sw.textContent = 'Switching…';
             PL.switchTo().then(function (r) {
@@ -1053,7 +1231,7 @@
           });
           var dc = mk('button', 'lok-set-btn quiet', 'Disconnect'); dc.type = 'button';
           dc.addEventListener('click', function () { confirmOff = true; say('', ''); render(); });
-          acts.appendChild(sw); acts.appendChild(dc);
+          acts.appendChild(dc); acts.appendChild(sw);
         }
         row.appendChild(acts);
         body.appendChild(row);
@@ -1192,7 +1370,7 @@
           row.appendChild(txt);
           var acts = mk('div', 'lok-sf-acts');
           if (!sf.current) {
-            var sw = mk('button', 'lok-set-btn pri', 'Switch to'); sw.type = 'button';
+            var sw = mk('button', 'lok-set-btn', 'Switch to'); sw.type = 'button';
             sw.addEventListener('click', function () { switchTo(sf, sw); });
             acts.appendChild(sw);
           }
@@ -1208,7 +1386,7 @@
       // storefront on a "+" version of this login's email) and Link your
       // storefronts (#215, one that already has its own login).
       var btns = mk('div', 'lok-sf-btns');
-      var addBtn = mk('button', 'lok-set-btn' + (linked.length ? ' quiet' : ' pri'), 'Add another business'); addBtn.type = 'button';
+      var addBtn = mk('button', 'lok-set-btn', 'Add another business'); addBtn.type = 'button'; // redraw 12-07: quiet outline; Send the email is the violet one
       var linkBtn = mk('button', 'lok-set-btn quiet', linked.length ? 'Connect another one' : 'Connect one that has its own login'); linkBtn.type = 'button';
       addBtn.setAttribute('aria-expanded', open === 'add' ? 'true' : 'false');
       linkBtn.setAttribute('aria-expanded', open === 'link' ? 'true' : 'false');
@@ -1285,7 +1463,7 @@
       var inp = document.createElement('input'); inp.type = 'email'; inp.autocomplete = 'off'; inp.maxLength = 254;
       inp.placeholder = 'Login email of your other storefront';
       inp.setAttribute('aria-label', 'Login email of your other storefront');
-      var go = mk('button', 'lok-set-btn pri', 'Send the link'); go.type = 'submit';
+      var go = mk('button', 'lok-set-btn', 'Send the link'); go.type = 'submit';
       form.appendChild(inp); form.appendChild(go); p.appendChild(form);
       form.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -1308,7 +1486,7 @@
       var acts = row.querySelector('.lok-sf-acts'); acts.style.display = 'none';
       var box = mk('div', 'lok-sf-acts lok-sf-confirm');
       var q = mk('span', '', sf.current ? 'Disconnect ' + mine + ' from the others?' : 'Disconnect ' + (sf.business_name || 'this storefront') + '?');
-      q.style.cssText = 'font-size:13.5px;color:#4A4761;align-self:center;';
+      q.style.cssText = 'font-size:14px;font-weight:600;color:#45415A;align-self:center;';
       var yes = mk('button', 'lok-set-btn danger', 'Disconnect'); yes.type = 'button';
       var no = mk('button', 'lok-set-btn quiet', 'Keep'); no.type = 'button';
       box.appendChild(q); box.appendChild(yes); box.appendChild(no); row.appendChild(box);
@@ -1426,7 +1604,7 @@
         // SEC-103 (2026-10-14): name the LOGIN behind the request and say plainly what linking grants.
         ask.appendChild(mk('p', '', 'Someone signed in to ' + (d.from_business || 'that storefront') + (d.from_email_masked ? ' (login ' + d.from_email_masked + ')' : '') + ' asked to link it with this one.'));
         var warn = mk('p', '', 'Linking gives full access. Anyone who can sign in to ' + (d.from_business || 'that storefront') + ' will be able to open and change this storefront without your password: its leads and customer messages, listings, settings and billing. The same goes the other way.');
-        warn.style.cssText = 'background:#FFF4E5;border-radius:10px;padding:12px 14px;color:#3A2A12;';
+        warn.style.cssText = 'background:#FDE6F2;border-radius:12px;padding:14px 16px;color:#45415A;'; // redraw 12-07: rose, words unchanged
         ask.appendChild(warn);
         ask.appendChild(mk('p', '', 'Only confirm if you run both storefronts yourself and you recognize that login. Lokali staff will never ask you to link your storefront.'));
         var acts = mk('div', 'lok-sf-acts');
@@ -1461,6 +1639,97 @@
     handleIncoming();
   }
 
+  // Section list: the row of buttons (phone) or the side list (laptop) marks the
+  // section in view. Reading the page only; nothing saved.
+  function mountJumpSpy(jump, secs) {
+    var links = Array.prototype.slice.call(jump.querySelectorAll('a'));
+    function mark(id) {
+      links.forEach(function (a) {
+        var on = a.getAttribute('href') === '#' + id;
+        a.classList.toggle('on', on);
+        if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      });
+    }
+    links.forEach(function (a) { a.addEventListener('click', function () { mark(a.getAttribute('href').slice(1)); }); });
+    if (secs[0]) mark(secs[0].id);
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      var best = null;
+      entries.forEach(function (e) { if (e.isIntersecting && (!best || e.boundingClientRect.top < best.boundingClientRect.top)) best = e; });
+      if (best && best.target.id) mark(best.target.id);
+    }, { rootMargin: '-15% 0px -70% 0px' });
+    secs.forEach(function (s) { if (s) io.observe(s); });
+  }
+
+  // ---- This phone (drawing 8: what the Lokali icon on the home screen opens) ----
+  // OFF until the Lokali Pay icon work ships (branch take-home-card). The choice
+  // below is only read by code that is NOT live yet: the head snippet that sends
+  // the installed icon to Take a payment (docs/webflow/site-head-icon-opens-orders.html),
+  // Take a payment opening itself on ?take=1, and the pink icon's ?payicon=1 setup
+  // page. Turn this on in the same release as those. The section only shows inside
+  // the installed app, and only once the dashboard has marked this phone as able to
+  // take card payments (lok_icon_orders), so nobody sees a choice that does nothing.
+  var LOK_SET_THIS_PHONE = false;
+  var ICON_ORDERS_KEY = 'lok_icon_orders', ICON_CHOICE_KEY = 'lok_icon_choice';
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function isInstalledApp() {
+    try { return window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); } catch (e) { return false; }
+  }
+  function thisPhoneShown() {
+    if (!LOK_SET_THIS_PHONE) return false;
+    var f = lsGet(ICON_ORDERS_KEY);
+    return isInstalledApp() && (f === '1' || f === 'dash');
+  }
+  function buildThisPhone(cls) {
+    var sec = mk('section', cls + ' lok-set-phone');
+    sec.innerHTML = '<div class="form-heading-div"><div class="section-heading"></div></div>';
+    sec.appendChild(mk('div', 'lok-set-sub', 'Choose what the Lokali icon on this phone opens.'));
+    var fs = mk('fieldset');
+    fs.appendChild(mk('legend', '', 'This Lokali icon opens'));
+    var choice = lsGet(ICON_CHOICE_KEY) === 'dash' ? 'dash' : 'take';
+    var msg = mk('div', 'lok-set-phmsg'); msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite');
+    [['take', 'Take a payment'], ['dash', 'My dashboard']].forEach(function (o) {
+      var lb = mk('label', 'lok-set-rad');
+      var r = mk('input'); r.type = 'radio'; r.name = 'lok-icon-opens'; r.value = o[0]; r.checked = choice === o[0];
+      lb.appendChild(r); lb.appendChild(mk('span', '', o[1]));
+      r.addEventListener('change', function () {
+        if (!r.checked) return;
+        // Same two keys the branch's dashboard writes (writeIconFlag): this browser only.
+        lsSet(ICON_CHOICE_KEY, o[0]);
+        lsSet(ICON_ORDERS_KEY, o[0] === 'dash' ? 'dash' : '1');
+        msg.textContent = 'Saved. Next time you tap this icon it opens ' + (o[0] === 'dash' ? 'your dashboard.' : 'Take a payment.');
+      });
+      fs.appendChild(lb);
+    });
+    fs.appendChild(msg);
+    sec.appendChild(fs);
+    var ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(ua)) {
+      var btn = mk('button', 'lok-set-pinkrow'); btn.type = 'button'; btn.setAttribute('aria-expanded', 'false');
+      btn.appendChild(mk('span', 'lok-set-pinkl', 'L')); btn.lastChild.setAttribute('aria-hidden', 'true');
+      btn.appendChild(mk('b', '', 'Want two icons? Add a pink Lokali Pay icon'));
+      var box = mk('div', 'lok-set-pinkbox'); box.hidden = true; box.id = 'lok-set-pinkbox';
+      btn.setAttribute('aria-controls', box.id);
+      box.appendChild(mk('p', '', 'Each icon remembers its own choice. Copy this link, open it in Safari, and follow the steps there. You’ll log in once in the new icon.'));
+      var copy = mk('button', 'lok-set-btn', 'Copy link'); copy.type = 'button';
+      box.appendChild(copy);
+      btn.addEventListener('click', function () {
+        var open = box.hidden; box.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      copy.addEventListener('click', function () {
+        var link = location.origin + '/vendor-dashboard/dashboard?payicon=1';
+        var done = function () { toast('success', 'Link copied. Open it in Safari.'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, function () { window.prompt('Copy this link:', link); });
+        else window.prompt('Copy this link:', link);
+      });
+      sec.appendChild(btn); sec.appendChild(box);
+    } else if (/Android/.test(ua)) {
+      sec.appendChild(mk('div', 'lok-set-sub', 'Tip: press and hold the Lokali icon to open either one.'));
+    }
+    return sec;
+  }
+
   function regroup() {
     if ($('lok-set-css')) return;
     var sYou = sectionOf('settings-email'), sPlan = sectionOf('settings-current-plan'),
@@ -1468,6 +1737,7 @@
         sClose = sectionOf('settings-delete');
     if (!sYou || !sPlan || !sMail || !sStore || !sClose || !sYou.parentNode) return;
     var st = mk('style'); st.id = 'lok-set-css'; st.textContent = RG_CSS; document.head.appendChild(st);
+    document.body.classList.add('lok-set-page');
     var form = sYou.parentNode;
 
     // Order. The Get Verified card is injected by the page embed right after the
@@ -1494,8 +1764,12 @@
     mountPersonalCard(sOther); // #253
     var hasOther = !!($('lok-sf') || $('lok-pl'));
     if (!hasOther) sOther.parentNode.removeChild(sOther);
+    // This phone (drawing 8). Waits for the Lokali Pay icon work: see LOK_SET_THIS_PHONE.
+    var sPhone = thisPhoneShown() ? buildThisPhone(sYou.className.replace(/\blok-set-sec\b/, '').trim()) : null;
+    if (sPhone) form.insertBefore(sPhone, hasOther ? sOther : sClose);
     var secs = [[sYou, 'set-you', 'You'], [sStore, 'set-storefront', 'Your storefront'], [sMail, 'set-emails', 'Emails'],
                 [sPlan, 'set-plan', 'Plan and billing']];
+    if (sPhone) secs.push([sPhone, 'set-phone', 'This phone']);
     if (hasOther) secs.push([sOther, 'set-other', 'Other accounts']);
     secs.push([sClose, 'set-close', 'Close your account']);
     var jump = mk('nav', 'lok-set-jump'); jump.setAttribute('aria-label', 'Settings sections');
@@ -1507,7 +1781,14 @@
       jump.appendChild(a);
     });
     var formWrap = form.parentNode;
-    if (formWrap && formWrap.parentNode) formWrap.parentNode.insertBefore(jump, formWrap);
+    if (formWrap && formWrap.parentNode) {
+      // The list and the form share one grid: a row of buttons on a phone, a sticky
+      // list on the left of a wide laptop.
+      var grid = mk('div', 'lok-set-grid');
+      formWrap.parentNode.insertBefore(grid, formWrap);
+      grid.appendChild(jump); grid.appendChild(formWrap);
+      mountJumpSpy(jump, secs.map(function (x) { return x[0]; }));
+    }
 
     // Header: the Save button only ever saved the name; the name bar replaces it.
     var saveBtn = $('settings-save-btn'); if (saveBtn) saveBtn.style.display = 'none';
@@ -1528,8 +1809,15 @@
       var pwBlock = cp.closest ? cp.closest('.div-block-157') : null;
       var pwHead = pwBlock ? pwBlock.querySelector('.settings-header') : null;
       // Sibling labels (FIRST NAME, EMAIL) are TYPED in capitals in Webflow, not CSS-uppercased.
-      if (pwHead && !pwHead.children.length) pwHead.textContent = 'HOW YOU SIGN IN';
+      if (pwHead && !pwHead.children.length) pwHead.textContent = 'How you sign in';
     }
+    // The redraw has no capitals: the labels typed in capitals in Webflow read as sentences.
+    var CAPS = { 'FIRST NAME': 'First name', 'LAST NAME': 'Last name', 'EMAIL': 'Email', 'CURRENT PLAN': 'Current plan', 'BILLING': 'Card and invoices' };
+    Array.prototype.forEach.call(form.querySelectorAll('.settings-header'), function (h) {
+      if (h.children.length) return;
+      var raw = String(h.textContent || '').replace(/\u00a0/g, ' ').trim(); // Webflow types some with no-break spaces
+      if (CAPS[raw]) h.textContent = CAPS[raw];
+    });
     var bar = mk('div'); bar.id = 'lok-set-namebar';
     bar.appendChild(mk('span', '', 'You changed your name'));
     var acts = mk('span');
@@ -1613,6 +1901,8 @@
     // #230: 'Change plan' (lokali-billing.js refines it to 'Upgrade' on Free and
     // adds the plan sentence + a Downgrade to Free link once billing is known).
     var vp = document.querySelector('#settings-view-plans .text-link'); if (vp) vp.textContent = 'Change plan';
+    // Free: the plan row is the page's one lavender block with the violet Upgrade (look only).
+    sPlan.classList.toggle('lok-set-free', !isPro());
     var stripeLink = document.querySelector('.div-block-158.stripe a');
     // lokali-billing.js turns this row into "Set up billing" for a comped vendor
     // (data-lokali-setup-plan); leave its wording alone when it has.
@@ -1620,9 +1910,12 @@
       var sl = stripeLink.querySelector('.text-link') || stripeLink;
       sl.textContent = 'Manage card and invoices';
       if (!stripeLink.parentNode.querySelector('.lok-set-billnote')) {
-        stripeLink.parentNode.insertBefore(mk('div', 'settings-lokali-text lok-set-billnote', 'Your card, invoices and receipts open in Stripe, our payment partner, on a secure page. Plan changes happen above.'), stripeLink);
+        stripeLink.parentNode.insertBefore(mk('div', 'settings-lokali-text lok-set-billnote', 'Your card, invoices and receipts open in Stripe, our payment partner, on a secure page.'), stripeLink);
       }
     }
+    var billBox = document.querySelector('.div-block-158.stripe');
+    var billRow = billBox && billBox.parentNode !== sPlan ? billBox.parentNode : null;
+    if (billRow && billRow.classList) billRow.classList.add('lok-set-billrow');
 
     // Close your account: the gentle option first, and a true delete sentence
     // (the route deletes at once; nobody at Lokali reviews it).

@@ -239,7 +239,7 @@ const LokaliServicesPage = (() => {
         '#services-add-btn{width:100%!important;justify-content:center;}' +
         L + ' .lok-seg{display:flex;min-width:0;width:100%;}' +
         L + ' select#services-sort,' + L + ' #services-sort{display:none!important;}' +
-        S + '.lok-grid{gap:0;}' +
+        S + '.lok-grid{gap:0;grid-template-columns:minmax(0,1fr)!important;}' +
         S + ' .lok-gspot{display:none;}' +
         S + ' .lok-gc{display:grid!important;grid-template-columns:64px minmax(0,1fr) 44px 44px;column-gap:12px;align-items:center;border:0!important;border-bottom:1px solid #E7E1F3!important;border-radius:0;box-sizing:border-box;min-height:88px;margin:0!important;padding:12px 0!important;overflow:visible;box-shadow:none;}' +
         S + ' .lok-gc:hover{box-shadow:none!important;border-color:#E7E1F3;}' +

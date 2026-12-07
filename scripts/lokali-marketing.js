@@ -112,6 +112,152 @@
   }
 
   // ---- styles ----------------------------------------------------------------
+
+  // ---- Redraw 2026-12-07 (docs/design/dashboard-rest-2026-12/marketing) --------
+  // Look only. The page opens with the one thing every vendor should do (copy your
+  // link: the page's one lavender block and one violet button), then the two codes,
+  // each with its options under it, then the launch post. Every button keeps its
+  // data-act and every id stays; the two code inks stay (violet = finding you,
+  // blue = reviews). Rules sit after the older sheet so they win; class names the
+  // dashboard frame also styles (.mkt-mini-row, .mkt-mini-bd) are not used.
+  var V6_INK = '#45415A', V6_SOFT = '#6E6A85', V6_LINE = '#E7E1F3';
+  var ICO_COPY = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+  var ICO_DL = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
+  var ICO_LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  var ICO_QR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2z"/></svg>';
+  var ICO_STORE_L = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0A2.7 2.7 0 0 1 4 11z"/><path d="M5 13v7h14v-7"/></svg>';
+  var ICO_STAR_L = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
+  var ICO_INFO_L = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+  var V6_P = '.lok-mkt ';
+  var V6_CSS =
+    '.lok-mkt{max-width:1100px;color:' + V6_INK + ';font-family:' + FONT + ';}' +
+    V6_P + 'button:focus-visible,' + V6_P + 'a:focus-visible,' + V6_P + 'input:focus-visible{outline:2px solid #6002EE;outline-offset:2px;}' +
+    V6_P + 'svg[aria-hidden]{flex:0 0 auto;}' +
+    // Buttons: quiet ink outline everywhere; the hero's Copy your link is the one violet button
+    V6_P + '.mkt-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid ' + V6_INK + ';border-radius:12px;background:#fff;' +
+      'font-family:' + FONT + ';font-size:16px;font-weight:600;color:' + V6_INK + ';cursor:pointer;text-decoration:none;white-space:nowrap;}' +
+    V6_P + '.mkt-btn:hover{background:#F6F4FA;}' +
+    V6_P + '.mkt-btn svg{width:18px;height:18px;}' +
+    V6_P + '.mkt-btn.pri{min-height:48px;padding:0 22px;background:#6002EE;border-color:#6002EE;color:#fff;font-weight:700;}' + V6_P + '.mkt-btn.pri:hover{background:#5200CC;}' +
+    V6_P + '.mkt-btn[disabled]{opacity:.6;cursor:default;}' +
+    V6_P + '.mkt-tbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;border:0;background:none;font-family:' + FONT + ';font-size:16px;font-weight:600;color:' + V6_INK + ';' +
+      'text-decoration:underline;text-underline-offset:3px;text-decoration-color:#C9C2DA;cursor:pointer;}' +
+    V6_P + '.mkt-tbtn:hover{text-decoration-color:' + V6_INK + ';}' +
+    V6_P + '.mkt-btns{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;}' +
+    // Hero: the page's one lavender block
+    V6_P + '.mkt-hero{background:#EEE6FD;border-radius:16px;padding:18px;margin:4px 0 0;}' +
+    V6_P + '.mkt-hero-lb{display:none;margin:0 0 8px;font-size:14px;font-weight:500;color:' + V6_INK + ';}' +
+    V6_P + '.mkt-hero-h{margin:0;font-size:19px;line-height:1.25;font-weight:800;letter-spacing:-.4px;color:' + V6_INK + ';max-width:600px;}' +
+    V6_P + '.mkt-hero-url{margin:8px 0 14px;font-size:14px;font-weight:500;color:' + V6_INK + ';overflow-wrap:anywhere;}' +
+    V6_P + '.mkt-hero .mkt-btns{flex-wrap:nowrap;gap:12px;}' +
+    V6_P + '.mkt-hero-view{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:' + V6_INK + ';text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9F98B8;white-space:nowrap;}' +
+    // Section heads
+    V6_P + '.mkt-sec{margin:44px 0 0;}' +
+    V6_P + '.mkt-h2{margin:0 0 4px;font-size:19px;line-height:1.3;font-weight:800;letter-spacing:-.3px;color:' + V6_INK + ';}' +
+    V6_P + '.mkt-sub{margin:0 0 16px;font-size:14px;line-height:1.5;color:' + V6_SOFT + ';max-width:none;}' +
+    V6_P + '.mkt-note{margin:8px 0 0;font-size:14px;line-height:1.5;color:' + V6_SOFT + ';}' +
+    // The two codes: tiles, then each code's options
+    V6_P + '.mkt-codes{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;}' +
+    V6_P + '.mkt-quick{display:contents;}' +
+    V6_P + '.mkt-mini{border:1px solid ' + V6_LINE + ';border-radius:16px;background:#fff;padding:14px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;overflow:visible;min-width:0;}' +
+    V6_P + '.mkt-mini-code{line-height:0;}' +
+    V6_P + '.mkt-mini-code svg{display:block;width:120px;height:120px;max-width:100%;}' +
+    V6_P + '.mkt-mini-tx{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;}' +
+    V6_P + '.mkt-tile-lb{order:-2;margin:0;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:' + V6_INK + ';}' +
+    V6_P + '.mkt-tile-lb i{width:8px;height:8px;border-radius:50%;background:' + BRAND + ';}' +
+    V6_P + '.mkt-mini.review .mkt-tile-lb i{background:' + REVIEW_BLUE + ';}' +
+    V6_P + '.mkt-tile-sub{margin:0;font-size:14px;line-height:1.45;color:' + V6_SOFT + ';}' +
+    V6_P + '.mkt-more{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:' + V6_INK + ';text-decoration:underline;text-underline-offset:3px;text-decoration-color:#C9C2DA;}' +
+    V6_P + '.mkt-card{background:transparent;border:0;border-radius:0;padding:0;margin:0;grid-column:1 / -1;scroll-margin-top:84px;}' +
+    V6_P + '.mkt-codes .mkt-card{margin-top:32px;}' +
+    V6_P + '.mkt-card .mkt-h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:19px;line-height:1.3;font-weight:800;letter-spacing:-.3px;color:' + V6_INK + ';}' +
+    V6_P + '.mkt-card .mkt-h3 svg{width:20px;height:20px;color:' + V6_INK + ';}' +
+    V6_P + '.mkt-url{margin:12px 0 16px;font-size:16px;line-height:1.5;color:' + V6_INK + ';overflow-wrap:anywhere;}' +
+    V6_P + '.mkt-url b{font-weight:700;}' +
+    V6_P + '.mkt-lb{margin:16px 0 6px;font-size:14px;font-weight:600;color:' + V6_INK + ';}' +
+    V6_P + '.mkt-url + .mkt-btns + .mkt-lb{margin-top:16px;}' +
+    // Center badge: a segmented control
+    V6_P + '.mkt-qr-badge{display:inline-flex;align-items:center;gap:2px;margin:16px 0 0;padding:4px;border-radius:12px;background:#F4F1FA;flex-wrap:nowrap;}' +
+    V6_P + '.mkt-qr-badge span{font-size:14px;color:' + V6_SOFT + ';margin:0 8px 0 10px;}' +
+    V6_P + '.mkt-qr-badge button{min-height:40px;padding:0 14px;border:0;border-radius:9px;background:transparent;font-family:' + FONT + ';font-size:14px;font-weight:500;color:' + V6_INK + ';cursor:pointer;}' +
+    V6_P + '.mkt-qr-badge button.on{background:#fff;font-weight:700;box-shadow:0 1px 3px rgba(69,65,90,.14);}' +
+    // Scan numbers
+    V6_P + '.mkt-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 0;max-width:500px;}' +
+    V6_P + '.mkt-stat{border:1px solid ' + V6_LINE + ';border-radius:14px;padding:10px 12px;background:#fff;min-width:0;}' +
+    V6_P + '.mkt-stat-l{font-size:14px;line-height:1.4;color:' + V6_SOFT + ';}' +
+    V6_P + '.mkt-stat-l .ph{display:none;}' +
+    V6_P + '.mkt-stat-v{font-size:30px;line-height:1.15;font-weight:800;color:' + V6_INK + ';}' +
+    V6_P + '.mkt-stat-v.none{font-size:16px;font-weight:700;line-height:1.9;}' +
+    V6_P + '.mkt-lockrow{display:flex;gap:12px;align-items:flex-start;margin:16px 0 0;padding:14px 0;border-top:1px solid ' + V6_LINE + ';border-bottom:1px solid ' + V6_LINE + ';font-size:14px;line-height:1.5;color:' + V6_SOFT + ';}' +
+    V6_P + '.mkt-lockrow b{color:' + V6_INK + ';font-weight:700;}' +
+    V6_P + '.mkt-lockrow a{color:' + V6_INK + ';font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#C9C2DA;}' +
+    V6_P + '.mkt-locktile{flex:0 0 auto;width:36px;height:36px;border-radius:10px;background:#EEE6FD;color:' + V6_INK + ';display:flex;align-items:center;justify-content:center;}' +
+    V6_P + '.mkt-locktile svg{width:18px;height:18px;}' +
+    // Get a new link
+    V6_P + '.mkt-rot{margin:16px 0 0;font-size:14px;line-height:1.5;color:' + V6_SOFT + ';}' +
+    V6_P + '.mkt-rot .mkt-tbtn{font-size:14px;min-height:44px;}' +
+    V6_P + '.mkt-rot.armed{background:#FDE6F2;border-radius:16px;padding:16px 18px;color:' + V6_INK + ';font-size:16px;}' +
+    V6_P + '.mkt-rot.armed b{display:block;font-size:14px;font-weight:700;color:#B0006A;margin:0 0 4px;}' +
+    V6_P + '.mkt-rot.armed .mkt-btns{margin-top:12px;}' +
+    V6_P + '.mkt-btn.warn{min-height:48px;background:#B0006A;border-color:#B0006A;color:#fff;font-weight:700;}' + V6_P + '.mkt-btn.warn:hover{background:#94005A;}' +
+    V6_P + '.mkt-diff{display:flex;gap:12px;align-items:flex-start;margin:16px 0 0;padding:14px 16px;background:#fff;border:1px solid ' + V6_LINE + ';border-radius:14px;font-size:14px;line-height:1.5;color:' + V6_INK + ';}' +
+    V6_P + '.mkt-diff svg{width:18px;height:18px;margin-top:2px;color:' + V6_SOFT + ';fill:none;}' +
+    V6_P + '.mkt-diff b{color:' + V6_INK + ';font-weight:700;}' +
+    // Launch post
+    V6_P + '.mkt-post-row{display:flex;flex-direction:column;gap:20px;}' +
+    // Phone: square + Story side by side at the same height (16:9 split of the width).
+    V6_P + '.mkt-post-prevs{display:grid;grid-template-columns:minmax(0,16fr) minmax(0,9fr);gap:10px;align-items:start;}' +
+    V6_P + '.mkt-post-prev{width:auto;height:auto;aspect-ratio:1/1;border:1px solid ' + V6_LINE + ';border-radius:14px;overflow:hidden;background:#F6F4FA;line-height:0;min-width:0;}' +
+    V6_P + '.mkt-post-prev canvas{width:100%;height:100%;display:block;}' +
+    V6_P + '.mkt-post-prev.mkt-post-story{width:auto;aspect-ratio:9/16;height:auto;}' +
+    V6_P + '.mkt-post-prev.mkt-post-story canvas{width:100%;height:100%;}' +
+    V6_P + '.mkt-post-side{min-width:0;}' +
+    V6_P + '.mkt-post-lbl{display:block;font-size:14px;font-weight:600;color:' + V6_INK + ';margin:0 0 6px;}' +
+    V6_P + '.mkt-post-in{display:block;width:100%;height:48px;padding:0 14px;border:1px solid #9478DC;border-radius:12px;font-size:16px;color:' + V6_INK + ';background:#fff;}' +
+    V6_P + '.mkt-post-in:focus{outline:none;box-shadow:0 0 0 3px #E3D6FB;}' +
+    V6_P + '.mkt-post-side .mkt-note{font-size:12px;}' +
+    V6_P + '.mkt-post-side .mkt-btns{margin-top:16px;}' +
+    V6_P + '.mkt-post-cap{margin:0 0 12px;background:#F6F4FA;border:0;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.55;color:' + V6_INK + ';white-space:pre-wrap;}' +
+    // Empty page (no web address yet)
+    V6_P + '.mkt-empty{text-align:center;padding:40px 16px;max-width:460px;margin:0 auto;}' +
+    V6_P + '.mkt-empty .mkt-locktile{width:48px;height:48px;border-radius:14px;margin:0 auto 12px;}' +
+    V6_P + '.mkt-empty .mkt-locktile svg{width:22px;height:22px;}' +
+    V6_P + '.mkt-empty p{margin:0 0 6px;font-size:16px;line-height:1.5;color:' + V6_SOFT + ';}' +
+    V6_P + '.mkt-empty .mkt-emptyh{font-size:19px;font-weight:800;color:' + V6_INK + ';}' +
+    V6_P + '.mkt-empty .mkt-btn{margin-top:16px;}' +
+    // Messages: white, bottom of the screen on a phone, top centre on a laptop
+    '.mkt-toast{position:fixed;left:16px;right:16px;bottom:20px;top:auto;transform:none;z-index:9999;display:none;align-items:center;gap:12px;max-width:440px;margin:0 auto;padding:14px 16px;' +
+      'background:#fff;color:' + V6_INK + ';border:1px solid ' + V6_LINE + ';border-radius:14px;box-shadow:0 8px 28px rgba(69,65,90,.18);font:500 14px/1.45 ' + FONT + ';}' +
+    '.mkt-toast.on{display:flex;}' +
+    '.mkt-toast .mkt-t-ic{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:#EEE6FD;color:' + V6_INK + ';display:flex;align-items:center;justify-content:center;font-weight:700;}' +
+    '@media (min-width:992px){.mkt-toast{top:24px;bottom:auto;left:236px;right:0;}}' +
+    // Wider screens
+    '@media (min-width:600px){' +
+      V6_P + '.mkt-hero{padding:24px 22px;}' +
+      V6_P + '.mkt-hero-lb{display:block;}' +
+      V6_P + '.mkt-hero-h{font-size:26px;letter-spacing:-.7px;}' +
+      V6_P + '.mkt-hero-url{font-size:16px;}' +
+      V6_P + '.mkt-codes{gap:16px;}' +
+      V6_P + '.mkt-post-prevs{grid-template-columns:220px 124px;}' +
+    '}' +
+    '@media (max-width:599px){' + V6_P + '.mkt-stat-l .lt{display:none;}' + V6_P + '.mkt-stat-l .ph{display:inline;}' + V6_P + '.mkt-stat-v{font-size:19px;}' +
+      V6_P + '.mkt-card .mkt-btns:not(.mkt-rvcopy) .mkt-btn{flex:1 1 0;padding:0 10px;}' + V6_P + '.mkt-rvcopy .mkt-btn{flex:1 1 100%;}}' +
+    '@media (min-width:992px){' +
+      V6_P + '.mkt-hero{padding:40px 44px;}' +
+      V6_P + '.mkt-hero-h{font-size:34px;letter-spacing:-1.1px;}' +
+      V6_P + '.mkt-post-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start;}' +
+      V6_P + '.mkt-post-prevs{grid-template-columns:300px 169px;}' +
+    '}' +
+    '@media (min-width:1180px){' +
+      V6_P + '.mkt-codes{column-gap:48px;row-gap:0;}' +
+      V6_P + '.mkt-card{grid-column:auto;}' +
+      V6_P + '.mkt-mini{flex-direction:row;text-align:left;align-items:center;gap:24px;padding:24px 28px;}' +
+      V6_P + '.mkt-mini-code svg{width:150px;height:150px;}' +
+      V6_P + '.mkt-mini-tx{align-items:flex-start;}' +
+      V6_P + '.mkt-tile-lb{order:0;}' +
+      V6_P + '.mkt-more{display:none;}' +
+    '}';
+
   function injectStyles() {
     if (document.getElementById('lok-mkt-css')) return;
     var st = document.createElement('style');
@@ -298,18 +444,28 @@
       '.mkt-mini-sub{margin:0;font-size:13px;line-height:1.45;color:#4A4761;}' +
       '.mkt-mini-more{font-size:12.5px;line-height:1.45;font-weight:600;color:' + BRAND + ';}' +
       '.mkt-mini.review .mkt-qr-dl{background:#E6EFFB;color:' + REVIEW_BLUE + ';}' +
-      '@media (max-width:600px){.mkt-card{padding:16px;}.mkt-acts{gap:0;}.mkt-mini-row{gap:8px;}.mkt-mini-bd{padding:10px;}.mkt-mini-code svg{width:96px;height:96px;}}';
+      '@media (max-width:600px){.mkt-card{padding:16px;}.mkt-acts{gap:0;}.mkt-mini-row{gap:8px;}.mkt-mini-bd{padding:10px;}.mkt-mini-code svg{width:96px;height:96px;}}' +
+      V6_CSS;
     document.head.appendChild(st);
   }
 
   var toastTimer = null;
   function toast(msg) {
     var t = document.querySelector('.mkt-toast');
-    if (!t) { t = document.createElement('div'); t.className = 'mkt-toast'; document.body.appendChild(t); }
-    t.textContent = msg;
-    t.style.display = 'block';
+    if (!t) {
+      t = document.createElement('div'); t.className = 'mkt-toast';
+      t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+      document.body.appendChild(t);
+    }
+    // Redraw 12-07: a calm white message with a check (look only; same words, same timing).
+    t.innerHTML = '';
+    var ic = document.createElement('span'); ic.className = 'mkt-t-ic'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = '\u2713';
+    var tx = document.createElement('span'); tx.textContent = msg;
+    t.appendChild(ic); t.appendChild(tx);
+    t.style.display = '';
+    t.classList.add('on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.style.display = 'none'; }, 3400);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 3400);
   }
 
   // ---- page -------------------------------------------------------------------
@@ -421,10 +577,10 @@
   Page.prototype.qrBadgeHtml = function () {
     if (!this.premium || !this.qrLogo) return '';
     var own = this.qrBadge === 'own';
-    return '<div class="mkt-qr-badge" role="group" aria-label="Center badge">' +
+    return '<div class="mkt-qr-badge" role="group" aria-label="Center of the code">' +
       '<span>Center:</span>' +
-      '<button type="button" data-act="qr-badge-l"' + (own ? '' : ' class="on"') + '>Lokali L</button>' +
-      '<button type="button" data-act="qr-badge-own"' + (own ? ' class="on"' : '') + '>Your logo</button>' +
+      '<button type="button" data-act="qr-badge-l" aria-pressed="' + (own ? 'false' : 'true') + '"' + (own ? '' : ' class="on"') + '>Lokali L</button>' +
+      '<button type="button" data-act="qr-badge-own" aria-pressed="' + (own ? 'true' : 'false') + '"' + (own ? ' class="on"' : '') + '>Your logo</button>' +
     '</div>';
   };
   Page.prototype.setQrBadge = function (which) {
@@ -435,8 +591,11 @@
 
   Page.prototype.render = function () {
     this.mount.className = 'lok-mkt';
+    // Redraw 12-07: no web address yet = the one empty page (a paid storefront
+    // without one used to get a blank page).
+    if (!this.vendor.slug) { this.mount.innerHTML = upsellHtml(); return; }
     if (this.free) {
-      this.mount.innerHTML = this.quickCodesHtml() + this.qrCardHtml() + this.reviewCardHtml() + this.postCardHtml();
+      this.mount.innerHTML = this.heroHtml() + this.codesHtml() + this.postCardHtml();
       this.bind();
       this.drawPost();
       return;
@@ -448,29 +607,48 @@
     // Events does that job now. cardHtml('showcase') / lockedShowcaseHtml stay in
     // the file unused and the marketing_entries rows stay in the database.
     this.mount.innerHTML =
-      this.quickCodesHtml() +
-      this.qrCardHtml() +
-      this.reviewCardHtml() +
+      this.heroHtml() +
+      this.codesHtml() +
       this.postCardHtml() +
       (SPOTLIGHT_CREATIVE_ENABLED && this.premium && this.spot ? this.spotlightCardHtml() : '');
     this.bind();
     this.drawPost();
   };
 
+  // Redraw 12-07: the page opens with Copy your link (same action and message as the
+  // storefront code's old Copy link, which this replaces).
+  Page.prototype.heroHtml = function () {
+    var slug = esc(this.vendor.slug);
+    return '<div class="mkt-hero">' +
+      '<p class="mkt-hero-lb">Your link</p>' +
+      '<p class="mkt-hero-h">Put your link everywhere you already talk to customers.</p>' +
+      '<p class="mkt-hero-url">golokali.com/' + slug + '</p>' +
+      '<div class="mkt-btns"><button type="button" class="mkt-btn pri" data-act="qr-copy-link">' + ICO_COPY + 'Copy your link</button>' +
+      '<a class="mkt-hero-view" href="/' + encodeURIComponent(this.vendor.slug) + '" target="_blank" rel="noopener">View storefront \u2197</a></div>' +
+    '</div>';
+  };
+  // The two codes: both tiles first, then each code's options (two columns on a wide laptop).
+  Page.prototype.codesHtml = function () {
+    var inner = this.quickCodesHtml() + this.qrCardHtml() + this.reviewCardHtml();
+    if (!inner) return '';
+    return '<section class="mkt-sec" aria-labelledby="mkt-codes-h"><h2 class="mkt-h2" id="mkt-codes-h">Your two QR codes</h2>' +
+      '<p class="mkt-sub">One helps new people find you, one asks a customer you served for a review. Print them, or show them on your phone.</p>' +
+      '<div class="mkt-codes">' + inner + '</div></section>';
+  };
+
   Page.prototype.quickCodesHtml = function () {
     if (!window.LokaliQR || !this.vendor.slug) return '';
     var mini = function (cls, head, svg, sub, act, anchor) {
-      return '<div class="mkt-mini ' + cls + '"><div class="mkt-mini-hd">' + head + '</div><div class="mkt-mini-bd">' +
-        '<div class="mkt-mini-code">' + svg + '</div><p class="mkt-mini-sub">' + sub + '</p>' +
-        '<button type="button" class="mkt-qr-dl" data-act="' + act + '">Download</button>' +
-        '<a class="mkt-mini-more" href="#' + anchor + '">More options</a></div></div>';
+      return '<div class="mkt-mini ' + cls + '"><div class="mkt-mini-code">' + svg + '</div><div class="mkt-mini-tx">' +
+        '<p class="mkt-tile-lb"><i aria-hidden="true"></i>' + head + '</p><p class="mkt-tile-sub">' + sub + '</p>' +
+        '<button type="button" class="mkt-btn" data-act="' + act + '">' + ICO_DL + 'Download</button>' +
+        '<a class="mkt-more" href="#' + anchor + '">More options</a></div></div>';
     };
-    return '<div class="mkt-card mkt-quick"><p class="mkt-h">Your two QR codes</p>' +
-      '<p class="mkt-sub">One helps new people find you, one asks a customer you served for a review. Print them, or show them on your phone.</p>' +
-      '<div class="mkt-mini-row">' +
+    // .mkt-quick has no box of its own (display:contents): redrawReviewCard() swaps it whole.
+    return '<div class="mkt-quick">' +
         mini('store', 'For everyone', window.LokaliQR.toSvg(this.qrUrl(), this.qrOpts(120, BRAND)), 'Opens your storefront', 'qr-png', 'mkt-qr-full') +
         mini('review', 'For customers', window.LokaliQR.toSvg(this.reviewUrl(), this.qrOpts(120, REVIEW_BLUE)), 'Asks for a review', 'rv-png', 'mkt-rv-full') +
-      '</div></div>';
+      '</div>';
   };
 
   // ---- #163 Your QR code ------------------------------------------------------
@@ -494,11 +672,15 @@
       var since = q.first_scan_at
         ? new Date(q.first_scan_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
         : null;
+      // Redraw 12-07: label on top, big number under it, 'None yet' instead of a zero.
+      var stat = function (lt, ph, n) {
+        n = +n || 0;
+        return '<div class="mkt-stat"><div class="mkt-stat-l"><span class="lt">' + lt + '</span><span class="ph">' + ph + '</span></div>' +
+          '<div class="mkt-stat-v' + (n ? '' : ' none') + '">' + (n ? n : 'None yet') + '</div></div>';
+      };
       statsHtml =
-        '<div class="mkt-qr-stats">' +
-          '<div class="mkt-qr-stat"><div class="mkt-qr-sv">' + (+q.total || 0) + '</div><div class="mkt-qr-sl">Scans</div></div>' +
-          '<div class="mkt-qr-stat"><div class="mkt-qr-sv">' + (+q.d30 || 0) + '</div><div class="mkt-qr-sl">Last 30 days</div></div>' +
-          '<div class="mkt-qr-stat"><div class="mkt-qr-sv">' + (+q.d7 || 0) + '</div><div class="mkt-qr-sl">This week</div></div>' +
+        '<div class="mkt-stats">' +
+          stat('Scans', 'All time', q.total) + stat('Last 30 days', '30 days', q.d30) + stat('This week', 'This week', q.d7) +
         '</div>' +
         (q.total > 0
           ? (since ? '<p class="mkt-note">Counting since ' + esc(since) + '.</p>' : '') // quick fixes 2026-11-23: the '% from a phone' line is gone
@@ -510,7 +692,7 @@
       // upgrade; the hide is server-side in vendor_qr_stats(), this copy
       // just matches it.
       statsHtml =
-        '<div class="mkt-qr-teaser">' +
+        '<div class="mkt-lockrow"><span class="mkt-locktile">' + ICO_LOCK + '</span><div>' +
           (q.has_scans
             ? '<b>Your code is getting scanned.</b> How many, how often, and from ' +
               'what devices are a Featured perk. Your full history is being saved ' +
@@ -518,29 +700,24 @@
             : 'Scan counting is already on. Your history is saved from the very ' +
               'first scan, and the stats are a Featured perk. ') +
           '<a href="/pricing">See the Featured plan</a>' +
-        '</div>';
+        '</div></div>';
       // #163b: Featured also puts the vendor's own logo in the center.
       statsHtml += '<p class="mkt-note">Featured vendors can also put their own logo in the center of the code.</p>';
     }
-    return '<div class="mkt-card store" data-kind="qr" id="mkt-qr-full">' +
-      '<div class="mkt-band store">' + ICON_STORE + ' For everyone &middot; opens your storefront</div>' +
-      '<div class="mkt-head"><p class="mkt-h">' + ICON_STORE + 'Your storefront QR code</p><span class="mkt-tag store">Opens your storefront</span></div>' +
+    // Redraw 12-07: its own Copy link left (it is the same link as Copy your link at
+    // the top of the page). No second copy of the code (expert review 2026-11-24).
+    return '<div class="mkt-card" data-kind="qr" id="mkt-qr-full">' +
+      '<h3 class="mkt-h3">' + ICO_STORE_L + 'Your storefront QR code</h3>' +
       '<p class="mkt-sub">For people who have not met you yet. Put it on flyers, table tents, business cards and packaging, anywhere people can point a camera.</p>' +
-      '<div class="mkt-qr-row">' +
-        // No second copy of the code here (expert review 2026-11-24): the same code
-        // sits in "Your two QR codes" at the top; this card keeps the options.
-        '<div class="mkt-qr-side">' +
-          '<p class="mkt-qr-url">Opens <b>golokali.com/' + esc(this.vendor.slug) + '</b>. Scans are counted automatically.</p>' +
-          '<div class="mkt-qr-btns">' +
-            '<button type="button" class="mkt-qr-dl" data-act="qr-copy-link">Copy link</button>' +
-            '<button type="button" class="mkt-qr-dl" data-act="qr-png">Download for phone and web</button>' +
-            '<button type="button" class="mkt-qr-dl" data-act="qr-svg">Download for print</button>' +
-          '</div>' +
-          '<p class="mkt-note">Print it at least 1 inch (2.5 cm) wide and keep the white border, cameras need it.</p>' +
-          '<div class="mkt-qr-badge-slot">' + this.qrBadgeHtml() + '</div>' +
-          statsHtml +
-        '</div>' +
+      '<p class="mkt-url">Opens <b>golokali.com/' + esc(this.vendor.slug) + '</b>. Scans are counted automatically.</p>' +
+      '<p class="mkt-lb">Download</p>' +
+      '<div class="mkt-btns">' +
+        '<button type="button" class="mkt-btn" data-act="qr-png" aria-label="Download for phone and web">For phone and web</button>' +
+        '<button type="button" class="mkt-btn" data-act="qr-svg" aria-label="Download for print">For print</button>' +
       '</div>' +
+      '<p class="mkt-note">Print it at least 1 inch (2.5 cm) wide and keep the white border, cameras need it.</p>' +
+      '<div class="mkt-qr-badge-slot">' + this.qrBadgeHtml() + '</div>' +
+      statsHtml +
     '</div>';
   };
 
@@ -636,27 +813,28 @@
   Page.prototype.postCardHtml = function () {
     if (!this.vendor.slug || !document.createElement('canvas').getContext) return '';
     var nm = esc(this.vendor.business_name || '');
-    return '<div class="mkt-card" data-kind="post">' +
-      '<div class="mkt-head"><p class="mkt-h">Your launch post</p></div>' +
+    return '<section class="mkt-sec mkt-post" data-kind="post" aria-labelledby="mkt-post-h">' +
+      '<h2 class="mkt-h2" id="mkt-post-h">Your launch post</h2>' +
       '<p class="mkt-sub">Made from your own photo. Post the square once and pin it, and share the Story the same day.</p>' +
       '<div class="mkt-post-row">' +
         '<div class="mkt-post-prevs">' +
           '<div class="mkt-post-prev"><canvas id="mkt-post-canvas" width="1080" height="1080" aria-label="Your launch post: ' + nm + '"></canvas></div>' +
           '<div class="mkt-post-prev mkt-post-story"><canvas id="mkt-story-canvas" width="1080" height="1920" aria-label="Your launch Story: ' + nm + '"></canvas></div>' +
         '</div>' +
-        '<div class="mkt-qr-side">' +
+        '<div class="mkt-post-side">' +
           '<label class="mkt-post-lbl" for="mkt-post-hl">The big words on your post</label>' +
           '<input type="text" id="mkt-post-hl" class="mkt-post-in" maxlength="120" placeholder="What you make, in one line">' +
           '<p class="mkt-note">Starts with your tagline. Say what you make and who it is for. This only changes the image, not your storefront.</p>' +
-          '<div class="mkt-qr-btns"><button type="button" class="mkt-qr-dl" data-act="post-png">Download post</button>' +
-          '<button type="button" class="mkt-qr-dl" data-act="post-story">Download Story</button>' +
-          '<button type="button" class="mkt-qr-dl" data-act="post-photo" id="mkt-post-photo" style="display:none">Try another photo</button>' +
-          '<button type="button" class="mkt-qr-dl" data-act="post-copy">Copy caption</button></div>' +
-          '<div class="mkt-post-cap" id="mkt-post-cap">' + esc(this.postCaption()) + '</div>' +
+          '<div class="mkt-btns"><button type="button" class="mkt-btn" data-act="post-png">' + ICO_DL + 'Download post</button>' +
+          '<button type="button" class="mkt-btn" data-act="post-story">' + ICO_DL + 'Download Story</button>' +
+          '<button type="button" class="mkt-tbtn" data-act="post-photo" id="mkt-post-photo" style="display:none">Try another photo</button></div>' +
+          '<p class="mkt-lb" id="mkt-post-caplb">Caption</p>' +
+          '<div class="mkt-post-cap" id="mkt-post-cap" aria-labelledby="mkt-post-caplb">' + esc(this.postCaption()) + '</div>' +
+          '<div class="mkt-btns"><button type="button" class="mkt-btn" data-act="post-copy">' + ICO_COPY + 'Copy caption</button></div>' +
           '<p class="mkt-note">Post 1080 x 1080, Story 1080 x 1920. The caption is a starting point, say it your way.</p>' +
         '</div>' +
       '</div>' +
-    '</div>';
+    '</section>';
   };
 
   Page.prototype.postCaption = function () {
@@ -885,25 +1063,20 @@
     var qr = '';
     // F 2026-11-10: no copy-ready text / email / packaging wording here any more.
     // Vendors get the link and the code and say it their own way.
-    return '<div class="mkt-card review" data-kind="review" id="mkt-rv-full">' +
-      '<div class="mkt-band review">' + ICON_STAR + ' For customers only &middot; asks for a review</div>' +
-      '<div class="mkt-head"><p class="mkt-h">' + ICON_STAR + 'Your review QR code</p><span class="mkt-tag review">Opens your Reviews tab, ready to post</span></div>' +
+    return '<div class="mkt-card" data-kind="review" id="mkt-rv-full">' + qr +
+      '<h3 class="mkt-h3">' + ICO_STAR_L + 'Your review QR code</h3>' +
       '<p class="mkt-sub">For customers you already served. Show it at pickup or print it on a thank-you note. The best moment to ask is right after a handoff, while the good feeling is fresh.</p>' +
-      '<div class="mkt-qr-row">' + qr +
-        '<div class="mkt-qr-side">' +
-          '<p class="mkt-qr-url">Opens your storefront right at the Reviews tab' + // quick fixes 2026-11-23: no raw link with its code, Copy link carries it
-            (self.reviewCode ? ', ready for your customer to post.' : '.') + '</p>' +
-          '<div class="mkt-qr-btns">' +
-            '<button type="button" class="mkt-qr-dl" data-act="rv-copy-link">Copy link</button>' +
-            (window.LokaliQR ? '<button type="button" class="mkt-qr-dl" data-act="rv-png">Download for phone and web</button><button type="button" class="mkt-qr-dl" data-act="rv-svg">Download for print</button>' : '') +
-          '</div>' +
-          '<p class="mkt-note">Reviews show on your Market card, and one or two change how a stranger reads it. ' + (self.reviewCode
-            ? 'Anyone you give this to can sign in and post, including customers you met in person; those reviews are labeled "Invited by the vendor".'
-            : 'Reviewers sign in first, and only people who actually contacted you through Lokali can post.') + '</p>' +
-          self.rotateRowHtml() +
-        '</div>' +
-      '</div>' +
-      '<div class="mkt-diff">' + ICON_INFO + '<div><b>Not the same as your storefront code above.</b> That one is for finding you. This one carries an invitation: whoever scans it can post a review. Keep it for customers you served.</div></div>' +
+      '<p class="mkt-url">Opens your storefront right at the Reviews tab' + // quick fixes 2026-11-23: no raw link with its code, Copy link carries it
+        (self.reviewCode ? ', ready for your customer to post.' : '.') + '</p>' +
+      '<div class="mkt-btns mkt-rvcopy"><button type="button" class="mkt-btn" data-act="rv-copy-link">' + ICO_COPY + 'Copy link</button></div>' +
+      (window.LokaliQR ? '<p class="mkt-lb">Download</p><div class="mkt-btns">' +
+        '<button type="button" class="mkt-btn" data-act="rv-png" aria-label="Download for phone and web">For phone and web</button>' +
+        '<button type="button" class="mkt-btn" data-act="rv-svg" aria-label="Download for print">For print</button></div>' : '') +
+      '<p class="mkt-note">Reviews show on your Market card, and one or two change how a stranger reads it. ' + (self.reviewCode
+        ? 'Anyone you give this to can sign in and post, including customers you met in person; those reviews are labeled "Invited by the vendor".'
+        : 'Reviewers sign in first, and only people who actually contacted you through Lokali can post.') + '</p>' +
+      self.rotateRowHtml() +
+      '<div class="mkt-diff">' + ICO_INFO_L + '<div><b>Not the same as your storefront code.</b> That one is for finding you. This one carries an invitation: whoever scans it can post a review. Keep it for customers you served.</div></div>' +
     '</div>';
   };
   // ---- "Get a new link" (SEC-074) ---------------------------------------------
@@ -920,11 +1093,12 @@
   Page.prototype.rotateRowHtml = function () {
     if (!this.canRotateReviewLink()) return '';
     if (!this.rotateArmed) {
-      return '<p class="mkt-rv-rot">Link or QR code in the wrong hands? <button type="button" data-act="rv-rotate">Get a new link</button></p>';
+      return '<p class="mkt-rot">Link or QR code in the wrong hands? <button type="button" class="mkt-tbtn" data-act="rv-rotate">Get a new link</button></p>';
     }
-    return '<p class="mkt-rv-rot" role="alert">Your current link and any QR code you printed will stop working for new reviews. Reviews you already have are not affected. ' +
-      '<button type="button" class="warn" data-act="rv-rotate-yes">Yes, get a new link</button>' +
-      '<button type="button" class="plain" data-act="rv-rotate-no">Keep this one</button></p>';
+    // Same two steps and words; redrawn as one rose block (12-07).
+    return '<div class="mkt-rot armed" role="alert"><b>Get a new link?</b>Your current link and any QR code you printed will stop working for new reviews. Reviews you already have are not affected.' +
+      '<div class="mkt-btns"><button type="button" class="mkt-btn warn" data-act="rv-rotate-yes">Yes, get a new link</button>' +
+      '<button type="button" class="mkt-tbtn" data-act="rv-rotate-no">Keep this one</button></div></div>';
   };
   // Redraw ONLY this card: a full render() would throw away a form someone has
   // open in another card. Clicks are delegated from the mount, so new buttons work.
@@ -1553,9 +1727,12 @@
   // 2026-11-24: the Showcase teaser is gone with the feature. A free storefront
   // with no web address yet gets a plain note instead of an empty page.
   function upsellHtml() {
-    return '<div class="mkt-card mkt-lock">' +
-        '<p class="mkt-lockh">Your QR codes</p>' +
+    // Redraw 12-07 (F: add the button): one kind empty page with a way forward.
+    return '<div class="mkt-empty">' +
+        '<div class="mkt-locktile">' + ICO_QR + '</div>' +
+        '<p class="mkt-emptyh">Your QR codes</p>' +
         '<p>Your QR codes show up here once your storefront has its web address.</p>' +
+        '<a class="mkt-btn pri" href="/vendor-dashboard/profile">Finish your profile</a>' +
       '</div>';
   }
   function renderUpsell(mount) {
