@@ -324,6 +324,10 @@
       '<button type="button" class="lkea-btn" data-add>Add an event</button>';
     root.appendChild(top);
     top.querySelector('[data-add]').addEventListener('click', function () { showForm(null); });
+    // F 2026-12-07 ('same with events'): while the dashed Add tile sits right under the
+    // heading (0 to 2 upcoming events) it is the one Add; the top button stays for 3+.
+    // Hidden while loading so it doesn't flash; a failed load shows it again.
+    var topAdd = top.querySelector('[data-add]'); topAdd.style.visibility = 'hidden';
     if (flash) { var f = document.createElement('p'); f.className = 'lkea-ok'; f.style.margin = '0 0 12px'; f.textContent = flash; root.appendChild(f); }
     var cols = document.createElement('div'); cols.className = 'lkea-cols';
     var main = document.createElement('div'); main.className = 'lkea-main';
@@ -343,6 +347,7 @@
       var now = Date.now();
       var up = rows.filter(function (x) { return new Date(x.ends_at || x.starts_at).getTime() + 3 * 36e5 > now && !x.canceled_at; });
       var past = rows.filter(function (x) { return up.indexOf(x) < 0; });
+      topAdd.style.visibility = ''; topAdd.style.display = up.length <= 2 ? 'none' : '';
       up.forEach(function (ev) { box.appendChild(eventCard(ev, false)); });
       var add = document.createElement('button'); add.type = 'button'; add.className = 'lkea-addtile';
       add.innerHTML = up.length ? '<b>+ Add another event</b>'
@@ -356,7 +361,7 @@
         box.appendChild(d);
       }
       drawSide(side, up);
-    }).catch(function () { box.innerHTML = '<p class="lkea-err">We could not load your events. Try again in a moment.</p>'; drawSide(side, []); });
+    }).catch(function () { topAdd.style.visibility = ''; topAdd.style.display = ''; box.innerHTML = '<p class="lkea-err">We could not load your events. Try again in a moment.</p>'; drawSide(side, []); });
   }
 
   function drawSide(side, up) {
