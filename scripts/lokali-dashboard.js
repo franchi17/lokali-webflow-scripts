@@ -712,6 +712,7 @@
     '.lok-steps li i{width:24px;height:24px;border-radius:50%;background:#F3EBFF;color:#6002EE;font-style:normal;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;}',
     '.lok-steps li b{color:#1A1829;}',
     '.lok-btns{display:flex;gap:8px;flex-wrap:wrap;}',
+    '.lok-empty-help{display:inline-block;margin-top:12px;font-size:13px;font-weight:600;color:#6002EE;text-decoration:none;}.lok-empty-help:hover{text-decoration:underline;}',
     '.lok-btn{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:8px 14px;border-radius:9px;font:700 13px/1.2 ' + LUI_FONT + ';border:1px solid #E5D4FD;background:#fff;color:#6002EE;cursor:pointer;}',
     '.lok-btn.primary{background:#6002EE;color:#fff;border-color:#6002EE;}',
     '.lok-btn:focus-visible,.lok-gc .icon-btn:focus-visible,.lok-seg>[id^="filter-pill"]:focus-visible{outline:2px solid #6002EE;outline-offset:2px;}',
@@ -971,7 +972,11 @@
             '<li><i>3</i><span><b>Save it,</b> and neighbors see it as soon as your storefront is live. Everything else can come later.</span></li>' +
           '</ul>' +
           '<div class="lok-btns"><button type="button" class="lok-btn primary" data-lui-add>Add a ' + noun + '</button>' +
-          (isP && o.onImport ? '<button type="button" class="lok-btn" data-lui-import>Import from Etsy or Shopify</button>' : '') + '</div>' +
+          (isP && o.onImport ? '<button type="button" class="lok-btn" data-lui-import>Import from a spreadsheet, Etsy or Shopify</button>' : '') + '</div>' +
+          // 2026-12-07: the page header hides its Add / Import / "How importing works"
+          // while the list is empty (one set of buttons, in this card); the page
+          // script shows the import pair only on the Featured plan.
+          (isP && o.onImport ? '<a class="lok-empty-help" data-lui-import-help href="/vendor-resources/import-guide" target="_blank" rel="noopener">How importing works</a>' : '') +
         '</div><div class="lok-ghosts">' +
           '<div class="lok-gc"><div class="lok-gc-cover" style="background-image:linear-gradient(135deg,#CFE0F7,#E6EFFB)"><div class="lok-gc-corner"><span class="lok-gc-chip" style="background:#F1ECFE;color:#6002EE">Example</span></div></div><div class="lok-gc-body"><div class="service-name">Your first ' + noun + '</div><div class="lok-gc-line"><span style="font-weight:700">' + (isP ? '$24' : 'from $60') + '</span></div><div class="lok-gc-meta"><span class="lok-tagc way">' + (isP ? 'Pickup' : 'About a week') + '</span></div></div></div>' +
           '<div class="lok-gc"><div class="lok-gc-cover ph">' + LUI_ICO.photo + '</div><div class="lok-gc-body"><div class="service-name" style="color:#6E6A85">The next one</div><div class="lok-gc-line"><span class="lok-gc-noprice">Price</span></div></div></div>' +

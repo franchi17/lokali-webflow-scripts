@@ -744,6 +744,18 @@ const LokaliProductsPage = (() => {
     fixLastCard();
   };
 
+  const setListEmpty = (empty) => {
+    if (!document.getElementById('lok-list-empty-css')) {
+      const st = document.createElement('style'); st.id = 'lok-list-empty-css';
+      st.textContent = 'body.lok-list-empty #products-add-btn,body.lok-list-empty #lok-import-btn,body.lok-list-empty #lok-import-help{display:none!important;}';
+      document.head.appendChild(st);
+    }
+    document.body.classList.toggle('lok-list-empty', !!empty);
+    // The card's import pair only works where the header import exists (Featured).
+    const box = el.emptyState();
+    if (box) box.querySelectorAll('[data-lui-import],[data-lui-import-help]').forEach((n) => { n.style.display = _isFeaturedPlan ? '' : 'none'; });
+  };
+
   const updateEmptyState = () => {
     if (loadFailed) return; // load-error card is up — don't paint the empty state over it
     const stack = el.stack();
@@ -754,6 +766,10 @@ const LokaliProductsPage = (() => {
 
     const visibleCount = stack.querySelectorAll(`${STACK_CARD_SEL}:not(.product-card--hidden)`).length;
     const noProductsEver = products.length === 0;
+    // 2026-12-07 (F: 'Yes, build both'): while there is nothing on the page, the
+    // header's Add / Import / "How importing works" buttons hide and the
+    // empty card is the one place to start; they come back with the first product.
+    setListEmpty(noProductsEver);
 
     if (visibleCount > 0) {
       if (emptyNew) emptyNew.style.display = 'none';
@@ -3497,6 +3513,7 @@ const LokaliProductsPage = (() => {
   // A failed load must not masquerade as the "Add your first product" empty
   // state (it reads as data loss). Explicit error card + retry instead.
   const renderLoadError = () => {
+    document.body.classList.remove('lok-list-empty');
     const stack = el.stack();
     const emptyNew = el.emptyState();
     const emptyFiltered = el.emptyStateFiltered();

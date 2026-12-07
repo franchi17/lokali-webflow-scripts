@@ -682,6 +682,15 @@ const LokaliServicesPage = (() => {
     fixLastCard();
   };
 
+  const setListEmpty = (empty) => {
+    if (!document.getElementById('lok-list-empty-css')) {
+      const st = document.createElement('style'); st.id = 'lok-list-empty-css';
+      st.textContent = 'body.lok-list-empty #services-add-btn{display:none!important;}';
+      document.head.appendChild(st);
+    }
+    document.body.classList.toggle('lok-list-empty', !!empty);
+  };
+
   const updateEmptyState = () => {
     if (loadFailed) return; // load-error card is up — don't paint the empty state over it
     const stack = el.stack();
@@ -692,6 +701,10 @@ const LokaliServicesPage = (() => {
 
     const visibleCount = stack.querySelectorAll(`${STACK_CARD_SEL}:not(.service-card--hidden)`).length;
     const noServicesEver = services.length === 0;
+    // 2026-12-07 (F: 'Yes, build both'): while there is nothing on the page, the
+    // header's Add button hides and the
+    // empty card is the one place to start; they come back with the first service.
+    setListEmpty(noServicesEver);
 
     if (visibleCount > 0) {
       if (emptyNew) emptyNew.style.display = 'none';
@@ -2840,6 +2853,7 @@ const LokaliServicesPage = (() => {
   // A failed load must not masquerade as the "Add your first service" empty
   // state (it reads as data loss). Explicit error card + retry instead.
   const renderLoadError = () => {
+    document.body.classList.remove('lok-list-empty');
     const stack = el.stack();
     const emptyNew = el.emptyState();
     const emptyFiltered = el.emptyStateFiltered();
