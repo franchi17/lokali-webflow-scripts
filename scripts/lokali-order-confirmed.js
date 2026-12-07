@@ -289,8 +289,12 @@
           .then(function (x) {
             if (!x.ok || !x.d.ok) throw new Error('no');
             try { if (typeof window.gtag === 'function') window.gtag('event', 'keep_in_touch', { follow: wantF, letter: wantL }); } catch (e) {}
-            var t, b;
-            if (wantF) { t = 'Almost there'; b = 'Open the email we just sent to ' + mail + ' and tap Confirm to start following ' + name + '.' + (wantL ? ' The Neighborhood Edit is on its way too.' : ''); }
+            // Worded to what the server really did (follow: sent | already | waiting | unavailable).
+            var t, b, fs = String(x.d.follow || ''), ed = wantL ? ' The Neighborhood Edit comes once a month to ' + mail + '.' : '';
+            if (wantF && fs === 'sent') { t = 'Almost there'; b = 'Open the email we just sent to ' + mail + ' and tap Confirm to start following ' + name + '.' + (wantL ? ' The Neighborhood Edit is on its way too.' : ''); }
+            else if (wantF && fs === 'already') { t = 'You already follow ' + name; b = 'Their news keeps coming each Thursday.' + ed; }
+            else if (wantF && fs === 'waiting') { t = 'Almost there'; b = 'Look for an email from Lokali at ' + mail + ' and tap Confirm to start following ' + name + '.' + ed; }
+            else if (wantF) { t = wantL ? 'You are on the list' : 'Following is not open yet'; b = 'You can follow ' + name + ' from their Lokali page once it is live.' + ed; }
             else { t = 'You are on the list'; b = 'The Neighborhood Edit comes once a month to ' + mail + '.'; }
             box.innerHTML = '<div class="kt-ok"><i>' + DONE + '</i><div><b>' + t + '</b><span>' + b + '</span></div></div>';
           })

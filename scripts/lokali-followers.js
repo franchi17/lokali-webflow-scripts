@@ -135,11 +135,13 @@
   // Best-effort: the page already drew without them.
   Page.prototype.loadExtras = function () {
     var self = this, A = window.LokaliAuth;
-    if (!A || typeof A.token !== 'function' || !this.vendor || this.vendor.id == null) return;
+    // The same storefront the account counts came from (a vendor can have two).
+    var vid = this.stats && this.stats.vendors_id != null ? this.stats.vendors_id : (this.vendor && this.vendor.id);
+    if (!A || typeof A.token !== 'function' || vid == null) return;
     var base = ((window.LOKALI_BILLING_BASE ? String(window.LOKALI_BILLING_BASE) : 'https://lokali-api.vercel.app/api/lokali')).replace(/\/$/, '');
     Promise.resolve().then(function () { return A.token(); }).then(function (jwt) {
       if (!jwt) return null;
-      return fetch(base + '/followers/extras?vendors_id=' + encodeURIComponent(self.vendor.id), { headers: { 'Authorization': 'Bearer ' + jwt } })
+      return fetch(base + '/followers/extras?vendors_id=' + encodeURIComponent(vid), { headers: { 'Authorization': 'Bearer ' + jwt } })
         .then(function (r) { return r.ok ? r.json() : null; });
     }).then(function (x) {
       if (!x || typeof x.email_followers !== 'number') return;
