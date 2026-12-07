@@ -60,7 +60,7 @@
     function hide() { if (dd) dd.style.display = 'none'; active = -1; }
     function place() {
       var r = addrInput.getBoundingClientRect();
-      dd.style.left = (r.left + window.scrollX) + 'px'; dd.style.top = (r.bottom + window.scrollY + 4) + 'px'; dd.style.width = r.width + 'px';
+      dd.style.left = (r.left + window.scrollX) + 'px'; dd.style.top = (r.bottom + window.scrollY + 6) + 'px'; dd.style.width = r.width + 'px';
     }
     function setActive(i) { items.forEach(function (it, j) { it.row.style.background = j === i ? '#F6F2FF' : '#fff'; it.row.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); active = i; }
     function pick(it) {
@@ -85,7 +85,7 @@
     function render(list) {
       if (!dd) {
         dd = document.createElement('div'); dd.setAttribute('role', 'listbox');
-        dd.style.cssText = 'position:absolute;z-index:100000;background:#fff;border:1.5px solid #E6DFF5;border-radius:12px;overflow:hidden;font-family:"Plus Jakarta Sans",sans-serif;display:none;';
+        dd.style.cssText = 'position:absolute;z-index:100000;background:#fff;border:1.5px solid #E6DFF5;border-radius:12px;overflow:hidden;font-family:"Plus Jakarta Sans",sans-serif;display:none;box-shadow:0 8px 24px rgba(69,65,90,.10);';
         document.body.appendChild(dd);
       }
       dd.innerHTML = ''; items = [];
@@ -103,6 +103,7 @@
       });
       if (!items.length) return hide();
       items[0].row.style.borderTop = '0';
+      var by = document.createElement('div'); by.style.cssText = 'padding:6px 14px;border-top:1px solid #EEE8F8;font-size:11px;color:#6E6A85;text-align:right;'; by.textContent = 'Powered by Google'; dd.appendChild(by);
       place(); dd.style.display = 'block';
     }
     addrInput.addEventListener('input', function (e) {
@@ -201,7 +202,7 @@
       '.lkea-btn2{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #E5D4FD;background:#fff;color:#6002EE;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;}',
       '.lkea-link{border:0;background:none;color:#6002EE;font-weight:600;font-size:13px;cursor:pointer;padding:6px 0;}',
       '.lkea-lbl{display:block;font-size:13px;color:#6E6A85;margin:14px 0 4px;}',
-      '.lkea-in{width:100%;min-height:46px;border:1px solid #E7E1F3;border-radius:10px;padding:0 12px;font-size:16px;color:#1A1829;background:#fff;}',
+      '.lkea-in{width:100%;min-height:46px;border:1px solid #E7E1F3;border-radius:10px;padding:0 12px;font-size:16px;color:#1A1829;background:#fff;}.lkea-in:focus{outline:none;border-color:#6002EE;box-shadow:0 0 0 3px #E9DEFF;}',
       'textarea.lkea-in{min-height:96px;padding:10px 12px;line-height:1.5;}',
       '.lkea-chips{display:flex;gap:8px;flex-wrap:wrap;}',
       '.lkea-chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #E7E1F3;background:#fff;color:#45415A;font-size:13px;cursor:pointer;}',
@@ -484,8 +485,8 @@
         '<p class="lkea-m" style="margin-top:6px;">Sales tax on tickets depends on the kind of event, so we ask once.</p></div>' +
       '<p class="lkea-m" data-freenote style="display:none;margin-top:8px;">No card, no Lokali fee. Guests reserve with their name and email, confirm by email, and land on the same guest list.</p>' +
       '<label class="lkea-lbl" for="lkea-cap" data-caplbl>Tickets available</label><input class="lkea-in" id="lkea-cap" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="40">' +
-      '<label class="lkea-lbl" for="lkea-place">Address</label><input class="lkea-in" id="lkea-place" maxlength="120" placeholder="Start typing a place or an address">' +
-      '<label class="lkea-lbl" for="lkea-pname">Name of the place (optional)</label><input class="lkea-in" id="lkea-pname" maxlength="80" placeholder="Fills in when you pick a place, or type it">' +
+      '<label class="lkea-lbl" for="lkea-place">Where is it?</label><input class="lkea-in" id="lkea-place" maxlength="120" placeholder="Start typing a place or an address">' +
+      '<label class="lkea-lbl" for="lkea-pname">Name of the place (optional)</label><input class="lkea-in" id="lkea-pname" maxlength="80" placeholder="Fills in when you pick from the list. You can also type it.">' +
       '<span class="lkea-lbl">If you cancel the event</span><p class="lkea-m" data-cancelnote style="background:#F3EBFF;border-radius:10px;padding:10px 12px;color:#45415A;">Everyone gets a full refund, with one button.</p>' +
       '<div data-paidonly2><span class="lkea-lbl">If a guest can\'t come</span><div class="lkea-chips" data-refund>' +
         '<button type="button" class="lkea-chip" data-v="none">No refunds</button><button type="button" class="lkea-chip" data-v="2d">Up to 2 days before</button><button type="button" class="lkea-chip" data-v="7d">Up to 7 days before</button></div></div>' +
@@ -630,7 +631,7 @@
       var max = Math.max(1, Math.min(20, parseInt($('#lkea-max', f).value, 10) || 10));
       var problem = !title ? 'Add the event name.' : !starts ? 'Add the date and start time.' : (isNew && new Date(starts) < new Date()) ? 'That start time has already passed.'
         : (kind === 'paid' && !(price >= 100)) ? 'Add a ticket price of at least $1, or choose Free.' : price > 100000 ? 'Ticket price can be up to $1,000.' : (kind === 'paid' && !evKind) ? 'Choose what kind of event this is.'
-        : !(cap >= 1 && cap <= 2000) ? 'Add how many tickets are available (1 to 2,000).' : !place ? 'Add the address.' : '';
+        : !(cap >= 1 && cap <= 2000) ? 'Add how many tickets are available (1 to 2,000).' : !place ? 'Add where it is.' : '';
       if (problem) { msg.innerHTML = '<p class="lkea-err">' + esc(problem) + '</p>'; return; }
       var row = { title: title, description: $('#lkea-desc', f).value.trim() || null, photo_url: photo || null, starts_at: starts, ends_at: ends,
         place: place, place_name: placeName, price_cents: price, capacity: cap, max_per_buyer: max, guest_refund: refund, waitlist_enabled: !!$('[data-wait]', f).checked,

@@ -57,7 +57,7 @@
     function hide() { if (dd) dd.style.display = 'none'; active = -1; }
     function place() {
       var r = addrInput.getBoundingClientRect();
-      dd.style.left = (r.left + window.scrollX) + 'px'; dd.style.top = (r.bottom + window.scrollY + 4) + 'px'; dd.style.width = r.width + 'px';
+      dd.style.left = (r.left + window.scrollX) + 'px'; dd.style.top = (r.bottom + window.scrollY + 6) + 'px'; dd.style.width = r.width + 'px';
     }
     function setActive(i) { items.forEach(function (it, j) { it.row.style.background = j === i ? '#F6F2FF' : '#fff'; it.row.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); active = i; }
     function pick(it) {
@@ -82,7 +82,7 @@
     function render(list) {
       if (!dd) {
         dd = document.createElement('div'); dd.setAttribute('role', 'listbox');
-        dd.style.cssText = 'position:absolute;z-index:100000;background:#fff;border:1.5px solid #E6DFF5;border-radius:12px;overflow:hidden;font-family:"Plus Jakarta Sans",sans-serif;display:none;';
+        dd.style.cssText = 'position:absolute;z-index:100000;background:#fff;border:1.5px solid #E6DFF5;border-radius:12px;overflow:hidden;font-family:"Plus Jakarta Sans",sans-serif;display:none;box-shadow:0 8px 24px rgba(69,65,90,.10);';
         document.body.appendChild(dd);
       }
       dd.innerHTML = ''; items = [];
@@ -100,6 +100,7 @@
       });
       if (!items.length) return hide();
       items[0].row.style.borderTop = '0';
+      var by = document.createElement('div'); by.style.cssText = 'padding:6px 14px;border-top:1px solid #EEE8F8;font-size:11px;color:#6E6A85;text-align:right;'; by.textContent = 'Powered by Google'; dd.appendChild(by);
       place(); dd.style.display = 'block';
     }
     addrInput.addEventListener('input', function (e) {
@@ -282,7 +283,7 @@
   Page.prototype.post = function (btn) {
     var d = this.draft, self = this, f = { kind: this.kind, body: (d.body || '').trim() };
     if (this.kind === 'where') {
-      if (!(d.place || '').trim()) return this.fail('Add the address, so neighbors can find it on a map.');
+      if (!(d.place || '').trim()) return this.fail('Add where it is, so neighbors can find it on a map.');
       f.place = d.place.trim();
       f.place_name = (d.place_name || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
       f.starts_at = localIso(d.date, d.from);
@@ -338,8 +339,8 @@
     } else {
     if (k === 'where') {
       html += '<p class="lkf-sub" style="margin:0 0 10px;">For markets and pop-ups you are going to, including ones another vendor on Lokali hosts. Hosting your own, with a guest list or tickets? That is an Event.</p>' +
-        '<div class="lkf-row"><div class="lkf-f wide"><label for="lkf-place">Address</label><input class="lkf-in" id="lkf-place" data-d="place" maxlength="120" placeholder="Start typing a place or an address" value="' + esc(d.place) + '"></div></div>' +
-        '<div class="lkf-row"><div class="lkf-f wide"><label for="lkf-pname">Name of the place (optional)</label><input class="lkf-in" id="lkf-pname" data-d="place_name" maxlength="80" placeholder="Fills in when you pick a place, or type it" value="' + esc(d.place_name) + '"></div></div>' +
+        '<div class="lkf-row"><div class="lkf-f wide"><label for="lkf-place">Where is it?</label><input class="lkf-in" id="lkf-place" data-d="place" maxlength="120" placeholder="Start typing a place or an address" value="' + esc(d.place) + '"></div></div>' +
+        '<div class="lkf-row"><div class="lkf-f wide"><label for="lkf-pname">Name of the place (optional)</label><input class="lkf-in" id="lkf-pname" data-d="place_name" maxlength="80" placeholder="Fills in when you pick from the list. You can also type it." value="' + esc(d.place_name) + '"></div></div>' +
         '<div class="lkf-row">' +
           '<div class="lkf-f"><label for="lkf-date">Date</label><input class="lkf-in" type="date" id="lkf-date" data-d="date" value="' + esc(d.date) + '"></div>' +
           '<div class="lkf-f"><label for="lkf-from">From</label><input class="lkf-in" type="time" id="lkf-from" data-d="from" value="' + esc(d.from) + '"></div>' +
