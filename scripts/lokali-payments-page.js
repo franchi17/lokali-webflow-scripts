@@ -114,7 +114,73 @@
     '.lok-pp-pill{flex:none;min-height:32px;padding:0 14px;border-radius:999px;border:1px solid #D3C6F1;background:#fff;color:' + VIOLET + ';font:700 13px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;}.lok-pp-pill:hover{background:#F6F2FF;}' +
     '.lok-pp-own-links{display:flex;flex-wrap:wrap;gap:8px 20px;margin:10px 0 0;}.lok-pp-own-links a{display:inline-flex;align-items:center;min-height:32px;}' +
     '.lok-pp-foot{text-align:center;font-size:14px;color:#5B5670;margin:4px 0 0;}.lok-pp-foot a{color:' + VIOLET + ';font-weight:600;text-decoration:none;}' +
-    '@media(max-width:480px){.lok-pp-card{padding:18px 16px;}.lok-pp-h1{font-size:26px;}#lok-pp-open-row .lok-pp-btn{flex:1 1 100%;}}';
+    '@media(max-width:480px){#lok-pp-open-row .lok-pp-btn{flex:1 1 100%;}}' +
+    // 2026-12-07 redraw (docs/design/dashboard-rest-2026-12/payments, F yes): no boxed cards,
+    // sections on the white page split by space and fine lines; 32/800 title; one violet
+    // button per view; Edit/Set it 44px; saved apps as rows; Etsy links as rows. From 1180px
+    // two columns (card payments left; your own apps, deposits, Etsy right) with "or" in the
+    // 56px gap. Look only: every id, save, check and server call is unchanged.
+    '#lok-payments-page{color:#45415A;max-width:680px;}' +
+    '#lok-payments-page .lok-pp-h1{font-size:28px;font-weight:800;letter-spacing:-1px;color:#45415A;margin:0;line-height:1.15;}' +
+    '#lok-payments-page .lok-pp-sub{font-size:16px;line-height:1.5;color:#6E6A85;margin:10px 0 0;max-width:640px;}' +
+    '#lok-payments-page .lok-pp-guide{display:inline-flex;align-items:center;min-height:44px;margin:6px 0 0;font-size:14px;font-weight:600;color:#45415A;text-decoration:underline;text-underline-offset:3px;}' +
+    '#lok-payments-page a:focus-visible,#lok-payments-page button:focus-visible{outline:2px solid #6002EE;outline-offset:2px;border-radius:6px;}' +
+    '#lok-payments-page .lok-pp-grid{display:block;margin-top:28px;}' +
+    '#lok-payments-page .lok-pp-grid>.lok-pp-card{background:none;border:0;border-radius:0;padding:0;margin:0 0 40px;box-shadow:none;}' +
+    '#lok-payments-page .lok-pp-title{font-size:19px;line-height:1.3;font-weight:800;letter-spacing:-.3px;color:#45415A;margin:0 0 8px;}' +
+    '#lok-payments-page .lok-pp-text{font-size:16px;line-height:1.5;color:#6E6A85;margin:0 0 8px;}' +
+    '#lok-payments-page .lok-pp-text b{color:#45415A !important;}' +
+    '#lok-payments-page .lok-pp-text a,#lok-payments-page .lok-pp-quiet a,#lok-payments-page .lok-pp-foot a{color:#45415A;font-weight:600;text-decoration:underline;text-underline-offset:3px;}' +
+    '#lok-payments-page .lok-pp-quiet{background:none;padding:0;border-radius:0;font-size:16px;color:#6E6A85;}' +
+    '#lok-payments-page .lok-pp-loading{display:flex;align-items:center;gap:10px;background:#EEE6FD;border-radius:16px;padding:16px 20px;color:#5F5B78;}' +
+    '#lok-payments-page .lok-pp-loading::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;border:2px solid #9478DC;border-right-color:transparent;animation:lokpps 1s linear infinite;}' +
+    '@keyframes lokpps{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#lok-payments-page .lok-pp-loading::before{animation:none;}}' +
+    '#lok-payments-page .lok-pp-or{display:flex;align-items:center;gap:14px;margin:-8px 0 32px;font-size:14px;font-weight:600;color:#6E6A85;}' +
+    '#lok-payments-page .lok-pp-or:before,#lok-payments-page .lok-pp-or:after{background:#E7E1F3;}' +
+    '#lok-payments-page .lok-pp-btn{min-height:52px;padding:0 24px;border-radius:12px;font-size:16px;font-weight:700;}' +
+    '#lok-payments-page .lok-pp-btn:hover{background:#5200CC;}' +
+    '#lok-payments-page .lok-pp-btn.ghost{min-height:48px;padding:0 20px;background:#fff;color:#45415A;border:1px solid #45415A;font-weight:600;}' +
+    '#lok-payments-page .lok-pp-btn.ghost:hover{background:#F6F4FA;}' +
+    '#lok-payments-page .lok-pp-btn[disabled],#lok-payments-page .lok-pp-btn[disabled]:hover{background:#EDE9F5;color:#6E6A85;border-color:#EDE9F5;opacity:1;}' +
+    '#lok-payments-page .lok-pp-link{min-height:44px;padding:0 4px;font-size:14px;font-weight:600;color:#45415A;text-underline-offset:3px;}' +
+    '#lok-payments-page .lok-pp-row{gap:12px;margin:16px 0 0;}' +
+    '#lok-payments-page .lok-pp-chips{margin:12px 0 0;border-top:1px solid #E7E1F3;}' +
+    '#lok-payments-page .lok-pp-chips div{border:0;border-bottom:1px solid #E7E1F3;border-radius:0;padding:0;margin:0;min-height:48px;font-size:16px;}' +
+    '#lok-payments-page .lok-pp-chips b{font-size:16px;font-weight:700;color:#45415A;}#lok-payments-page .lok-pp-chips span{font-size:16px;color:#6E6A85;}' +
+    '#lok-payments-page .lok-pp-fields{gap:0;margin:8px 0 0;}' +
+    '#lok-payments-page .lok-pp-fields label{font-size:14px;font-weight:700;color:#45415A;margin:20px 0 6px;}' +
+    '#lok-payments-page .lok-pp-fields small{font-size:14px;color:#6E6A85;margin:-2px 0 8px;}' +
+    '#lok-payments-page .lok-pp-fields input{height:48px;border:1px solid #9478DC;border-radius:12px;padding:0 14px;color:#45415A;}' +
+    '#lok-payments-page .lok-pp-fields input::placeholder{color:#8A84A3;}' +
+    '#lok-payments-page .lok-pp-fields input:focus{border-color:#6002EE;box-shadow:0 0 0 1px #6002EE;}' +
+    '#lok-payments-page .lok-pp-err{font-size:14px;font-weight:600;color:#B0006A;margin:12px 0 0;}' +
+    '#lok-payments-page .lok-pp-ok{font-size:14px;font-weight:600;color:#45415A;}#lok-payments-page .lok-pp-ok::before{content:"\\2713\\00a0";}' +
+    '#lok-payments-page .lok-pp-fine{font-size:14px;line-height:1.5;color:#6E6A85;margin:16px 0 0;}' +
+    '#lok-payments-page .lok-pp-line{gap:14px;padding:12px 0;min-height:64px;border-bottom:1px solid #E7E1F3;}' +
+    '#lok-payments-page .lok-pp-line b{font-size:16px;font-weight:700;color:#45415A;}#lok-payments-page .lok-pp-line span{font-size:14px;color:#6E6A85;}' +
+    '#lok-payments-page .lok-pp-line>div{min-width:0;}' +
+    '#lok-payments-page .lok-pp-pill{min-height:44px;min-width:64px;padding:0 16px;border-radius:12px;border:1px solid #E7E1F3;background:#fff;color:#45415A;font:600 14px "Plus Jakarta Sans",system-ui,sans-serif;}' +
+    '#lok-payments-page .lok-pp-pill:hover{background:#F6F4FA;}' +
+    '#lok-payments-page #lok-pp-rule input[type=radio]{width:22px;height:22px;accent-color:#45415A !important;}' +
+    '#lok-payments-page #lok-pp-rule label{min-height:44px;align-items:center !important;gap:12px !important;font-size:16px !important;color:#45415A !important;margin:0 !important;padding:4px 0;}' +
+    '#lok-payments-page #lok-pp-rd{width:64px !important;height:44px !important;border:1px solid #9478DC !important;border-radius:12px !important;font-size:16px !important;color:#45415A;text-align:center;}' +
+    '#lok-payments-page .lok-pp-own-links{display:block;margin:12px 0 0;border-top:1px solid #E7E1F3;}' +
+    '#lok-payments-page .lok-pp-own-links a{display:flex;justify-content:space-between;align-items:center;min-height:52px;border-bottom:1px solid #E7E1F3;font-size:16px;font-weight:600;color:#45415A;text-decoration:none;}' +
+    '#lok-payments-page .lok-pp-own-links a::after{content:"";width:7px;height:7px;border-right:2px solid #8A84A3;border-bottom:2px solid #8A84A3;transform:rotate(-45deg);margin-right:6px;}' +
+    '#lok-payments-page .lok-pp-own-links a:hover{color:#6002EE;}' +
+    '#lok-payments-page .lok-pp-foot{text-align:left;font-size:14px;color:#6E6A85;margin:0;}' +
+    '@media(min-width:600px){#lok-payments-page .lok-pp-h1{font-size:32px;letter-spacing:-.9px;}}' +
+    '@media(min-width:992px){#lok-payments-page{max-width:760px;}}' +
+    '@media(min-width:1180px){#lok-payments-page{max-width:1120px;}' +
+      '#lok-payments-page .lok-pp-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:56px;position:relative;}' +
+      '#lok-payments-page .lok-pp-grid>*{grid-column:2;}' +
+      '#lok-payments-page .lok-pp-grid>section[aria-label="Card payments on Lokali"]{grid-column:1;grid-row:1/-1;}' +
+      '#lok-payments-page .lok-pp-grid>.lok-pp-or{grid-column:1;grid-row:1/-1;justify-self:end;align-self:stretch;width:56px;margin:0 -56px 40px 0;display:block;position:relative;}' +
+      '#lok-payments-page .lok-pp-grid>.lok-pp-or[hidden]{display:none !important;}' +
+      '#lok-payments-page .lok-pp-grid>.lok-pp-or:after{content:none;}' +
+      '#lok-payments-page .lok-pp-grid>.lok-pp-or:before{content:"";position:absolute;left:27px;top:0;bottom:0;width:1px;height:auto;background:#E7E1F3;}' +
+      '#lok-payments-page .lok-pp-or span{position:absolute;left:50%;top:40px;transform:translate#lok-payments-page(-50%);background:#fff;padding:4px 6px;}' +
+      '#lok-payments-page .lok-pp-foot{margin-top:0;}}';
 
   function cardsHtml() {
     var fields = FIELDS.map(function (f) {
@@ -127,9 +193,9 @@
       '<a class="lok-pp-guide" id="lok-pp-guide" href="' + GUIDE + '" hidden>Not sure which to use? Read Getting paid on Lokali\u00a0\u2192</a>' +
       '<div class="lok-pp-grid" id="lok-pp-grid">' +
         '<section class="lok-pp-card" aria-label="Card payments on Lokali">' +
-          '<div id="lok-pay-cardslot"><div class="lok-pp-quiet">Checking your setup</div></div>' +
+          '<div id="lok-pay-cardslot"><div class="lok-pp-quiet lok-pp-loading">Checking your setup</div></div>' +
         '</section>' +
-        '<div class="lok-pp-or" id="lok-pp-or" aria-hidden="true" hidden>or</div>' +
+        '<div class="lok-pp-or" id="lok-pp-or" aria-hidden="true" hidden><span>or</span></div>' +
         '<section class="lok-pp-card" id="lok-pp-dep" aria-labelledby="lok-pp-dep-t" hidden>' +
           '<h2 class="lok-pp-title" id="lok-pp-dep-t">Deposits for bookings</h2>' +
           '<p class="lok-pp-text">Agreed a price? Press <b style="color:' + INK + '">Ask for payment</b> on their lead in <a href="/vendor-dashboard/leads">Leads</a> to take a deposit by card. Works for lessons, beauty, coaching, wellness and legal work.</p>' +

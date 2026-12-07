@@ -145,6 +145,99 @@
     '#lokali-checkout .pp-fold summary{color:#5B5670;font-weight:600;justify-content:space-between;}' +
     '#lokali-checkout .pp-fold summary::after{border-color:#5B5670;}#lokali-checkout .pp-fold+.pp-fold{margin-top:4px;}' +
     '@media(max-width:480px){#lokali-checkout .pp-btns .gp-btn{flex:1 1 100%;}}' +
+    // 2026-12-07 redraw (docs/design/dashboard-rest-2026-12/payments, F yes): no boxes, ink
+    // step circles, the open step is the page's one lavender block, one violet button per view,
+    // 44px Edit/text buttons, the one shared dashboard switch with the word On/Off beside it.
+    // Every rule is scoped to #lokali-checkout, which only exists on the Payments page
+    // (Settings only gets the #lokali-pay-moved pointer, untouched here).
+    '#lokali-checkout{color:#45415A;}' +
+    '#lokali-checkout .pp-h2{font-size:19px;line-height:1.3;font-weight:800;letter-spacing:-.3px;color:#45415A;margin:0 0 8px;gap:6px;}' +
+    '#lokali-checkout .pp-opt{font-size:12px;font-weight:700;color:#45415A;background:#F6F4FA;border:0;border-radius:6px;padding:2px 8px;line-height:18px;}' +
+    '#lokali-checkout .pp-p{font-size:16px;line-height:1.5;color:#6E6A85;margin:8px 0 0;}' +
+    '#lokali-checkout .pp-p a,#lokali-checkout .pp-note a,#lokali-checkout .gp-terms a,#lokali-checkout .pp-fine a{color:#45415A;font-weight:600;text-decoration:underline;text-underline-offset:3px;}' +
+    '#lokali-checkout .pp-sub{color:#6E6A85;font-weight:400;font-size:14px;}' +
+    '#lokali-checkout .gp-btn{min-height:52px;padding:0 24px;border-radius:12px;font-size:16px;font-weight:700;gap:8px;}' +
+    '#lokali-checkout .gp-btn:hover{background:#5200CC;}' +
+    '#lokali-checkout .gp-btn.ghost{min-height:48px;padding:0 20px;background:#fff;color:#45415A;border:1px solid #45415A;font-weight:600;}' +
+    '#lokali-checkout .gp-btn.ghost:hover{background:#F6F4FA;}' +
+    '#lokali-checkout .gp-btn[disabled],#lokali-checkout .gp-btn[disabled]:hover{background:#EDE9F5;color:#6E6A85;border-color:#EDE9F5;opacity:1;}' +
+    '#lokali-checkout button:focus-visible,#lokali-checkout a:focus-visible,#lokali-checkout summary:focus-visible{outline:2px solid #6002EE;outline-offset:2px;border-radius:6px;}' +
+    '#lokali-checkout .gp-row{gap:12px;margin-top:16px;}' +
+    '#lokali-checkout .pp-link{min-height:44px;padding:0 4px;font-size:14px;font-weight:600;color:#45415A;text-underline-offset:3px;}' +
+    '#lokali-checkout .pp-list{margin:16px 0 0;}' +
+    '#lokali-checkout .pp-item{gap:14px;padding:16px 0;min-height:60px;border-top:1px solid #E7E1F3;align-items:flex-start;}' +
+    '#lokali-checkout .pp-item:first-child{border-top:0;}' +
+    '#lokali-checkout .pp-item:last-child{border-bottom:1px solid #E7E1F3;}' +
+    '#lokali-checkout .pp-num{width:28px;height:28px;border:1.5px solid #45415A;color:#45415A;background:#fff;font-size:14px;font-weight:700;}' +
+    '#lokali-checkout .pp-item.now .pp-num{background:#fff;border-color:#45415A;color:#45415A;}' +
+    '#lokali-checkout .pp-item.done .pp-num{background:#45415A;border-color:#45415A;color:#fff;}' +
+    '#lokali-checkout .pp-item.later .pp-num{border-color:#C9C4D6;color:#8A84A3;}' +
+    '#lokali-checkout .pp-it{font-size:16px;font-weight:700;color:#45415A;padding-top:2px;}' +
+    '#lokali-checkout .pp-item.later .pp-it{font-weight:600;color:#6E6A85;}' +
+    '#lokali-checkout .pp-item.done .pp-it{font-weight:600;display:flex;align-items:center;flex-wrap:wrap;column-gap:6px;}' +
+    '#lokali-checkout .pp-item.done .pp-it .pp-sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1 1 140px;min-width:0;}' +
+    '#lokali-checkout .pp-item.done .pp-it .pp-link{margin-left:auto;}' +
+    '#lokali-checkout .pp-item.now{background:#EEE6FD;border-radius:16px;padding:18px;margin:8px 0 16px;border-top:0;}' +
+    '#lokali-checkout .pp-item.now+.pp-item{border-top:0;}' +
+    '#lokali-checkout .pp-item.now .pp-p{font-size:14px;color:#5F5B78;margin-top:4px;}' +
+    '#lokali-checkout .pp-item.now .gp-set label,#lokali-checkout .pp-item.now .gp-terms{color:#45415A;}' +
+    '#lokali-checkout .pp-item.now .gp-help,#lokali-checkout .pp-item.now .gp-terms span{color:#5F5B78;}' +
+    '#lokali-checkout .gp-set label{display:block;font-size:14px;font-weight:700;color:#45415A;margin:20px 0 6px;line-height:1.4;}' +
+    '#lokali-checkout .gp-set .gp-help{font-size:14px;color:#6E6A85;margin:-2px 0 8px;line-height:1.5;}' +
+    '#lokali-checkout .gp-set textarea,#lokali-checkout .gp-set input{font-size:16px;padding:11px 14px;border:1px solid #9478DC;border-radius:12px;color:#45415A;background:#fff;}' +
+    '#lokali-checkout .gp-set input{height:48px;}#lokali-checkout .gp-set textarea{min-height:104px;}' +
+    '#lokali-checkout .gp-set textarea::placeholder,#lokali-checkout .gp-set input::placeholder{color:#8A84A3;}' +
+    '#lokali-checkout .gp-set textarea:focus,#lokali-checkout .gp-set input:focus{outline:none;border-color:#6002EE;box-shadow:0 0 0 1px #6002EE;}' +
+    '#lokali-checkout .gp-days{gap:16px;margin-top:4px;}#lokali-checkout .gp-days label{margin-top:12px;}#lokali-checkout .gp-days input{max-width:120px;}' +
+    '#lokali-checkout .pp-days{margin-top:12px;}' +
+    '#lokali-checkout .pp-days summary{min-height:44px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#45415A;list-style:none;cursor:pointer;}' +
+    '#lokali-checkout .pp-days summary::-webkit-details-marker{display:none;}' +
+    '#lokali-checkout .pp-days summary::after{content:"";width:7px;height:7px;border-right:2px solid #8A84A3;border-bottom:2px solid #8A84A3;transform:rotate(45deg) translateY(-2px);transition:transform .15s;margin-left:4px;}' +
+    '#lokali-checkout .pp-days[open] summary::after{transform:rotate(-135deg) translateY(-2px);}' +
+    '#lokali-checkout .gp-saved{font-size:14px;font-weight:600;color:#45415A;margin-left:12px;}#lokali-checkout .gp-saved::before{content:"\\2713\\00a0";}' +
+    '#lokali-checkout .gp-msg{font-size:14px;font-weight:600;line-height:1.5;color:#B0006A;margin-top:12px;}' +
+    '#lokali-checkout .gp-terms,#lokali-checkout .pp-item .gp-terms{gap:12px;padding:6px 0;margin-top:12px;font-size:14px;color:#5F5B78;border:0;min-height:44px;}' +
+    '#lokali-checkout .gp-terms input{width:22px;height:22px;accent-color:#45415A;}' +
+    '#lokali-checkout .pp-switch,#lokali-checkout .pp-row{gap:14px;padding:12px 0;min-height:64px;border-top:1px solid #E7E1F3;}' +
+    '#lokali-checkout .pp-item .pp-switch{border-top:0;padding-bottom:0;}' +
+    '#lokali-checkout .pp-switch b,#lokali-checkout .pp-row b{font-size:16px;font-weight:700;color:#45415A;}' +
+    '#lokali-checkout .pp-switch span,#lokali-checkout .pp-row span{font-size:14px;color:#6E6A85;}' +
+    '#lokali-checkout .pp-rows{border-bottom:1px solid #E7E1F3;}#lokali-checkout .pp-rows .pp-row:first-child{border-top:1px solid #E7E1F3;}' +
+    '#lokali-checkout .pp-row>div{min-width:0;}' +
+    '#lokali-checkout .pp-pill{min-height:44px;min-width:64px;padding:0 16px;border-radius:12px;border:1px solid #E7E1F3;background:#fff;color:#45415A;font:600 14px "Plus Jakarta Sans",system-ui,sans-serif;}' +
+    '#lokali-checkout .pp-pill:hover{background:#F6F4FA;}' +
+    '#lokali-checkout .pp-row .gp-btn.ghost{flex:none;font-size:14px;}' +
+    '#lokali-checkout .pp-h3{font-size:19px;font-weight:800;letter-spacing:-.3px;color:#45415A;margin:40px 0 12px;}' +
+    // the one shared switch: 52x32 track inside a 44px tap area, word On/Off beside it
+    '#lokali-checkout .pp-sw,#lokali-checkout .pp-row .pp-sw,#lokali-checkout .pp-switch .pp-sw{flex:none;display:inline-flex;align-items:center;gap:8px;}' +
+    '#lokali-checkout .gp-tog{width:52px;height:44px;border-radius:0;background:transparent;padding:0;}' +
+    '#lokali-checkout .gp-tog::before{content:"";position:absolute;left:0;top:6px;width:52px;height:32px;box-sizing:border-box;border-radius:16px;background:#fff;border:1.5px solid #8A84A3;transition:background .15s,border-color .15s;}' +
+    '#lokali-checkout .gp-tog::after{top:11px;left:5px;width:22px;height:22px;background:#8A84A3;box-shadow:none;transition:left .15s,width .15s,height .15s,top .15s;}' +
+    '#lokali-checkout .gp-tog[aria-checked="true"]{background:transparent;}' +
+    '#lokali-checkout .gp-tog[aria-checked="true"]::before{background:#9478DC;border-color:#9478DC;}' +
+    '#lokali-checkout .gp-tog[aria-checked="true"]::after{left:23px;top:9px;width:26px;height:26px;background:#fff;box-shadow:0 1px 2px rgba(69,65,90,.25);}' +
+    '#lokali-checkout .pp-word,#lokali-checkout .pp-row .pp-word,#lokali-checkout .pp-switch .pp-word{display:inline;font-size:14px;font-weight:600;line-height:1.4;color:#45415A;min-width:24px;}' +
+    '#lokali-checkout .gp-tog[aria-checked="true"]+.pp-word::before{content:"On";}#lokali-checkout .gp-tog[aria-checked="false"]+.pp-word::before{content:"Off";}' +
+    // status once on: the one lavender block
+    '#lokali-checkout .pp-status{background:#EEE6FD;border-radius:16px;padding:20px;gap:16px;align-items:center;}' +
+    '#lokali-checkout .pp-status .pp-tick{width:36px;height:36px;background:#fff;color:#45415A;font-size:16px;}' +
+    '#lokali-checkout .pp-st{font-size:19px;font-weight:800;color:#45415A;display:flex;align-items:center;gap:8px;}' +
+    '#lokali-checkout .pp-st::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#17634A;}' +
+    '#lokali-checkout .pp-status .pp-p{font-size:16px;color:#5F5B78;margin:2px 0 0;}' +
+    '#lokali-checkout .pp-btns{margin:16px 0 0;}' +
+    '#lokali-checkout .pp-note{background:#FDE6F2;color:#B0006A;border-radius:16px;padding:16px 20px;font-size:14px;font-weight:600;margin:16px 0 0;}' +
+    // folds
+    '#lokali-checkout .pp-fold{margin:0;border-top:0;border-bottom:1px solid #E7E1F3;padding:0;}' +
+    '#lokali-checkout .pp-fold summary{min-height:56px;font-size:16px;font-weight:600;color:#45415A;gap:12px;}' +
+    '#lokali-checkout .pp-fold summary::after{border-color:#8A84A3;margin-left:auto;flex:none;}' +
+    '#lokali-checkout .pp-fold+.pp-fold{margin-top:0;}' +
+    '#lokali-checkout .pp-fico{flex:none;color:#6E6A85;display:inline-flex;}' +
+    '#lokali-checkout .pp-foldin{padding:0 0 16px;}#lokali-checkout .pp-foldin .pp-p{font-size:14px;margin:12px 0 0;}#lokali-checkout .pp-foldin .pp-p b{color:#45415A;}' +
+    '#lokali-checkout .pp-tbl div{min-height:44px;align-items:center;font-size:14px;color:#6E6A85;padding:0;border-top:1px solid #E7E1F3;}#lokali-checkout .pp-tbl div:first-child{border-top:1px solid #E7E1F3;}' +
+    '#lokali-checkout .pp-tbl span:last-child{font-weight:700;color:#45415A;}' +
+    '#lokali-checkout .gp-intro{font-size:16px;color:#6E6A85;}' +
+    '@media(max-width:599px){#lokali-checkout .pp-btns .gp-btn{flex:1 1 100%;}#lokali-checkout .gp-row>.gp-btn:not(.ghost){flex:1 1 100%;}#lokali-checkout .pp-row.pp-stripe .gp-btn{padding:0 14px;}}' +
+    '@media(max-width:359px){#lokali-checkout .pp-row.pp-stripe{flex-wrap:wrap;}#lokali-checkout .pp-row.pp-stripe .gp-btn{flex:1 1 100%;}}' +
     '#lokali-checkout .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}' +
     '#lokali-pay-moved{font-family:"Plus Jakarta Sans",system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;}' +
     '#lokali-pay-moved p{margin:0;font-size:14px;line-height:1.5;color:#4A4761;}#lokali-pay-moved a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:#6002EE;color:#fff;font-weight:700;font-size:14px;text-decoration:none;}' +
@@ -182,7 +275,7 @@
       var d = new Date(st.terms_agreed_at);
       agreed = '<p class="pp-p">You agreed to the card payment terms' + (isNaN(d) ? '' : ' on ' + esc(d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }))) + '. <a href="/terms" target="_blank" rel="noopener">Read them</a></p>';
     }
-    return '<details class="pp-fold"><summary>You keep about ' + usd(keep) + ' of every $100 sale</summary><div class="pp-foldin">' +
+    return '<details class="pp-fold"><summary>' + ICO_WALLET + 'You keep about ' + usd(keep) + ' of every $100 sale</summary><div class="pp-foldin">' +
       '<div class="pp-tbl"><div><span>Lokali (' + fmtPct(rate) + ')</span><span>' + usd(rate) + '</span></div>' +
       '<div><span>Stripe card fee (2.9% + 30 cents)</span><span>' + usd(stripeFee) + '</span></div>' +
       '<div><span>Sales tax</span><span>Added on top, paid by the shopper</span></div></div>' +
@@ -203,10 +296,13 @@
     return a.length ? a.join(', ') : 'Not set. Shoppers read “the vendor will be in touch”.';
   }
   function toggleHtml(on) {
-    return '<button type="button" class="gp-tog" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="Show Add to bag on my products" data-gp="toggle"></button>';
+    // Redraw 12-07: the word On/Off beside the switch comes from CSS (follows aria-checked).
+    return '<span class="pp-sw"><button type="button" class="gp-tog" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="Show Add to bag on my products" data-gp="toggle"></button><span class="pp-word" aria-hidden="true"></span></span>';
   }
+  var ICO_WALLET = '<span class="pp-fico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M16 14h.01"/></svg></span>';
+  var ICO_RECEIPT = '<span class="pp-fico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>';
   function helpLine() {
-    return '<details class="pp-fold"><summary>Refunds and disputes</summary><div class="pp-foldin"><p class="pp-p">Refund a sale from your <a href="/vendor-dashboard/orders">Orders</a> page: Lokali\'s fee comes back to you, Stripe keeps its card fee.</p><p class="pp-p">If a shopper disputes a charge with their bank, we email you and you answer it on your <button type="button" class="pp-link" data-gp="dashboard">Stripe page</button>, which also shows your payouts and bank.</p></div></details>';
+    return '<details class="pp-fold"><summary>' + ICO_RECEIPT + 'Refunds and disputes</summary><div class="pp-foldin"><p class="pp-p">Refund a sale from your <a href="/vendor-dashboard/orders">Orders</a> page: Lokali\'s fee comes back to you, Stripe keeps its card fee.</p><p class="pp-p">If a shopper disputes a charge with their bank, we email you and you answer it on your <button type="button" class="pp-link" data-gp="dashboard">Stripe page</button>, which also shows your payouts and bank.</p></div></details>';
   }
 
   function statusView(st) {
@@ -221,7 +317,11 @@
       html += '<div class="pp-row"><div><b>Returns</b><span>' + esc(st.return_policy) + '</span></div><button type="button" class="pp-pill" data-gp="edit" aria-label="Edit returns">Edit</button></div>' +
         '<div class="pp-row"><div><b>Ready within</b><span>' + esc(readyWords(st)) + '</span></div><button type="button" class="pp-pill" data-gp="edit" aria-label="Edit ready within">Edit</button></div>';
     }
-    html += '<div class="pp-row"><div><b>Add to bag on my products</b><span>Priced, in-stock items can be bought online. Others keep Inquire.</span></div>' + toggleHtml(true) + '</div></div>';
+    html += '<div class="pp-row"><div><b>Add to bag on my products</b><span>Priced, in-stock items can be bought online. Others keep Inquire.</span></div>' + toggleHtml(true) + '</div>';
+    // F 2026-12-07 yes: "Your Stripe page" row, so the Orders dispute line ("Open Stripe
+    // dashboard") points at something real. Same existing data-gp="dashboard" action as the
+    // fold's "Stripe page" link (server: createLoginLink); nothing new on the server.
+    html += '<div class="pp-row pp-stripe"><div><b>Your Stripe page</b><span>Payouts, your bank and any disputes.</span></div><button type="button" class="gp-btn ghost" data-gp="dashboard">Open Stripe dashboard</button></div></div>';
     html += feeFold(st) + helpLine();
     return html;
   }
