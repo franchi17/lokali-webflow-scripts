@@ -194,7 +194,7 @@
   (function profileHelperColumn() {
     if (!/^\/vendor-dashboard\/profile\/?$/.test(String(location.pathname || ''))) return;
     var col = null, links = [], raf = 0, ck = null;
-    var NAMES = { 'lok-portfolio-card': 'Portfolio', 'lok-card-photo': 'Market card', 'lok-sec-logo': 'Logo',
+    var NAMES = { 'lok-portfolio-card': 'Cover photos', 'lok-card-photo': 'Your card in The Market', 'lok-sec-logo': 'Logo',
       'lok-sec-business': 'Business info', 'lok-sec-about': 'About your business', 'lok-sec-categories': 'Categories and areas',
       'lok-about-you': 'Meet the vendor', 'lok-pay-card': 'Payments' };
     function txt(el) { return el ? String(el.textContent || '').trim() : ''; }
@@ -331,7 +331,7 @@
         '<div class="hc-bar"><i></i></div><div class="hc-todo"></div>' +
         '<span class="hc-lbl hc-sec">ON THIS PAGE</span><nav class="hc-links" aria-label="Profile sections"></nav></div>' +
         '<div class="hc-prev"><span class="hc-lbl">WHAT SHOPPERS SEE IN THE MARKET</span>' +
-        '<div class="hc-mc"><div class="hc-img" role="img" aria-label="Your Market card photo"></div><div class="hc-txt"><span class="hc-name"></span><span class="hc-tag"></span><span class="hc-cat"></span></div></div>' +
+        '<div class="hc-mc"><div class="hc-img" role="img" aria-label="Your card photo"></div><div class="hc-txt"><span class="hc-name"></span><span class="hc-tag"></span><span class="hc-cat"></span></div></div>' +
         '<p class="hc-note">Changes as you type.</p>' +
         (view ? '<a class="hc-view" target="_blank" rel="noopener"></a>' : '') + '</div>';
       if (view) { var v = col.querySelector('.hc-view'); v.href = view; v.textContent = 'View my storefront'; }
@@ -561,9 +561,9 @@
       'A listing with no photo is the one nobody opens.',
       'Add photos', svcNoPhoto ? SVC : PRD, listings > 0);
     add('cover', !!v.card_photo_url,
-      'Pin a cover photo for your Market card', 'Cover photo pinned',
+      'Choose the photo for your card in The Market', 'Card photo chosen',
       'Your card is the first thing shoppers see in the Market. Right now we pick a photo for you.',
-      'Pick a cover', CK_PROFILE + '#lok-card-photo');
+      'Choose a photo', CK_PROFILE + '#lok-card-photo');
     // Done-check 2026-11-23 (Vendor Success): a storefront counts as complete at 3
     // listings everywhere else, so the checklist asks for the third one too.
     add('depth', listings >= 3,
@@ -608,9 +608,9 @@
       'If you sell on Etsy, Shopify or your own site, a Buy button turns a view into a sale.',
       'Add a Buy link', PRD, prd.length > 0, 'Skipped: online store link');
     add('gallery', gallery > 0,
-      'Add photos to your storefront portfolio', 'Portfolio has photos',
-      'A photo strip across the top of your storefront. It is the first thing a visitor sees.',
-      'Add portfolio photos', CK_PROFILE + '#lok-portfolio-card', (Number(f.max_vendor_photos) || 0) > 0, 'Skipped: portfolio photos');
+      'Add a cover photo to your storefront', 'Storefront has a cover photo',
+      'The big photo at the top of your storefront. It is the first thing a visitor sees.',
+      'Add a cover photo', CK_PROFILE + '#lok-portfolio-card', (Number(f.max_vendor_photos) || 0) > 0, 'Skipped: cover photos');
     add('booking', !!cfg.booking_url,
       'Add your booking link', 'Booking link added',
       'Calendly, Acuity, Square or any scheduling page. Puts a Book button on your storefront.',
