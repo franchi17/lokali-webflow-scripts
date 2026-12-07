@@ -36,10 +36,12 @@
 
   var DAY = 24 * 60 * 60 * 1000, DAY30 = 30 * DAY;
 
-  var INK = '#1A1829', DUSK = '#4A4761', GRAY = '#6E6A85',
-      VIOLET = '#6002EE', VIOLET_L = '#F3EBFF', VIOLET_T = '#F1EDFB', VIOLET_B = '#E5D4FD',
-      GREEN = '#1D6A45', GREEN_L = '#EAFAF2', PINK = '#B1006A', PINK_L = '#FDE7F3',
-      BORDER = '#EEEDF6', SNOW = '#F7F6FC';
+  // 2026-12-07 redraw (docs/design/dashboard-rest-2026-12/leads): v6 palette. Ink is
+  // #45415A (never near-black), violet only on the ONE main button, lavender for
+  // chosen states, rose for "needs you", green only on the "+N vs last month" gain.
+  var INK = '#45415A', GRAY = '#6E6A85', LINE = '#E7E1F3', LAV = '#EEE6FD', LAVD = '#9478DC',
+      VIOLET = '#6002EE', ROSE = '#B0006A', ROSE_L = '#FDE6F2', ROSE_E = '#F6C9E0',
+      GREEN = '#17634A', INLAV = '#5F5B78', RING = '#E3D6FB';
   var FONT = '"Plus Jakarta Sans",-apple-system,sans-serif';
 
   // Font Awesome Free 6 (CC BY 4.0) solid glyphs for the action buttons.
@@ -65,150 +67,189 @@
   };
   var CH_ORDER = ['inquiry', 'email', 'phone', 'whatsapp', 'instagram', 'website', 'cta', 'showcase'];
 
+  var P = '#lok-leads-page ';
   var CSS = [
-    '#lok-leads-page{font-family:' + FONT + ';color:' + INK + ';}',
-    '#lok-leads-page .lq-info{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:' + GRAY + ';margin:0 0 14px;line-height:1.4;}',
-    '#lok-leads-page .lq-info svg{width:13px;height:13px;flex-shrink:0;}',
-    // stat strip
-    '#lok-leads-page .lq-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px;}',
-    '#lok-leads-page .lq-stats.four{grid-template-columns:repeat(4,minmax(0,1fr));}',
-    '#lok-leads-page .lq-hist{font-size:12px;color:' + DUSK + ';background:' + GREEN_L + ';border-radius:8px;padding:8px 10px;margin:8px 0 0;line-height:1.5;}',
-    '#lok-leads-page .lq-hist b{color:' + GREEN + ';}',
-    '#lok-leads-page .lq-stat{border:1px solid ' + BORDER + ';border-radius:12px;padding:14px 16px;background:#fff;}',
-    '#lok-leads-page .lq-stat.hot{background:' + VIOLET_T + ';border-color:' + VIOLET_B + ';}',
-    '#lok-leads-page .lq-stat .l{font-size:11px;line-height:1.45;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:' + GRAY + ';}',
-    '#lok-leads-page .lq-stat .v{font-size:24px;font-weight:700;line-height:1.1;margin-top:6px;letter-spacing:-.02em;color:' + INK + ';}',
-    '#lok-leads-page .lq-stat.hot .v{color:' + VIOLET + ';}',
-    '#lok-leads-page .lq-stat .s{font-size:12px;color:' + DUSK + ';margin-top:4px;line-height:1.4;}',
-    '#lok-leads-page .lq-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;border-radius:100px;padding:3px 9px;line-height:1.4;}',
-    '#lok-leads-page .lq-chip.up{background:' + GREEN_L + ';color:' + GREEN + ';}',
-    '#lok-leads-page .lq-chip.down{background:' + SNOW + ';color:' + DUSK + ';}',
-    '#lok-leads-page .lq-chip.quiet{background:' + SNOW + ';color:' + DUSK + ';}',
-    '#lok-leads-page .lq-chip svg{width:10px;height:10px;}',
+    '#lok-leads-page{font-family:' + FONT + ';color:' + INK + ';container:lqpage/inline-size;}',
+    P + '*{box-sizing:border-box;}',
+    P + 'button,' + P + 'input,' + P + 'a{font-family:' + FONT + ';}',
+    P + 'button:focus-visible,' + P + 'a:focus-visible{outline:2px solid ' + VIOLET + ';outline-offset:2px;}',
+    // privacy line under the numbers
+    P + '.lq-info{display:flex;align-items:flex-start;gap:8px;font-size:14px;color:' + GRAY + ';margin:16px 0 0;line-height:1.45;}',
+    P + '.lq-info svg{width:16px;height:16px;flex-shrink:0;margin-top:2px;}',
+    // number boxes
+    P + '.lq-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch;}',
+    P + '.lq-stats.four{grid-template-columns:repeat(4,minmax(0,1fr));}',
+    P + '.lq-stat{border:1px solid ' + LINE + ';border-radius:14px;padding:12px 11px 10px;background:#fff;min-width:0;}',
+    P + '.lq-stat.hot{border-color:' + ROSE_E + ';}',
+    P + '.lq-stat .l{font-size:14px;line-height:1.3;font-weight:600;color:' + GRAY + ';}',
+    P + '.lq-stat .v{font-size:30px;font-weight:800;line-height:1.15;margin-top:4px;letter-spacing:-.5px;color:' + INK + ';}',
+    P + '.lq-stat .v.w{font-size:16px;line-height:1.3;margin:10px 0 4px;letter-spacing:0;}',
+    P + '.lq-stat.hot .v{color:' + ROSE + ';}',
+    P + '.lq-stat .v small{font-size:16px;font-weight:600;color:' + GRAY + ';letter-spacing:0;}',
+    P + '.lq-stat .s{font-size:12px;color:' + GRAY + ';margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}',
+    P + '.lq-stat .s b{color:' + GREEN + ';font-weight:700;}',
+    P + '.lq-stat .sh{display:none;}',
+    // two columns on a laptop: do (left) / what it brought (right)
+    P + '.lq-main{container:lqmain/inline-size;min-width:0;}',
+    P + '.lq-side{min-width:0;}',
     // section heads
-    '#lok-leads-page .lq-sh{display:flex;align-items:center;gap:10px;margin:22px 0 10px;flex-wrap:wrap;}',
-    '#lok-leads-page .lq-sh h3{font-size:14px;font-weight:700;margin:0;color:' + INK + ';line-height:1.3;}',
-    '#lok-leads-page .lq-cnt{font-size:11px;font-weight:700;border-radius:100px;padding:2px 8px;background:' + VIOLET + ';color:#fff;}',
-    '#lok-leads-page .lq-cnt.soft{background:' + SNOW + ';color:' + DUSK + ';}',
-    '#lok-leads-page .lq-hint{font-size:12px;line-height:1.45;color:' + GRAY + ';margin-left:auto;}',
-    // needs-a-reply cards
-    '#lok-leads-page .lq-lead{border:1px solid ' + VIOLET_B + ';background:#fff;border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:start;margin-bottom:10px;box-shadow:0 2px 10px rgba(96,2,238,.05);}',
-    '#lok-leads-page .lq-av{width:36px;height:36px;border-radius:50%;background:' + VIOLET_L + ';color:' + VIOLET + ';font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;}',
-    '#lok-leads-page .lq-who{font-size:13.5px;font-weight:700;color:' + INK + ';line-height:1.4;}',
-    '#lok-leads-page .lq-who span{font-weight:500;color:' + DUSK + ';}',
-    '#lok-leads-page .lq-about{font-size:12px;color:' + GRAY + ';margin-top:2px;line-height:1.5;word-break:break-word;}',
-    '#lok-leads-page .lq-ans{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;}',
-    '#lok-leads-page .lq-an{background:#F3EBFF;border-radius:10px;padding:7px 11px;min-width:0;}',
-    '#lok-leads-page .lq-an small{display:block;font-size:12px;line-height:1.45;font-weight:700;color:#4A1FB8;}',
-    '#lok-leads-page .lq-an b{font-size:13.5px;font-weight:600;color:' + INK + ';word-break:break-word;}',
-    '#lok-leads-page .lq-msg{font-size:13px;color:' + INK + ';line-height:1.5;margin:8px 0 10px;padding:10px 12px;background:' + SNOW + ';border-radius:10px;border-left:3px solid ' + VIOLET_B + ';white-space:pre-wrap;word-break:break-word;}',
-    '#lok-leads-page .lq-wait{font-size:12px;font-weight:700;color:' + PINK + ';background:' + PINK_L + ';border-radius:100px;padding:3px 9px;white-space:nowrap;justify-self:end;}',
-    '#lok-leads-page .lq-wait.fresh{color:' + GREEN + ';background:' + GREEN_L + ';}',
-    '#lok-leads-page .lq-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}',
-    '#lok-leads-page .lq-btn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 13px;border-radius:9px;font:700 12.5px/1.2 ' + FONT + ';border:1px solid ' + VIOLET_B + ';background:#fff;color:' + VIOLET + ';cursor:pointer;text-decoration:none;}',
-    '#lok-leads-page .lq-btn.p{background:' + VIOLET + ';border-color:' + VIOLET + ';color:#fff;}',
-    '#lok-leads-page .lq-btn.q{border-color:' + BORDER + ';color:' + DUSK + ';font-weight:600;}',
-    '#lok-leads-page .lq-btn svg{width:13px;height:13px;flex-shrink:0;}',
-    '#lok-leads-page .lq-btn:focus-visible{outline:2px solid ' + VIOLET + ';outline-offset:2px;}',
-    '#lok-leads-page .lq-ghost{font:500 12px/1.4 ' + FONT + ';color:' + GRAY + ';margin-left:auto;text-decoration:underline;text-underline-offset:2px;cursor:pointer;background:none;border:none;padding:6px 0;}',
-    '#lok-leads-page .lq-ghost + .lq-ghost{margin-left:14px;}',
-    '#lok-leads-page .lq-fold.spam{background:' + SNOW + ';}',
-    '#lok-leads-page .lq-notspam{font:600 12px/1.2 ' + FONT + ';color:' + VIOLET + ';background:' + VIOLET_L + ';border:none;border-radius:8px;padding:6px 10px;cursor:pointer;white-space:nowrap;}',
+    P + '.lq-sh{display:flex;align-items:center;gap:6px 10px;margin:44px 0 0;padding-bottom:14px;border-bottom:1px solid ' + LINE + ';flex-wrap:wrap;}',
+    P + '.lq-sh h3{font-size:19px;font-weight:800;letter-spacing:-.3px;margin:0;color:' + INK + ';line-height:1.3;}',
+    P + '.lq-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;border-radius:12px;font-size:12px;font-weight:700;background:' + LAV + ';color:' + INK + ';}',
+    P + '.lq-cnt.rose{background:' + ROSE_L + ';color:' + ROSE + ';}',
+    P + '.lq-hint{font-size:14px;line-height:1.45;color:' + GRAY + ';margin-left:auto;}',
+    P + '.lq-sh.stack .lq-hint{margin-left:0;flex-basis:100%;}',
+    // a lead waiting for a reply
+    P + '.lq-lead{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:20px 0;border-bottom:1px solid ' + LINE + ';align-items:start;}',
+    P + '.lq-av{width:40px;height:40px;border-radius:50%;background:' + LAV + ';color:' + INK + ';font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;}',
+    P + '.lq-top{display:flex;align-items:flex-start;gap:12px;}',
+    P + '.lq-who{flex:1 1 auto;min-width:0;font-size:16px;font-weight:700;color:' + INK + ';line-height:1.4;overflow-wrap:anywhere;}',
+    P + '.lq-who span{font-weight:500;color:' + GRAY + ';}',
+    P + '.lq-about{font-size:14px;color:' + GRAY + ';margin-top:2px;line-height:1.5;overflow-wrap:anywhere;}',
+    P + '.lq-hist{font-size:14px;color:' + INK + ';margin:8px 0 0;line-height:1.5;}',
+    P + '.lq-hist b{font-weight:700;}',
+    P + '.lq-ans{display:flex;flex-wrap:wrap;gap:6px 24px;margin:12px 0 0;}',
+    P + '.lq-an{min-width:0;}',
+    P + '.lq-an small{display:block;font-size:14px;line-height:1.4;font-weight:400;color:' + GRAY + ';}',
+    P + '.lq-an b{font-size:16px;font-weight:600;color:' + INK + ';overflow-wrap:anywhere;}',
+    P + '.lq-msg{font-size:16px;color:' + INK + ';line-height:1.5;margin:12px 0 0;padding:2px 0 2px 14px;border-left:3px solid ' + RING + ';white-space:pre-wrap;overflow-wrap:anywhere;}',
+    P + '.lq-wait{flex-shrink:0;font-size:12px;font-weight:700;line-height:1.5;color:' + ROSE + ';background:' + ROSE_L + ';border-radius:6px;padding:2px 8px;white-space:nowrap;margin-top:2px;}',
+    P + '.lq-wait.fresh{color:' + GRAY + ';background:none;font-size:14px;font-weight:400;padding:0;}',
+    P + '.lq-acts{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center;margin-top:14px;}',
+    P + '.lq-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;font:700 14px/1.2 ' + FONT + ';border:1px solid ' + INK + ';background:#fff;color:' + INK + ';cursor:pointer;text-decoration:none;}',
+    P + '.lq-btn.p{background:' + VIOLET + ';border-color:' + VIOLET + ';color:#fff;font-size:16px;min-height:48px;padding:0 22px;}',
+    P + '.lq-btn.p:hover{background:#5200CC;}',
+    P + '.lq-btn svg{width:16px;height:16px;flex-shrink:0;}',
+    P + '.lq-btn.p svg{width:14px;height:14px;}',
+    P + '.lq-skip{display:flex;gap:14px;flex-basis:100%;}',
+    P + '.lq-ghost{font:500 14px/1.3 ' + FONT + ';color:' + GRAY + ';cursor:pointer;background:none;border:none;padding:0 4px;min-height:44px;}',
+    P + '.lq-ghost:hover{color:' + INK + ';}',
     // everything-else rows
-    '#lok-leads-page .lq-list{background:#fff;border:1px solid ' + BORDER + ';border-radius:14px;padding:0 14px;}',
-    '#lok-leads-page .lq-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid ' + BORDER + ';}',
-    '#lok-leads-page .lq-row:last-child{border-bottom:none;}',
-    '#lok-leads-page .lq-ic{width:28px;height:28px;border-radius:8px;background:' + SNOW + ';color:' + DUSK + ';display:flex;align-items:center;justify-content:center;}',
-    '#lok-leads-page .lq-ic svg{width:14px;height:14px;}',
-    '#lok-leads-page .lq-t1{font-size:13.5px;font-weight:700;color:' + INK + ';line-height:1.4;}',
-    '#lok-leads-page .lq-t1 span{font-weight:500;color:' + DUSK + ';}',
-    '#lok-leads-page .lq-t2{font-size:12px;line-height:1.45;color:' + GRAY + ';margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-    '#lok-leads-page .lq-when{font-size:12px;line-height:1.45;color:' + GRAY + ';white-space:nowrap;}',
-    '#lok-leads-page .lq-step{display:inline-flex;background:' + SNOW + ';border:1px solid ' + BORDER + ';border-radius:9px;padding:2px;gap:2px;}',
-    '#lok-leads-page .lq-step button{font:700 11px/1.2 ' + FONT + ';padding:5px 9px;border-radius:7px;color:' + DUSK + ';cursor:pointer;background:transparent;border:none;}',
-    // Active step is FILLED so the state reads at a glance (F 2026-09-17: the white-on-
-    // white 'on' state was invisible): replied = violet, won = green, closed = dusk.
-    '#lok-leads-page .lq-step button.on{font-weight:700;box-shadow:none;}',
-    '#lok-leads-page .lq-step button.replied.on{background:' + VIOLET + ';color:#fff;}',
-    '#lok-leads-page .lq-step button.won.on{background:' + GREEN + ';color:#fff;}',
-    '#lok-leads-page .lq-step button.closed.on{background:' + DUSK + ';color:#fff;}',
-    // #194 worth line under a Won row: full width, one question, tap-sized
-    '#lok-leads-page .lq-stats.five{grid-template-columns:repeat(5,minmax(0,1fr));}',
-    // One-page changes 2026-11-23 (F 'Build all four'): a Won lead asks for a review.
-    '#lok-leads-page .lq-ask{grid-column:1/-1;margin:2px 0 4px 40px;background:#F1ECFE;border-radius:10px;padding:12px 14px;display:grid;gap:8px;font:500 13px/1.5 ' + FONT + ';color:#45415A;}',
-    '#lok-leads-page .lq-ask b{color:#231D3F;font-weight:700;}',
-    '#lok-leads-page .lq-ask .acts{display:flex;flex-wrap:wrap;gap:8px;}',
-    '#lok-leads-page .lq-ask .acts a,#lok-leads-page .lq-ask .acts button{font:600 13px/1 ' + FONT + ';border-radius:10px;padding:9px 13px;border:1px solid #6002EE;background:#fff;color:#6002EE;cursor:pointer;text-decoration:none;}',
-    '#lok-leads-page .lq-ask .acts .p{background:#6002EE;color:#fff;}',
-    '#lok-leads-page .lq-ask .lnk{font:600 12px/1.2 ' + FONT + ';color:#6002EE;background:none;border:none;padding:6px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}',
-    '#lok-leads-page .lq-ask.done{background:none;padding:0 0 0 0;font-size:12.5px;color:#6E6A85;}',
-    '#lok-leads-page .lq-worth{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 2px 40px;font:500 12.5px/1.4 ' + FONT + ';color:' + DUSK + ';}',
-    '#lok-leads-page .lq-worth b{color:' + GREEN + ';font-weight:700;}',
-    '#lok-leads-page .lq-worth .in{display:inline-flex;align-items:center;border:1px solid ' + VIOLET_B + ';border-radius:9px;background:#fff;padding:0 0 0 10px;min-height:36px;}',
-    '#lok-leads-page .lq-worth .in span{color:' + GRAY + ';font-weight:600;}',
-    '#lok-leads-page .lq-worth input{width:92px;border:none;outline:none;background:transparent;font:700 14px/1 ' + FONT + ';color:' + INK + ';padding:8px 6px;min-height:34px;}',
-    '#lok-leads-page .lq-worth input:focus-visible{outline:none;}',
-    '#lok-leads-page .lq-worth .in:focus-within{border-color:' + VIOLET + ';box-shadow:0 0 0 2px ' + VIOLET_L + ';}',
-    '#lok-leads-page .lq-worth .go{font:700 12.5px/1.2 ' + FONT + ';color:#fff;background:' + GREEN + ';border:none;border-radius:8px;padding:9px 12px;min-height:36px;cursor:pointer;}',
-    '#lok-leads-page .lq-worth .go:disabled{opacity:.6;cursor:default;}',
-    '#lok-leads-page .lq-worth .lnk{font:600 12px/1.2 ' + FONT + ';color:' + GRAY + ';background:none;border:none;padding:8px 4px;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}',
-    '#lok-leads-page .lq-worth .err{color:#B42318;font-weight:600;flex-basis:100%;}',
-    '#lok-leads-page .lq-worth .go:focus-visible,#lok-leads-page .lq-worth .lnk:focus-visible{outline:2px solid ' + VIOLET + ';outline-offset:2px;}',
-    // Closed group: folded by default, one line with a Show/Hide toggle
-    '#lok-leads-page .lq-fold{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid ' + BORDER + ';border-radius:12px;padding:12px 14px;margin-top:6px;}',
-    '#lok-leads-page .lq-fold b{font-size:13.5px;color:' + INK + ';}',
-    '#lok-leads-page .lq-fold span{font-size:12px;line-height:1.45;color:' + GRAY + ';}',
-    '#lok-leads-page .lq-fold button{margin-left:auto;font:700 12.5px/1.2 ' + FONT + ';color:' + VIOLET + ';background:' + VIOLET_L + ';border:none;border-radius:8px;padding:8px 12px;cursor:pointer;}',
-    '#lok-leads-page .lq-closed .lq-row{opacity:.85;}',
-    '#lok-leads-page .lq-row.lq-flash{background:' + VIOLET_L + ';box-shadow:0 0 0 6px ' + VIOLET_L + ';border-radius:10px;transition:background .9s ease,box-shadow .9s ease;}',
-    // SEC-097: the nudge email's Won/Closed link asks before it changes anything
-    '#lok-leads-page .lq-confirm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px;padding:10px 12px;background:' + VIOLET_L + ';border-radius:10px;font:600 13px/1.4 ' + FONT + ';color:' + INK + ';}',
-    '#lok-leads-page .lq-confirm span{flex:1 1 180px;}',
-    '#lok-leads-page .lq-t2 .lq-said{color:' + GREEN + ';font-weight:700;}',
-    '#lok-leads-page .lq-del{font:600 12px/1.2 ' + FONT + ';color:' + GRAY + ';background:none;border:1px solid ' + BORDER + ';border-radius:8px;padding:6px 10px;cursor:pointer;white-space:nowrap;}',
-    '#lok-leads-page .lq-del.arm{color:#fff;background:#B42318;border-color:#B42318;}',
-    '#lok-leads-page .lq-step button:focus-visible{outline:2px solid ' + VIOLET + ';outline-offset:1px;}',
-    // channels
-    '#lok-leads-page .lq-chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;}',
-    '#lok-leads-page .lq-ch{border:1px solid ' + BORDER + ';border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;background:#fff;}',
-    '#lok-leads-page .lq-ch .i{width:28px;height:28px;border-radius:8px;background:' + SNOW + ';color:' + DUSK + ';display:flex;align-items:center;justify-content:center;flex-shrink:0;}',
-    '#lok-leads-page .lq-ch .i.brand{background:' + VIOLET_L + ';color:' + VIOLET + ';}',
-    '#lok-leads-page .lq-ch .n{font-size:15px;font-weight:700;line-height:1;color:' + INK + ';}',
-    '#lok-leads-page .lq-ch .k{font-size:12px;line-height:1.45;color:' + GRAY + ';margin-top:2px;}',
-    // empty / all-clear
-    '#lok-leads-page .lq-clear{font-size:13px;color:' + DUSK + ';padding:14px 16px;background:#fff;border:1px dashed ' + VIOLET_B + ';border-radius:12px;}',
-    '#lok-leads-page .lq-empty{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:center;border:1px dashed ' + VIOLET_B + ';border-radius:14px;padding:22px;background:#fff;}',
-    '#lok-leads-page .lq-empty h3{font-size:16px;font-weight:700;margin:0 0 8px;color:' + INK + ';}',
-    '#lok-leads-page .lq-empty ol{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px;}',
-    '#lok-leads-page .lq-empty li{display:grid;grid-template-columns:24px 1fr;gap:10px;font-size:12.5px;color:' + DUSK + ';line-height:1.5;align-items:start;}',
-    '#lok-leads-page .lq-empty li i{width:24px;height:24px;border-radius:50%;background:' + VIOLET_L + ';color:' + VIOLET + ';font-style:normal;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;}',
-    '#lok-leads-page .lq-empty li i.ok{background:' + GREEN_L + ';color:' + GREEN + ';}',
-    '#lok-leads-page .lq-empty li i.ok svg{width:11px;height:11px;}',
-    '#lok-leads-page .lq-empty li b{color:' + INK + ';}',
-    '#lok-leads-page .lq-ghostcard{border:1px solid ' + BORDER + ';border-radius:12px;padding:14px;opacity:.75;}',
-    '#lok-leads-page .lq-ghostcard .lq-who{font-size:13px;line-height:1.45;}',
-    '#lok-leads-page .lq-ghostcard .lq-msg{font-size:12px;line-height:1.45;margin:8px 0;}',
-    '#lok-leads-page .lq-ghostcard .lq-btn{min-height:30px;padding:5px 10px;font-size:12px;}',
-    // loading card — same spinner language as the auth "Signing you in…" card
-    '#lok-leads-page .lp-load{background:#fff;border:.5px solid ' + BORDER + ';border-radius:12px;padding:36px 20px;text-align:center;}',
-    '#lok-leads-page .lp-spin{display:inline-block;width:26px;height:26px;border:3px solid rgba(96,2,238,.22);border-top-color:' + VIOLET + ';border-radius:50%;animation:lokLpSpin .7s linear infinite;}',
-    '#lok-leads-page .lp-load-t{margin-top:12px;font-size:13px;line-height:1.45;font-weight:500;color:' + GRAY + ';}',
-    '@keyframes lokLpSpin{to{transform:rotate(360deg);}}',
+    P + '.lq-row{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:14px;row-gap:10px;padding:16px 0;border-bottom:1px solid ' + LINE + ';align-items:start;}',
+    P + '.lq-row > *{grid-column:2;min-width:0;}',
+    P + '.lq-row > .lq-av{grid-column:1;grid-row:1;}',
+    P + '.lq-row > .lq-rbody{grid-row:1;}',
+    P + '.lq-t1{font-size:16px;font-weight:700;color:' + INK + ';line-height:1.4;overflow-wrap:anywhere;}',
+    P + '.lq-t1 span{font-weight:500;color:' + GRAY + ';}',
+    P + '.lq-t2{font-size:14px;line-height:1.45;color:' + GRAY + ';margin-top:2px;}',
+    P + '.lq-t3{font-size:14px;line-height:1.45;color:' + GRAY + ';margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    P + '.lq-when{display:none;}',
+    P + '.lq-step{display:flex;width:100%;background:#fff;border:1px solid ' + LINE + ';border-radius:12px;padding:2px;gap:2px;}',
+    P + '.lq-step button{flex:1 1 0;font:600 14px/1.2 ' + FONT + ';min-height:44px;padding:0 14px;border-radius:10px;color:' + INK + ';cursor:pointer;background:transparent;border:none;}',
+    P + '.lq-step button.on{background:' + LAV + ';font-weight:700;box-shadow:inset 0 0 0 1px ' + LAVD + ';}',
+    P + '.lq-step.ns{display:block;width:auto;border:0;padding:0;}',
+    P + '.lq-step .lq-notspam{flex:none;font:700 14px/1.2 ' + FONT + ';color:' + INK + ';background:#fff;border:1px solid ' + INK + ';border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;white-space:nowrap;}',
+    P + '.lq-del{justify-self:start;font:500 14px/1.2 ' + FONT + ';color:' + GRAY + ';background:none;border:none;min-height:44px;padding:0 4px;cursor:pointer;white-space:nowrap;}',
+    P + '.lq-del.arm{color:' + ROSE + ';font-weight:700;}',
+    P + '.lq-row.lq-flash{background:' + LAV + ';box-shadow:0 0 0 8px ' + LAV + ';border-radius:12px;transition:background .9s ease,box-shadow .9s ease;}',
+    P + '.lq-t2 .lq-said{color:' + INK + ';font-weight:600;}',
+    // worth of a Won lead
+    P + '.lq-worth{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;font:400 14px/1.45 ' + FONT + ';color:' + INK + ';}',
+    P + '.lq-worth b{color:' + INK + ';font-weight:800;}',
+    P + '.lq-worth .q{flex-basis:100%;font-size:16px;font-weight:600;}',
+    P + '.lq-worth .in{display:inline-flex;align-items:center;width:150px;height:48px;border:1px solid ' + LAVD + ';border-radius:12px;background:#fff;padding:0 0 0 14px;}',
+    P + '.lq-worth .in span{color:' + GRAY + ';font-size:16px;font-weight:600;}',
+    P + '.lq-worth input{width:100%;min-width:0;border:none;outline:none;background:transparent;font:600 16px/1 ' + FONT + ';color:' + INK + ';padding:0 10px 0 6px;height:46px;}',
+    P + '.lq-worth .in:focus-within{border-color:' + VIOLET + ';box-shadow:0 0 0 3px ' + RING + ';}',
+    P + '.lq-worth .in.bad{border-color:' + ROSE + ';box-shadow:0 0 0 3px ' + ROSE_L + ';}',
+    P + '.lq-worth .go{font:700 14px/1.2 ' + FONT + ';color:' + INK + ';background:#fff;border:1px solid ' + INK + ';border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer;}',
+    P + '.lq-worth .go:disabled{opacity:.6;cursor:default;}',
+    P + '.lq-worth .lnk{font:600 14px/1.2 ' + FONT + ';color:' + INK + ';background:none;border:none;padding:0 4px;min-height:44px;cursor:pointer;}',
+    P + '.lq-worth .lnk.soft{color:' + GRAY + ';font-weight:500;}',
+    P + '.lq-worth .err{color:' + ROSE + ';font-weight:600;flex-basis:100%;}',
+    // ask a happy customer for a review
+    P + '.lq-ask{border-top:1px solid ' + LINE + ';padding-top:12px;display:grid;gap:6px;font:400 14px/1.5 ' + FONT + ';color:' + GRAY + ';}',
+    P + '.lq-ask b{color:' + INK + ';font-weight:700;font-size:16px;}',
+    P + '.lq-ask .acts{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:6px;}',
+    P + '.lq-ask .acts a,' + P + '.lq-ask .acts button{display:inline-flex;align-items:center;justify-content:center;font:700 14px/1.2 ' + FONT + ';border-radius:12px;min-height:44px;padding:0 16px;border:1px solid ' + INK + ';background:#fff;color:' + INK + ';cursor:pointer;text-decoration:none;}',
+    P + '.lq-ask .acts .p{background:' + VIOLET + ';border-color:' + VIOLET + ';color:#fff;font-size:16px;min-height:48px;padding:0 22px;}',
+    P + '.lq-ask .lnk{font:600 14px/1.2 ' + FONT + ';color:' + INK + ';background:none;border:none;padding:0 4px;min-height:44px;cursor:pointer;margin-left:10px;}',
+    P + '.lq-ask.done{border-top:0;padding-top:0;display:block;}',
+    // Closed and Spam folds
+    P + '.lq-fold{display:flex;align-items:center;gap:6px;min-height:56px;border-bottom:1px solid ' + LINE + ';flex-wrap:wrap;}',
+    P + '.lq-fold b{font-size:16px;font-weight:600;color:' + INK + ';}',
+    P + '.lq-fold span{font-size:16px;font-weight:500;line-height:1.45;color:' + GRAY + ';}',
+    P + '.lq-fold button{margin-left:auto;font:600 14px/1.2 ' + FONT + ';color:' + INK + ';background:none;border:none;min-height:44px;padding:0 4px;cursor:pointer;}',
+    P + '.lq-clear{font-size:16px;line-height:1.5;color:' + GRAY + ';padding:16px 0;border-bottom:1px solid ' + LINE + ';}',
+    P + '.lq-fold-note{font-size:14px;line-height:1.5;color:' + GRAY + ';padding:12px 0 2px;}',
+    // the email-link question (nothing changes until Yes)
+    P + '.lq-confirm{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;margin:10px 0;padding:14px 16px;border:1px solid ' + LAVD + ';border-radius:14px;font:600 16px/1.4 ' + FONT + ';color:' + INK + ';}',
+    P + '.lq-confirm span{flex:1 1 100%;}',
+    // what Lokali brought you (the page's one lavender block)
+    P + '.lq-won{background:' + LAV + ';border-radius:16px;padding:24px 22px;margin-top:44px;}',
+    P + '.lq-won .l{font-size:14px;font-weight:600;color:' + INLAV + ';}',
+    P + '.lq-won .v{font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.8px;color:' + INK + ';margin:6px 0 6px;}',
+    P + '.lq-won .s{font-size:14px;line-height:1.5;color:' + INLAV + ';}',
+    P + '.lq-won-note{font-size:14px;line-height:1.5;color:' + GRAY + ';margin:12px 0 0;}',
+    // how people reached you
+    P + '.lq-ch{display:flex;align-items:center;gap:14px;min-height:64px;border-bottom:1px solid ' + LINE + ';}',
+    P + '.lq-ch .i{width:40px;height:40px;border-radius:12px;background:' + LAV + ';color:' + INK + ';display:flex;align-items:center;justify-content:center;flex-shrink:0;}',
+    P + '.lq-ch .i svg{width:22px;height:22px;stroke-width:1.6;}',
+    P + '.lq-ch .k{flex:1 1 auto;font-size:16px;color:' + INK + ';}',
+    P + '.lq-ch .n{font-size:19px;font-weight:800;color:' + INK + ';}',
+    // no leads yet: the three things that bring the first one
+    P + '.lq-empty{background:' + LAV + ';border-radius:16px;padding:24px 22px;margin-top:28px;}',
+    P + '.lq-empty .lab{font-size:14px;font-weight:600;color:' + INLAV + ';}',
+    P + '.lq-empty h3{font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.5px;margin:6px 0 14px;color:' + INK + ';max-width:560px;}',
+    P + '.lq-empty ol{list-style:none;margin:0 0 18px;padding:0;}',
+    P + '.lq-empty li{display:grid;grid-template-columns:26px 1fr;gap:12px;font-size:16px;color:' + INK + ';line-height:1.5;align-items:start;padding:12px 0;border-top:1px solid #DCCFF8;}',
+    P + '.lq-empty li.done{color:' + INLAV + ';}',
+    P + '.lq-empty li i{width:26px;height:26px;border-radius:50%;border:2px solid ' + INLAV + ';color:' + INLAV + ';font-style:normal;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;}',
+    P + '.lq-empty li i.ok{background:' + INK + ';border-color:' + INK + ';color:#fff;}',
+    P + '.lq-empty li i.ok svg{width:12px;height:12px;}',
+    P + '.lq-empty li b{font-weight:700;}',
+    P + '.lq-empty .lq-acts{margin-top:0;}',
+    P + '.lq-empty .lq-btn.p{width:100%;}',
+    P + '.lq-textbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font:600 14px/1.2 ' + FONT + ';color:' + INK + ';text-decoration:none;}',
+    P + '.lq-ghostcard{border:1px dashed ' + LAVD + ';border-radius:16px;padding:20px;margin-top:16px;}',
+    P + '.lq-ghostcard .tag{display:inline-block;font-size:12px;font-weight:700;background:#fff;border:1px solid ' + LINE + ';color:' + INK + ';border-radius:6px;padding:2px 8px;margin-bottom:8px;}',
+    P + '.lq-ghostcard .lq-acts{opacity:.55;}',
+    P + '.lq-ghostcard .lq-btn.p{background:#fff;color:' + INK + ';border-color:' + INK + ';font-size:14px;min-height:44px;padding:0 16px;}',
+    P + '.lq-empty-note{font-size:14px;color:' + GRAY + ';margin:14px 0 0;line-height:1.5;}',
+    // loading and could-not-load
+    P + '.lq-skel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}',
+    P + '.lq-skel i{display:block;height:92px;border-radius:14px;background:#F3F0F8;}',
+    P + '.lp-load-t{margin-top:24px;font-size:16px;line-height:1.45;font-weight:600;color:' + INK + ';}',
+    P + '.lp-err{text-align:center;padding:28px 0;}',
+    P + '.lp-err .t{font-size:16px;font-weight:700;color:' + INK + ';line-height:1.45;}',
+    P + '.lp-err .s{font-size:14px;color:' + GRAY + ';margin-top:4px;}',
+    P + '.lp-err .lq-btn{margin-top:14px;}',
+    // the small note after a failed save (one on screen; phone bottom, laptop top)
+    '#lq-note{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(92vw,380px);background:#fff;color:' + INK + ';border-radius:14px;padding:12px 16px;font:500 14px/1.45 ' + FONT + ';box-shadow:0 6px 24px rgba(69,65,90,.18);z-index:9999;}',
+    '@media(min-width:992px){#lq-note{bottom:auto;top:24px;}}',
+    // tablet and up
+    '@media(min-width:600px){',
+    P + '.lq-stat{padding:14px 14px 12px;}',
+    P + '.lq-skip{flex-basis:auto;margin-left:auto;}',
+    P + '.lq-empty .lq-btn.p{width:auto;}',
+    '}',
+    '@media(min-width:1180px){' + P + '.lq-stat .v.w{font-size:19px;}}',
+    '@media(min-width:992px){',
+    P + '.lq-empty{padding:32px 36px;}',
+    P + '.lq-empty h3{font-size:34px;letter-spacing:-.9px;}',
+    '@container lqpage (min-width:860px){',
+    P + '.lq-cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:56px;align-items:start;}',
+    P + '.lq-won{padding:24px 22px;}',
+    '}',
+    '}',
+    // wide laptop: Replied / Won / Closed sits on the right of the name
+    '@media(min-width:1180px){@container lqmain (min-width:520px){',
+    P + '.lq-row{grid-template-columns:40px minmax(0,1fr) auto;}',
+    P + '.lq-row > *{grid-column:2/-1;}',
+    P + '.lq-row > .lq-av{grid-column:1;}',
+    P + '.lq-row > .lq-rbody{grid-column:2;}',
+    P + '.lq-row > .lq-step{grid-column:3;grid-row:1;width:auto;display:inline-flex;}',
+    P + '.lq-row > .lq-step.ns{display:block;}',
+    P + '.lq-confirm span{flex:1 1 auto;}',
+    '}}',
     // phone
-    '@media(max-width:700px){',
-    '#lok-leads-page .lq-stats,#lok-leads-page .lq-stats.four,#lok-leads-page .lq-stats.five{grid-template-columns:1fr 1fr;}',
-    '#lok-leads-page .lq-stats:not(.four) .lq-stat:last-child{grid-column:1/-1;}',
-    '#lok-leads-page .lq-lead{grid-template-columns:minmax(0,1fr);}',
-    '#lok-leads-page .lq-av{display:none;}',
-    '#lok-leads-page .lq-wait{justify-self:start;order:-1;}',
-    '#lok-leads-page .lq-btn{min-height:44px;}',
-    '#lok-leads-page .lq-row{grid-template-columns:24px minmax(0,1fr);row-gap:6px;}',
-    '#lok-leads-page .lq-row .lq-when,#lok-leads-page .lq-row .lq-step,#lok-leads-page .lq-row .lq-notspam{grid-column:2;justify-self:start;}',
-    '#lok-leads-page .lq-worth{margin-left:36px;}',
-    '#lok-leads-page .lq-ask{margin-left:36px;}',
-    '#lok-leads-page .lq-worth .go,#lok-leads-page .lq-worth .lnk,#lok-leads-page .lq-worth .in{min-height:44px;}',
-    '#lok-leads-page .lq-empty{grid-template-columns:1fr;}',
-    '#lok-leads-page .lq-hint{margin-left:0;flex-basis:100%;}',
+    '@media(max-width:599px){',
+    P + '.lq-stats.four{grid-template-columns:1fr 1fr;}',
+    P + '.lq-stat .lg{display:none;}',
+    P + '.lq-stat .sh{display:inline;}',
+    P + '.lq-hint{margin-left:0;flex-basis:100%;}',
+    P + '.lq-lead{grid-template-columns:36px minmax(0,1fr);gap:12px;}',
+    P + '.lq-lead .lq-av{width:36px;height:36px;font-size:12px;}',
     '}'
   ].join('');
 
@@ -248,7 +289,7 @@
     if (d < 60 * 60000) return { text: 'Just now', fresh: true };
     if (d < DAY) return { text: Math.round(d / 3600000) + 'h ago', fresh: true };
     var days = Math.floor(d / DAY);
-    return { text: 'Waiting ' + plural(days, 'day'), fresh: false };
+    return { text: plural(days, 'day'), fresh: false };
   }
   function replyTimeLabel(ms) {
     if (ms < 60 * 60000) return 'Under an hour';
@@ -380,82 +421,103 @@
 
     mount.innerHTML = '';
 
-    // one-line explainer beside the title, not a paragraph below the fold
-    mount.appendChild(html('div', 'lq-info', FA.info + '<span>Replies happen by email or phone, never through Lokali. We never see your messages.</span>'));
-
-    // ── stat strip ──
+    // ── number boxes ── (2026-12-07 redraw: white boxes, 30px ink numbers, words
+    // instead of zero; phones get short labels so three boxes fit side by side)
+    function statLabel(box, long, short) {
+      var l = el('div', 'l');
+      l.appendChild(el('span', 'lg', long));
+      l.appendChild(el('span', 'sh', short || long));
+      box.appendChild(l);
+    }
+    // A count, or words instead of zero ("None yet" / "None" on phones).
+    function setV(v, n) {
+      v.innerHTML = '';
+      if (n) { v.className = 'v'; v.textContent = String(n); return; }
+      v.className = 'v w';
+      v.appendChild(el('span', 'lg', 'None yet'));
+      v.appendChild(el('span', 'sh', 'None'));
+    }
     var stats = el('div', 'lq-stats');
     var s1 = el('div', 'lq-stat' + (needs.length ? ' hot' : ''));
-    s1.appendChild(el('div', 'l', 'Needs a reply'));
-    s1.appendChild(el('div', 'v', String(needs.length)));
+    statLabel(s1, 'Needs a reply', 'Waiting');
+    var s1v = el('div', 'v'); setV(s1v, needs.length); s1.appendChild(s1v);
     s1.appendChild(el('div', 's', needs.length
       ? 'Oldest has waited ' + plural(Math.max(1, Math.floor((Date.now() - needs[0].t) / DAY)), 'day')
       : (inquiries.length ? 'You’re all caught up' : 'Nothing waiting on you')));
     stats.appendChild(s1);
     var s2 = el('div', 'lq-stat');
-    s2.appendChild(el('div', 'l', 'Leads this month'));
-    s2.appendChild(el('div', 'v', String(thisMonth)));
+    statLabel(s2, 'This month');
+    var s2v = el('div', 'v'); setV(s2v, thisMonth); s2.appendChild(s2v);
     var s2s = el('div', 's');
     if (thisMonth >= 5 || prevMonth >= 5) {
       var diff = thisMonth - prevMonth;
-      s2s.appendChild(html('span', 'lq-chip ' + (diff >= 0 ? 'up' : 'down'), (diff >= 0 ? FA.up : FA.down) + (diff >= 0 ? '+' : '') + diff + ' vs last month'));
+      if (diff > 0) { s2s.appendChild(el('b', null, '+' + diff)); s2s.appendChild(document.createTextNode(' vs last month')); }
+      else s2s.textContent = (diff === 0 ? 'Same as' : diff + ' vs') + ' last month';
     } else if (!(totals.inquiries || 0) && (totals.contacts || 0)) {
       // F 2026-09-27: '3 since you joined' beside 'Your first lead usually follows...' read as a
       // contradiction. Those 3 were contact taps (call / email / website), not inquiries: say so.
       var ct = totals.contacts || 0;
-      s2s.appendChild(el('span', 'lq-chip quiet', ct + (ct === 1 ? ' tap to call or email' : ' taps to call or email') + ', no messages yet'));
+      s2s.textContent = ct + (ct === 1 ? ' tap to call or email' : ' taps to call or email') + ', no messages yet';
     } else {
-      s2s.appendChild(el('span', 'lq-chip quiet', sinceJoin + ' since you joined'));
+      s2s.textContent = sinceJoin + ' since you joined';
     }
     s2.appendChild(s2s);
     stats.appendChild(s2);
     var s3 = el('div', 'lq-stat');
-    s3.appendChild(el('div', 'l', 'Your reply time'));
-    s3.appendChild(el('div', 'v', rt ? rt.label : 'No replies yet'));
-    s3.appendChild(el('div', 's', rt ? 'Based on your last ' + (rt.n === 1 ? 'reply' : rt.n + ' replies') : 'Reply to your first lead to start the clock'));
+    statLabel(s3, 'Your reply time', 'Reply time');
+    if (rt) s3.appendChild(el('div', 'v w', rt.label));
+    else { var s3v = el('div', 'v w'); s3v.appendChild(el('span', 'lg', 'No replies yet')); s3v.appendChild(el('span', 'sh', 'None')); s3.appendChild(s3v); }
+    s3.appendChild(el('div', 's', rt ? 'Your last ' + (rt.n === 1 ? 'reply' : rt.n + ' replies') : 'Starts with your first reply'));
     stats.appendChild(s3);
     if (inquiries.length >= 10) {
       var s4 = el('div', 'lq-stat');
-      s4.appendChild(el('div', 'l', 'Came back'));
-      s4.appendChild(el('div', 'v', repeatN + ' of ' + inquiries.length));
+      statLabel(s4, 'Came back');
+      var s4v = el('div', 'v'); s4v.appendChild(document.createTextNode(String(repeatN))); s4v.appendChild(el('small', null, ' of ' + inquiries.length));
+      s4.appendChild(s4v);
       s4.appendChild(el('div', 's', 'Messages from someone who had contacted you before'));
       stats.appendChild(s4); stats.classList.add('four');
     }
-    // #194 Business from Lokali: confirmed sum of what Won leads were worth, and the
-    // number of Won leads with no amount yet, kept apart (never blended). Appears once
-    // anything was won (also mid-visit, after the first Won tap); self-reported.
-    var s5 = null;
+    mount.appendChild(stats);
+    // one-line privacy note under the numbers
+    mount.appendChild(html('div', 'lq-info', FA.info + '<span>Replies happen by email or phone, never through Lokali. We never see your messages.</span>'));
+
+    // Two columns on a laptop: the leads (left), what they brought (right).
+    // One column on phones and tablets, in the same order.
+    var cols = el('div', 'lq-cols');
+    var main = el('div', 'lq-main');
+    var side = el('div', 'lq-side');
+    cols.appendChild(main); cols.appendChild(side);
+    mount.appendChild(cols);
+
+    // #194 Business from Lokali, now "What Lokali brought you" (2026-12-07 redraw: out of
+    // the number strip into its own block): confirmed sum of what Won leads were worth,
+    // and the number of Won leads with no amount yet, kept apart (never blended). Appears
+    // once anything was won (also mid-visit, after the first Won tap); self-reported.
+    var wonHost = el('div');
+    side.appendChild(wonHost);
     function paintWorthStat() {
+      wonHost.innerHTML = '';
       if (!worthEnabled()) return;
       var wonLeads = inquiries.filter(function (l) { return l.status === 'won'; });
-      if (!wonLeads.length) {
-        if (s5) { stats.removeChild(s5); s5 = null; stats.classList.remove('five'); stats.classList.toggle('four', stats.children.length === 4); }
-        return;
-      }
+      if (!wonLeads.length) return;
       var wonSum = 0, unvalued = 0;
       wonLeads.forEach(function (l) { if (l.worth != null) wonSum += l.worth; else unvalued++; });
       var valued = wonLeads.length - unvalued;
-      if (!s5) {
-        s5 = el('div', 'lq-stat');
-        s5.appendChild(el('div', 'l', 'Business from Lokali'));
-        s5.appendChild(el('div', 'v', ''));
-        s5.appendChild(el('div', 's', ''));
-        stats.appendChild(s5);
-        stats.classList.remove('four');
-        stats.classList.add(stats.children.length === 5 ? 'five' : 'four');
-      }
-      s5.querySelector('.v').textContent = wonSum ? money(wonSum) : wonLeads.length + (wonLeads.length === 1 ? ' win' : ' wins');
-      s5.querySelector('.s').textContent = wonSum
-        ? valued + ' won ' + (valued === 1 ? 'lead' : 'leads') + ' you put a number on' + (unvalued ? ', ' + unvalued + ' still without one' : '')
-        : 'Add what each win was worth to see a total';
+      var box = el('div', 'lq-won');
+      box.appendChild(el('div', 'l', 'What Lokali brought you'));
+      box.appendChild(el('div', 'v', wonSum ? money(wonSum) : wonLeads.length + (wonLeads.length === 1 ? ' win' : ' wins')));
+      box.appendChild(el('div', 's', wonSum
+        ? 'From ' + valued + ' won ' + (valued === 1 ? 'lead' : 'leads') + ' you put a number on.' + (unvalued ? ' ' + unvalued + ' more ' + (unvalued === 1 ? 'is' : 'are') + ' still without one.' : '')
+        : 'Add what each win was worth to see a total'));
+      wonHost.appendChild(box);
+      wonHost.appendChild(el('p', 'lq-won-note', 'Only the amounts you type count. Lokali never guesses them.'));
     }
     paintWorthStat();
-    mount.appendChild(stats);
 
     // ── no inquiries at all: teach what brings one ──
     if (!inquiries.length) {
       var emptyHost = el('div');
-      mount.appendChild(emptyHost);
+      main.appendChild(emptyHost);
       renderEmpty(emptyHost);
     }
 
@@ -464,21 +526,22 @@
     var restHost = el('div');
     var closedHost = el('div');
     var spamHost = el('div');
-    mount.appendChild(needsHost);
-    mount.appendChild(restHost);
-    mount.appendChild(closedHost);
-    mount.appendChild(spamHost);
+    main.appendChild(needsHost);
+    main.appendChild(restHost);
+    main.appendChild(closedHost);
+    main.appendChild(spamHost);
 
     function paintNeeds() {
       needsHost.innerHTML = '';
       if (!inquiries.length) return;
       var sh = el('div', 'lq-sh');
       sh.appendChild(el('h3', null, 'Needs a reply'));
-      sh.appendChild(el('span', 'lq-cnt' + (needs.length ? '' : ' soft'), String(needs.length)));
-      if (needs.length) sh.appendChild(el('span', 'lq-hint', 'Tapping Reply marks it replied for you'));
+      if (needs.length) sh.appendChild(el('span', 'lq-cnt rose', String(needs.length)));
+      if (needs.length) sh.appendChild(el('span', 'lq-hint', 'Tapping Reply marks it replied'));
       needsHost.appendChild(sh);
       if (!needs.length) { needsHost.appendChild(el('div', 'lq-clear', 'Nothing waiting on you. New leads land here.')); return; }
-      needs.forEach(function (l) { needsHost.appendChild(leadCard(l)); });
+      // one violet button on the page: Reply on the person who has waited longest
+      needs.forEach(function (l, i) { needsHost.appendChild(leadCard(l, i === 0)); });
       s1.className = 'lq-stat hot';
     }
     function paintRest() {
@@ -486,7 +549,7 @@
       if (!rest.length) return;
       var sh = el('div', 'lq-sh');
       sh.appendChild(el('h3', null, 'Everything else'));
-      sh.appendChild(el('span', 'lq-cnt soft', String(rest.length)));
+      sh.appendChild(el('span', 'lq-cnt', String(rest.length)));
       sh.appendChild(el('span', 'lq-hint', 'Move a lead along as it plays out'));
       restHost.appendChild(sh);
       var list = el('div', 'lq-list');
@@ -498,13 +561,14 @@
       if (!closed.length) return;
       var fold = el('div', 'lq-fold');
       fold.appendChild(html('b', null, 'Closed'));
-      fold.appendChild(el('span', null, closed.length + (closed.length === 1 ? ' lead' : ' leads') + ' you have finished with. Reopen one with the buttons, or delete it for good.'));
+      fold.appendChild(el('span', null, '\u00b7 ' + closed.length + (closed.length === 1 ? ' lead' : ' leads') + ' you finished with'));
       var tg = el('button', null, showClosed ? 'Hide' : 'Show'); tg.type = 'button';
       tg.setAttribute('aria-expanded', showClosed ? 'true' : 'false');
       tg.addEventListener('click', function () { showClosed = !showClosed; paintClosed(); });
       fold.appendChild(tg);
       closedHost.appendChild(fold);
       if (!showClosed) return;
+      closedHost.appendChild(el('div', 'lq-fold-note', 'Reopen one with the buttons, or delete it for good.'));
       var list = el('div', 'lq-list lq-closed');
       closed.forEach(function (l) { list.appendChild(leadRow(l, 'closed')); });
       closedHost.appendChild(list);
@@ -514,19 +578,20 @@
       if (!spam.length) return;
       var fold = el('div', 'lq-fold spam');
       fold.appendChild(html('b', null, 'Spam'));
-      fold.appendChild(el('span', null, spam.length + (spam.length === 1 ? ' message' : ' messages') + ' you marked as spam. If another vendor marks the same sender, Lokali blocks them.'));
+      fold.appendChild(el('span', null, '\u00b7 ' + spam.length + (spam.length === 1 ? ' message' : ' messages')));
       var tg = el('button', null, showSpam ? 'Hide' : 'Show'); tg.type = 'button';
       tg.setAttribute('aria-expanded', showSpam ? 'true' : 'false');
       tg.addEventListener('click', function () { showSpam = !showSpam; paintSpam(); });
       fold.appendChild(tg);
       spamHost.appendChild(fold);
       if (!showSpam) return;
+      spamHost.appendChild(el('div', 'lq-fold-note', 'You marked these as spam. If another vendor marks the same sender, Lokali blocks them.'));
       var list = el('div', 'lq-list lq-closed');
       spam.forEach(function (l) { list.appendChild(leadRow(l, 'spam')); });
       spamHost.appendChild(list);
     }
     function refreshStats() {
-      s1.querySelector('.v').textContent = String(needs.length);
+      setV(s1.querySelector('.v'), needs.length);
       s1.querySelector('.s').textContent = needs.length
         ? 'Oldest has waited ' + plural(Math.max(1, Math.floor((Date.now() - needs[0].t) / DAY)), 'day')
         : 'You’re all caught up';
@@ -537,7 +602,7 @@
     // Small bottom note for failed saves (2026-11-22 words pass: never fail silently).
     function leadNote(msg) {
       var n = document.getElementById('lq-note');
-      if (!n) { n = document.createElement('div'); n.id = 'lq-note'; n.setAttribute('role', 'status'); n.style.cssText = 'position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(92vw,420px);background:#F3EBFF;color:#2B2840;border:1px solid #E5D4FD;border-radius:12px;padding:12px 16px;font:500 14px/1.45 "Plus Jakarta Sans",sans-serif;box-shadow:0 6px 24px rgba(96,2,238,.12);z-index:9999;'; document.body.appendChild(n); }
+      if (!n) { n = document.createElement('div'); n.id = 'lq-note'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
       n.textContent = msg; n.style.display = '';
       clearTimeout(leadNote._t); leadNote._t = setTimeout(function () { n.style.display = 'none'; }, 6000);
     }
@@ -557,12 +622,18 @@
       return A.deleteInquiry(l.id).then(function (res) { return res || {}; }).catch(function (e) { return { error: e }; });
     }
 
-    function leadCard(l) {
+    function leadCard(l, isFirst) {
       var card = el('div', 'lq-lead');
       card.appendChild(el('div', 'lq-av', initials(l.name)));
       var body = el('div');
+      body.style.minWidth = '0';
+      var top = el('div', 'lq-top');
       var who = html('div', 'lq-who', escapeHtml(l.name) + (l.context ? ' <span>asked about</span> ' + escapeHtml(l.context) : ' <span>sent a general question</span>'));
-      body.appendChild(who);
+      top.appendChild(who);
+      // how long they have waited, top right (rose from one day on)
+      var w = waitLabel(l.t);
+      top.appendChild(el('span', 'lq-wait' + (w.fresh ? ' fresh' : ''), w.text));
+      body.appendChild(top);
       var bits = [];
       if (l.email) bits.push(escapeHtml(l.email));
       if (l.phone) bits.push(escapeHtml(l.phone));
@@ -587,13 +658,13 @@
       if (l.email) {
         var subject = 'Re: your ' + (l.context ? 'question about ' + l.context : 'message') + ' on Lokali';
         var bodyTxt = 'Hi ' + (firstName(l.name) || 'there') + ',\n\n';
-        var a = html('a', 'lq-btn p', FA.envelope + '<span>Reply by email</span>');
+        var a = html('a', 'lq-btn' + (isFirst ? ' p' : ''), FA.envelope + '<span>Reply by email</span>');
         a.href = 'mailto:' + encodeURIComponent(l.email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt);
         a.addEventListener('click', function () { if (l.status === 'new') moveLead(l, 'replied'); });
         acts.appendChild(a); primaryDone = true;
       }
       if (l.phone) {
-        var c = html('a', 'lq-btn' + (primaryDone ? '' : ' p'), FA.phone + '<span>Call</span>'); c.href = telHref(l.phone);
+        var c = html('a', 'lq-btn' + (primaryDone || !isFirst ? '' : ' p'), FA.phone + '<span>Call</span>'); c.href = telHref(l.phone);
         c.addEventListener('click', function () { if (l.status === 'new') moveLead(l, 'replied'); });
         acts.appendChild(c);
         var t = html('a', 'lq-btn', FA.sms + '<span>Text</span>'); t.href = smsHref(l.phone);
@@ -605,16 +676,17 @@
         m.addEventListener('click', function () { moveLead(l, 'replied'); });
         acts.appendChild(m);
       }
+      // quiet text buttons: on the button line pushed right (tablet up), own line on phones
+      var skip = el('span', 'lq-skip');
       var g = el('button', 'lq-ghost', 'No reply needed'); g.type = 'button';
       g.addEventListener('click', function () { moveLead(l, 'closed'); });
-      acts.appendChild(g);
+      skip.appendChild(g);
       var sp = el('button', 'lq-ghost', 'Spam'); sp.type = 'button'; sp.setAttribute('aria-label', 'Mark this message as spam');
       sp.addEventListener('click', function () { moveLead(l, 'spam'); });
-      acts.appendChild(sp);
+      skip.appendChild(sp);
+      acts.appendChild(skip);
       body.appendChild(acts);
       card.appendChild(body);
-      var w = waitLabel(l.t);
-      card.appendChild(el('span', 'lq-wait' + (w.fresh ? ' fresh' : ''), w.text));
       return card;
     }
 
@@ -663,10 +735,11 @@
         ? 'A happy customer\u2019s few words help the next neighbor decide. One tap opens an email to ' + who + ' with your review link already in it.'
         : 'A happy customer\u2019s few words help the next neighbor decide. Copy your review link and send it to ' + who + ' by text.'));
       var acts = el('div', 'acts');
-      var note = el('div', null, ''); note.style.display = 'none';
+      var note = el('div', null, ''); note.style.display = 'none'; note.style.color = ROSE; note.style.fontWeight = '600';
       function fail() { note.textContent = 'We couldn\u2019t get your review link just now. It\u2019s also on your Marketing page.'; note.style.display = ''; }
       if (l.email) {
-        var em = el('a', 'p', 'Email ' + (first || 'them') + ' the link'); em.href = '#';
+        // violet only when nobody is waiting for a reply (one main button per screen)
+        var em = el('a', needs.length ? '' : 'p', 'Email ' + (first || 'them') + ' the link'); em.href = '#';
         em.addEventListener('click', function (e) {
           e.preventDefault();
           reviewLink().then(function (url) {
@@ -679,7 +752,7 @@
         });
         acts.appendChild(em);
       }
-      var cp = el('button', l.email ? '' : 'p', 'Copy link'); cp.type = 'button';
+      var cp = el('button', (l.email || needs.length) ? '' : 'p', 'Copy link'); cp.type = 'button';
       cp.addEventListener('click', function () {
         reviewLink().then(function (url) {
           if (!url) return fail();
@@ -712,7 +785,7 @@
         w.appendChild(add);
         return w;
       }
-      w.appendChild(el('span', null, l.worth != null ? 'Update the amount:' : 'Nice one. Roughly what was it worth to you?'));
+      w.appendChild(el('span', 'q', l.worth != null ? 'Update the amount:' : 'Nice one. Roughly what was it worth to you?'));
       var box = el('span', 'in');
       box.appendChild(el('span', null, '$'));
       var inp = document.createElement('input');
@@ -723,9 +796,9 @@
       box.appendChild(inp);
       w.appendChild(box);
       var go = el('button', 'go', 'Save'); go.type = 'button';
-      var skip = el('button', 'lnk', l.worth != null ? 'Cancel' : 'Skip for now'); skip.type = 'button';
-      var err = el('span', 'err', ''); err.style.display = 'none';
-      function fail(msg) { err.textContent = msg; err.style.display = ''; go.disabled = false; go.textContent = 'Save'; }
+      var skip = el('button', 'lnk soft', l.worth != null ? 'Cancel' : 'Skip for now'); skip.type = 'button';
+      var err = el('span', 'err', ''); err.style.display = 'none'; err.setAttribute('role', 'alert');
+      function fail(msg) { err.textContent = msg; err.style.display = ''; box.classList.add('bad'); go.disabled = false; go.textContent = 'Save'; }
       function submit() {
         var cents = parseDollars(inp.value);
         if (cents !== cents) return fail('Numbers only, like 125 or 89.50');
@@ -749,31 +822,33 @@
       var inClosed = group === 'closed', inSpam = group === 'spam';
       var row = el('div', 'lq-row');
       row.id = 'inq-' + l.id;   // nudge emails deep-link here (#inq-<id>)
-      row.appendChild(html('div', 'lq-ic', strokeIcon(CH.inquiry.icon)));
-      var body = el('div');
+      row.appendChild(el('div', 'lq-av', initials(l.name)));
+      var body = el('div', 'lq-rbody');
       body.appendChild(html('div', 'lq-t1', escapeHtml(l.name) + (l.context ? ' <span>asked about</span> ' + escapeHtml(l.context) : ' <span>sent a general question</span>')));
+      // 2026-12-07 redraw: "Replied · Nov 28" (status, then the day it happened)
       var t2 = [];
-      if (l.first_reply_at) t2.push('Replied ' + shortDate(ts(l.first_reply_at)));
-      else t2.push(l.status === 'closed' ? 'Closed' : l.status === 'spam' ? 'Marked as spam' : l.status.charAt(0).toUpperCase() + l.status.slice(1));
+      var stWord = l.status === 'spam' ? 'Marked as spam' : l.status.charAt(0).toUpperCase() + l.status.slice(1);
+      var stDay = (l.status === 'won' && l.won_at) ? ts(l.won_at) : (l.status === 'replied' && l.first_reply_at) ? ts(l.first_reply_at) : l.t;
+      t2.push(stWord + ' \u00b7 ' + shortDate(stDay));
       if (l.prior && l.prior.length) t2.push('Back for the ' + ordinal(l.prior.length + 1) + ' time');
-      if (l.message) t2.push('“' + l.message + '”');
       var t2el = el('div', 'lq-t2', t2.join(' · '));
       // #206: the shopper answered the two-week follow-up. Shown as their words, never auto-moves the lead.
       if (l.shopper === 'hired') t2el.appendChild(html('span', 'lq-said', ' · Shopper confirmed they hired you'));
       else if (l.shopper === 'not_hired') t2el.appendChild(el('span', null, ' · Shopper went another way'));
       body.appendChild(t2el);
+      if (l.message) body.appendChild(el('div', 'lq-t3', '“' + l.message + '”'));
       row.appendChild(body);
       row.appendChild(el('div', 'lq-when', shortDate(l.t)));
-      var step = el('div', 'lq-step'); step.setAttribute('role', 'group'); step.setAttribute('aria-label', 'Status');
+      var step = el('div', 'lq-step'); step.setAttribute('role', 'radiogroup'); step.setAttribute('aria-label', 'Status');
       if (inSpam) {
         // A spam row has no stepper: the one way out is "Not spam", which puts it
         // back under Needs a reply (status new) and clears the server-side mark.
         var ns = el('button', 'lq-notspam', 'Not spam'); ns.type = 'button';
         ns.addEventListener('click', function () { moveLead(l, 'new'); });
-        step.className = ''; step.appendChild(ns);
+        step.className = 'lq-step ns'; step.removeAttribute('role'); step.appendChild(ns);
       } else ['replied', 'won', 'closed'].forEach(function (s) {
         var b = el('button', s + (l.status === s ? ' on' : ''), s.charAt(0).toUpperCase() + s.slice(1)); b.type = 'button';
-        b.setAttribute('aria-pressed', l.status === s ? 'true' : 'false');
+        b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', l.status === s ? 'true' : 'false');
         b.addEventListener('click', function () {
           if (l.status === s) return;
           moveLead(l, s);   // repaints every group: Closed <-> Everything else
@@ -786,7 +861,6 @@
       // #231 deposits: "Ask for payment" / link status, from lokali-deposits.js (loaded before this file).
       if ((l.status === 'replied' || l.status === 'won') && window.LokaliDeposits) row.appendChild(window.LokaliDeposits.rowBlock(l));
       if ((inClosed || inSpam) && window.LokaliAPI && window.LokaliAPI.leads && typeof window.LokaliAPI.leads.deleteInquiry === 'function') {
-        row.style.gridTemplateColumns = '28px minmax(0,1fr) auto auto auto';
         var d = el('button', 'lq-del', 'Delete'); d.type = 'button'; d.setAttribute('aria-label', 'Delete this lead for good');
         var armed = false, timer = null;
         d.addEventListener('click', function () {
@@ -820,23 +894,21 @@
     });
     var any = CH_ORDER.some(function (k) { return by[k]; });
     if (any) {
-      var sh = el('div', 'lq-sh');
+      var sh = el('div', 'lq-sh stack');
       sh.appendChild(el('h3', null, 'How people reached you'));
-      sh.appendChild(el('span', 'lq-hint', 'Last 30 days. Taps on your contact buttons, no names attached'));
-      mount.appendChild(sh);
+      sh.appendChild(el('span', 'lq-hint', 'Last 30 days. Taps on your contact buttons, no names attached.'));
+      side.appendChild(sh);
       var chs = el('div', 'lq-chs');
       CH_ORDER.forEach(function (k) {
         if (!by[k]) return;
         var cfg = CH[k];
         var c = el('div', 'lq-ch');
-        c.appendChild(html('div', 'i' + (cfg.brand ? ' brand' : ''), strokeIcon(cfg.icon)));
-        var m = el('div');
-        m.appendChild(el('div', 'n', String(by[k])));
-        m.appendChild(el('div', 'k', cfg.label));
-        c.appendChild(m);
+        c.appendChild(html('div', 'i', strokeIcon(cfg.icon)));
+        c.appendChild(el('div', 'k', cfg.label));
+        c.appendChild(el('div', 'n', String(by[k])));
         chs.appendChild(c);
       });
-      mount.appendChild(chs);
+      side.appendChild(chs);
     }
 
     // #206 deep links from the "did this turn into a job?" email (2026-10-09):
@@ -872,8 +944,8 @@
         if (!row) { reveal(); return; }
         var box = el('div', 'lq-confirm');
         box.appendChild(el('span', null, label));
-        var yes = el('button', 'lq-btn p', 'Yes'); yes.type = 'button';
-        var no = el('button', 'lq-btn q', 'Not now'); no.type = 'button';
+        var yes = el('button', 'lq-btn', 'Yes'); yes.type = 'button';
+        var no = el('button', 'lq-ghost', 'Not now'); no.type = 'button';
         yes.addEventListener('click', function () { box.remove(); onYes(); });
         no.addEventListener('click', function () { box.remove(); });
         box.appendChild(yes); box.appendChild(no);
@@ -908,30 +980,34 @@
   // pre-checked from the vendor's own storefront (window.LokaliCheckup is the
   // shared helper in lokali-dashboard.js; degrades to static copy without it).
   function renderEmpty(host) {
+    // 2026-12-07 redraw: the page's one lavender block, then the example lead below it.
     var box = el('div', 'lq-empty');
-    var left = el('div');
-    left.appendChild(el('h3', null, 'Your first lead usually follows three things'));
-    var ol = el('ol'); left.appendChild(ol);
-    var btns = el('div', 'lq-acts'); left.appendChild(btns);
+    box.appendChild(el('div', 'lab', 'Getting started'));
+    box.appendChild(el('h3', null, 'Your first lead usually follows three things.'));
+    var ol = el('ol'); box.appendChild(ol);
+    var btns = el('div', 'lq-acts'); box.appendChild(btns);
+    host.appendChild(box);
+    var gsh = el('div', 'lq-sh');
+    gsh.appendChild(el('h3', null, 'What a lead looks like'));
+    host.appendChild(gsh);
     var ghost = el('div', 'lq-ghostcard');
-    ghost.appendChild(html('div', '', '<span style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#F1ECFE;color:#6002EE;border-radius:6px;padding:2px 8px;margin-bottom:6px">Example</span>')); // quick fixes 2026-11-23
+    ghost.appendChild(el('span', 'tag', 'Example')); // quick fixes 2026-11-23
     ghost.appendChild(html('div', 'lq-who', 'A shopper <span>asked about</span> your listing'));
     ghost.appendChild(el('div', 'lq-msg', '“Hi, is this available next week?”'));
-    ghost.appendChild(html('div', 'lq-acts', '<span class="lq-btn p" aria-hidden="true" style="pointer-events:none">' + FA.envelope + '<span>Reply by email</span></span><span class="lq-btn" aria-hidden="true" style="pointer-events:none">' + FA.phone + '<span>Call</span></span>'));
-    box.appendChild(left); box.appendChild(ghost);
-    host.appendChild(box);
+    ghost.appendChild(html('div', 'lq-acts', '<span class="lq-btn" aria-hidden="true" style="pointer-events:none">' + FA.envelope + '<span>Reply by email</span></span><span class="lq-btn" aria-hidden="true" style="pointer-events:none">' + FA.phone + '<span>Call</span></span>'));
+    host.appendChild(ghost);
 
     function paint(items) {
       ol.innerHTML = ''; btns.innerHTML = '';
       items.forEach(function (it, idx) {
-        var li = el('li');
+        var li = el('li', it.done ? 'done' : null);
         li.appendChild(it.done ? html('i', 'ok', FA.check) : el('i', null, String(idx + 1)));
         li.appendChild(html('div', null, '<b>' + escapeHtml(it.title) + '.</b> ' + escapeHtml(it.why)));
         ol.appendChild(li);
       });
       var open = items.filter(function (i) { return !i.done; })[0];
       if (open) { var a = el('a', 'lq-btn p', open.action); a.href = open.href; btns.appendChild(a); }
-      var see = el('a', 'lq-btn q', 'See your storefront checkup'); see.href = '/vendor-dashboard/analytics'; btns.appendChild(see);
+      var see = el('a', 'lq-textbtn', 'See your storefront checkup \u203a'); see.href = '/vendor-dashboard/analytics'; btns.appendChild(see);
     }
     var fallback = [
       { done: false, title: 'A way to reach you', why: 'A phone number or email so a lead has somewhere to land.', action: 'Add contact', href: '/vendor-dashboard/profile#lok-sec-business' },
@@ -961,22 +1037,22 @@
   // doesn't load on mobile"). Now: spinner immediately, poll until the API +
   // auth token exist (slow phones can take >10s), always paint something,
   // and offer a retry that restarts the whole boot.
+  // 2026-12-07 redraw: grey boxes in the number-box shapes + the same words as before.
   function showLoading(mount, text) {
     mount.innerHTML = '';
     var c = el('div', 'lp-load');
-    c.appendChild(el('div', 'lp-spin'));
+    c.setAttribute('role', 'status');
+    c.appendChild(html('div', 'lq-skel', '<i></i><i></i><i></i>'));
     c.appendChild(el('div', 'lp-load-t', text));
     mount.appendChild(c);
   }
 
   function showError(mount, text) {
     mount.innerHTML = '';
-    var c = el('div', 'lp-load');
-    c.appendChild(el('div', 'lp-load-t', text));
-    var b = document.createElement('button');
-    b.textContent = 'Try again';
-    b.style.cssText = 'display:block;margin:14px auto 0;font-family:inherit;font-size:13px;line-height:1.45;font-weight:600;' +
-      'color:#fff;background:' + VIOLET + ';border:none;border-radius:9px;padding:9px 18px;cursor:pointer;';
+    var c = el('div', 'lp-err');
+    c.appendChild(el('div', 't', text));
+    c.appendChild(el('div', 's', 'Check your signal, then try again.'));
+    var b = el('button', 'lq-btn', 'Try again'); b.type = 'button';
     b.addEventListener('click', function () { init(0); });
     c.appendChild(b);
     mount.appendChild(c);
