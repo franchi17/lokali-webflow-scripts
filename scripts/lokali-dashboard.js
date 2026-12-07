@@ -58,6 +58,9 @@
         // Services/Products: four cards across, plus an "Add another" tile.
         '.lok-grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important;}' +
         '.lok-add-tile{display:flex !important;}' +
+        // F 2026-12-07: with 1 to 7 listings the dashed tile is on screen, so it is the one Add (top button hides).
+        // More listings push the tile far down, and phones never show it: the top button stays there.
+        'body.lok-tile-adds #services-add-btn,body.lok-tile-adds #products-add-btn{display:none !important;}' +
         // Expert review fixes (2026-11-24):
         // a scrollbar on long pages shifted the centered content ~7px between pages; reserve its space everywhere.
         'html{scrollbar-gutter:stable;}' +
@@ -398,6 +401,7 @@
     function sync(stack) {
       var tile = stack.querySelector(':scope > .lok-add-tile');
       var count = stack.querySelectorAll(cardSel).length;
+      document.body.classList.toggle('lok-tile-adds', count >= 1 && count <= 7);
       if (!count) { if (tile) tile.remove(); return; }
       if (!tile) {
         tile = document.createElement('button');
