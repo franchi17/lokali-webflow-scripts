@@ -580,6 +580,10 @@
     'html .lok-nav-grp{text-transform:none;letter-spacing:0;font-weight:600;font-size:12px;color:#6E6A85;padding:16px 12px 4px;}' +
     'html .div-block-28 .dashboard-btn .text-block-17,html .div-block-28 .dashboard-btn strong.dashboard-menu{color:#45415A;}' +
     'html .div-block-28 .dashboard-btn{min-height:44px;margin-bottom:2px;border-radius:10px;}' +
+    // F 2026-12-07 'View storefront gets cut off': the icon box was 40px wide for a 20px
+    // icon. 28px box + 10px gap and 15px words (the v6 menu size) fit every row.
+    'html .div-block-28 .dashboard-btn .icon-div{width:28px;min-width:28px;margin-right:10px;display:flex;align-items:center;justify-content:center;}' +
+    'html .div-block-28 .dashboard-btn .text-block-17,html .div-block-28 .dashboard-btn strong.dashboard-menu{font-size:15px;}' +
     'html .div-block-28 .dashboard-btn svg.dashboard-icon{stroke:#45415A;}' +
     'html .div-block-28 .dashboard-btn svg.dashboard-icon path[fill]{fill:#45415A;}' +
     'html .section-11 .dashboard-btn.w--current{background:#EEE6FD;border-radius:10px;}' +

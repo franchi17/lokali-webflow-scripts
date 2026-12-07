@@ -569,12 +569,7 @@
   // ── open / close ──
   function open() {
     css();
-    if (!root) {
-      root = el('div', 'lkt'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Take a payment');
-      // The dashboard load cover (site head code) hides divs after #sidebar-wrapper until the menu
-      // is drawn; this screen can open before that (home-screen icon), so it opts out.
-      root.style.setProperty('visibility', 'visible', 'important');
-    }
+    if (!root) { root = el('div', 'lkt'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Take a payment'); }
     document.body.appendChild(root);
     document.documentElement.style.overflow = 'hidden';
     screenLoading('Loading your items');
@@ -606,22 +601,4 @@
   }
 
   window.LokaliTake = { open: open, button: button };
-
-  // F 2026-12-06 'Make it to take a payment screen direct': the home-screen icon of a storefront
-  // with card payments on lands on /vendor-dashboard/orders?take=1 (site head code, see
-  // docs/webflow/site-head-icon-opens-orders.html) and goes straight into Take a payment.
-  // Closing it shows Orders underneath. take=1 leaves the address bar, so a reload stays on Orders.
-  try {
-    var qs = new URLSearchParams(window.location.search);
-    if (qs.get('take') === '1' && /^\/vendor-dashboard\/orders\/?$/.test(window.location.pathname)) {
-      qs.delete('take');
-      var rest = qs.toString();
-      if (window.history && history.replaceState) history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash);
-      var go = function () {
-        var ready = window.LokaliSupabaseReady;
-        Promise.resolve(ready && ready.then ? ready : null).then(open, open);
-      };
-      if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
-    }
-  } catch (e) {}
 })();
