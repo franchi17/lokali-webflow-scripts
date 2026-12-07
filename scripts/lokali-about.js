@@ -11,7 +11,7 @@
  *     honeycomb wall of owners' faces that runs off the right edge and is cut
  *     the same at top and bottom. Faces are shuffled every visit and each one
  *     links to that shop (FACES below). Owner photos only: posed, well lit,
- *     no customers or children, no text, no black backgrounds. Thin 1px white
+ *     no customers or children, no text, no black backgrounds. Thin 1px light pink (#FFC4E6, F 12-07)
  *     edge on each face. Under 1150px the wall drops below the words.
  *   - Under the cover: the opening line, three tags, a link to the letter.
  *   - "The people your neighbors actually recommend": one big quote (the
@@ -149,8 +149,14 @@
       '.lok-ab .lok-btn.lok-btn-w:focus-visible,.lok-wall a:focus-visible{outline:2px solid #fff;outline-offset:3px;}' +
       '.lok-cv-note{margin:22px 0 0;font:600 15px/1.45 ' + F + ';color:#FFE3F2;}' +
       '.lok-wall{position:absolute;top:0;bottom:0;left:58%;right:0;z-index:1;}' +
-      '.lok-wall a{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;border:1px solid #fff;background:' + C.pk + ';color:' + C.pd + ';font-family:' + F + ';font-weight:800;text-decoration:none!important;}' +
+      '.lok-wall a{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;border:1px solid #FFC4E6;background:' + C.pk + ';color:' + C.pd + ';font-family:' + F + ';font-weight:800;text-decoration:none!important;}' +
       '.lok-wall img{display:block;width:100%;height:100%;object-fit:cover;}' +
+      // F 2026-12-07 "if you hover a card it grows a bit": the face lifts above its neighbors.
+      // Mouse/trackpad only (phones have no hover); keyboard focus gets the same lift; off for reduced motion.
+      '.lok-wall a{transition:transform .22s ease,box-shadow .22s ease;}' +
+      '@media (hover:hover){.lok-wall a:hover{transform:scale(1.1);z-index:2;box-shadow:0 10px 28px rgba(80,0,48,.35);}}' +
+      '.lok-wall a:focus-visible{transform:scale(1.1);z-index:2;}' +
+      '@media (prefers-reduced-motion:reduce){.lok-wall a{transition:none;}}' +
       '.lok-ab-under{background:' + C.pk + ';padding:44px 0 64px;}' +
       '.lok-un{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:56px;align-items:center;}' +
       '.lok-ab .lok-lede{font-family:' + F + '!important;font-size:19px!important;line-height:1.65!important;color:' + C.body + '!important;margin:0!important;font-weight:400!important;}' +
