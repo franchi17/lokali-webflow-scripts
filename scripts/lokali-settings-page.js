@@ -1590,7 +1590,8 @@
     // could turn off their weekly tips AND monthly report without knowing (copy editor,
     // product designer, vendor success review). Same words as every email footer.
     retitle('toggle-notify-announcements', 'Tips and your monthly report', 'A small weekly step, check-ins and your monthly numbers.');
-    retitle('toggle-notify-promotional', 'Offers and spotlight openings', null);
+    // F 2026-12-06: no spotlight in the name (the Showcase/spotlight was retired 2026-11-24).
+    retitle('toggle-notify-promotional', 'Offers from Lokali', 'Now and then, an offer for vendors on Lokali.');
     ['toggle-notify-circle', 'toggle-notify-letter'].forEach(function (id) {
       var i = toggleInput(id); if (i) i.setAttribute('role', 'switch');
     });
