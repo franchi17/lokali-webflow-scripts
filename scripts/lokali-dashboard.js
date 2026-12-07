@@ -49,9 +49,9 @@
         '.main-content-area{max-width:1240px;width:100%;margin-left:auto !important;margin-right:auto !important;box-sizing:border-box;}' +
         '#lok-marketing-page,#lok-followers-page,#lok-events-page{max-width:none !important;}' +
         '#lok-marketing-page p,#lok-followers-page p,#lok-events-page p,#lok-week p{max-width:75ch;}' +
-        // Home: "What happened" becomes a lavender side column, quick actions one row.
+        // Home: "What happened" becomes a white side column with a violet edge (F 2026-12-06: the blue blended into the lavender page), quick actions one row.
         '#lok-cols{grid-template-columns:minmax(0,1fr) 360px !important;}' +
-        '#lok-feed-card{background:#E6EFFB;border-color:#C9D9F5;}' +
+        '#lok-feed-card{background:#fff;border:1.5px solid #6002EE;}' +
         '.div-block-169{grid-template-columns:repeat(4,minmax(0,1fr)) !important;}' +
         // Analytics: the number boxes share the row evenly, however many there are.
         '.an-grid{grid-template-columns:none !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);}' +
