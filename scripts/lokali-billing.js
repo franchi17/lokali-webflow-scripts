@@ -448,17 +448,35 @@
     }
   }
 
+  // Is anyone signed in? Read from the local session only (no request). Any
+  // doubt answers yes, so a signed-in vendor is never skipped.
+  function hasSession() {
+    var ready = window.LokaliSupabaseReady;
+    if (!ready || !ready.then) return Promise.resolve(true);
+    return ready.then(function (c) {
+      return (c && c.auth && c.auth.getSession) ? c.auth.getSession() : null;
+    }).then(function (out) {
+      return out ? !!(out.data && out.data.session) : true;
+    }).catch(function () { return true; });
+  }
+
   function loadBilling() {
     if (!(window.LokaliAPI && window.LokaliAPI.plans && window.LokaliAPI.plans.getMyBilling)) {
       return Promise.resolve(null);
     }
-    return window.LokaliAPI.plans.getMyBilling().then(function (res) {
-      var data = res && (res.data || res);
-      renderBilling(data || {});
-      return data;
-    }).catch(function (err) {
-      console.warn('[lokali-billing] getMyBilling failed', err);
-      return null;
+    return hasSession().then(function (signedIn) {
+      // Signed out (every /pricing visitor who is not a vendor): the plan lookup
+      // asked get_my_vendor() and got a 401 on each visit (2026-12-06). Draw the
+      // same no-plan state without asking.
+      if (!signedIn) { renderBilling({}); return null; }
+      return window.LokaliAPI.plans.getMyBilling().then(function (res) {
+        var data = res && (res.data || res);
+        renderBilling(data || {});
+        return data;
+      }).catch(function (err) {
+        console.warn('[lokali-billing] getMyBilling failed', err);
+        return null;
+      });
     });
   }
 
