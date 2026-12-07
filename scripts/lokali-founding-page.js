@@ -33,14 +33,16 @@
   // photo, the LAST entries drop off first, so list the seats least likely to get a photo first.
   var MEDIA = 'https://api.golokali.com/storage/v1/object/public/vendor-media/';
   var EXTRA_SEATS = [
-    { ini: 'BB', name: 'Baxter Blue Woodworks', url: MEDIA + '685/profile/bbw_owner.jpg' },
-    { ini: 'SL', name: 'Shuggie by Leah', url: MEDIA + '907/product/shg_01.jpg' }
+    { id: 685, ini: 'BB', name: 'Baxter Blue Woodworks', url: MEDIA + '685/profile/bbw_owner.jpg' },
+    { id: 907, ini: 'SL', name: 'Shuggie by Leah', url: MEDIA + '907/product/shg_01.jpg' }
   ];
+  var extraSeats = EXTRA_SEATS; // minus any seat the vendor list already returned (no seat shown twice)
   // F 2026-12-07 "put the picture of the product if we don't have a picture of the vendor": a vendor
   // with no owner photo whose Market cover is not a product (Noah's Grace = an event flyer) gets one
   // of their products here instead. An owner photo, once added, still wins.
   var SEAT_PHOTO = {
-    '785': MEDIA + '785/product/mv9jubvlqqc4y7.webp'
+    '785': MEDIA + '785/product/mv9jubvlqqc4y7.webp',
+    '907': MEDIA + '907/product/shg_01.jpg' // public since 2026-12-07 (F: skip the address rule for her)
   };
   var FONT = '"Plus Jakarta Sans",sans-serif';
 
@@ -121,7 +123,7 @@
         s.style.backgroundImage = 'url("' + seatPhotos[i].url + '")';
         if (typeof seatPhotos[i].fx === 'number' && typeof seatPhotos[i].fy === 'number') s.style.backgroundPosition = seatPhotos[i].fx + '% ' + seatPhotos[i].fy + '%';
       } else if (i < t && seatsLoaded) {
-        var extra = EXTRA_SEATS[i - seatPhotos.length];
+        var extra = extraSeats[i - seatPhotos.length];
         if (extra) { s.title = extra.name; extraPhoto(s, extra); }
       }
       wall.appendChild(s);
@@ -177,6 +179,7 @@
           var c = map[id] || map[String(id)], cu = c && safeUrl(c.url);
           return cu ? { url: cu, fx: c.fx, fy: c.fy } : null;
         }).filter(Boolean);
+        extraSeats = EXTRA_SEATS.filter(function (e) { return ids.map(String).indexOf(String(e.id)) < 0; });
         seatsLoaded = true;
         render();
       });
