@@ -28,21 +28,20 @@
   var HIDE_VENDORS = { '250': true };
   // Founding seats the public vendor list can't return (storefront switched off or not public yet).
   // 2026-11-24 they showed initials; F 2026-12-07: "I am trying to avoid the plain pink", so each now
-  // shows a photo: Russ's own face ("use his actual face") and Leah's necklace (she has no owner photo).
+  // shows a photo: Russ's own face ("use his actual face") and Leah's (her 'Run by' photo since 12-07, F 'Yes, use it').
   // The initials stay as the fallback if a photo fails. Order matters: when a seat starts returning a
   // photo, the LAST entries drop off first, so list the seats least likely to get a photo first.
   var MEDIA = 'https://api.golokali.com/storage/v1/object/public/vendor-media/';
   var EXTRA_SEATS = [
     { id: 685, ini: 'BB', name: 'Baxter Blue Woodworks', url: MEDIA + '685/profile/bbw_owner.jpg' },
-    { id: 907, ini: 'SL', name: 'Shuggie by Leah', url: MEDIA + '907/product/shg_01.jpg' }
+    { id: 907, ini: 'SL', name: 'Shuggie by Leah', url: MEDIA + '907/leaheaton.jpg' }
   ];
   var extraSeats = EXTRA_SEATS; // minus any seat the vendor list already returned (no seat shown twice)
   // F 2026-12-07 "put the picture of the product if we don't have a picture of the vendor": a vendor
   // with no owner photo whose Market cover is not a product (Noah's Grace = an event flyer) gets one
   // of their products here instead. An owner photo, once added, still wins.
   var SEAT_PHOTO = {
-    '785': MEDIA + '785/product/mv9jubvlqqc4y7.webp',
-    '907': MEDIA + '907/product/shg_01.jpg' // public since 2026-12-07 (F: skip the address rule for her)
+    '785': MEDIA + '785/product/mv9jubvlqqc4y7.webp'
   };
   var FONT = '"Plus Jakarta Sans",sans-serif';
 
