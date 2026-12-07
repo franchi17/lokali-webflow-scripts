@@ -560,6 +560,8 @@
     '.div-block-28 .dashboard-btn .text-block-17 strong{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     '.lok-nav-ext{display:inline-block;width:11px;height:11px;margin-left:6px;vertical-align:-1px;color:#6E6A85;}' +
     '.lok-nav-ext svg{width:11px;height:11px;fill:currentColor;display:block;}' +
+    '.lok-nav-ext.lok-nav-ext-l{display:flex;align-items:center;justify-content:center;width:20px;height:20px;margin:0;color:#45415A;}' +
+    '.lok-nav-ext.lok-nav-ext-l svg{width:20px;height:20px;fill:none;stroke:currentColor;display:block;}' +
     // Mobile: the hamburger (built by lokali-dashboard-mobile-nav.js) gets a dot
     // while Leads has unread — the drawer is closed, so the badge alone is unseen.
     // The bubble carries the NUMBER (F 2026-09-17: a bare dot said nothing about what
@@ -609,6 +611,7 @@
         'box-shadow:0 1px 2px rgba(69,65,90,.06);z-index:-1;pointer-events:none;}' +
     '}';
   // Font Awesome Free 6 solid 'arrow-up-right-from-square' (CC BY 4.0).
+  var EXT_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
   var EXT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><path d="M320 0c-17.7 0-32 14.3-32 32s14.3 32 32 32h82.7L201.4 265.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L448 109.3V192c0 17.7 14.3 32 32 32s32-14.3 32-32V32c0-17.7-14.3-32-32-32H320zM80 32C35.8 32 0 67.8 0 112V432c0 44.2 35.8 80 80 80H400c44.2 0 80-35.8 80-80V320c0-17.7-14.3-32-32-32s-32 14.3-32 32V432c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V112c0-8.8 7.2-16 16-16H192c17.7 0 32-14.3 32-32s-14.3-32-32-32H80z"/></svg>';
 
   function navRows() {
@@ -774,8 +777,17 @@
     // External mark on the storefront row (its href is rewritten to the live
     // storefront by lokali-dashboard.js, which also sets target=_blank).
     if (r.storefront && !r.storefront.querySelector('.lok-nav-ext')) {
+      // F 2026-12-07 'we have 2 icons. Just move the one on the right to the left to replace the
+      // one currently there': the opens-in-a-new-tab arrow IS the row's icon now (same 20px
+      // outline family as the other rows); the old badge icon hides. No mark after the words.
+      var icoBox = r.storefront.querySelector('.icon-div');
       var lbl = r.storefront.querySelector('strong.dashboard-menu') || r.storefront.querySelector('.text-block-17');
-      if (lbl) {
+      if (icoBox) {
+        var old = icoBox.querySelectorAll('img,svg');
+        for (var oi = 0; oi < old.length; oi++) old[oi].style.display = 'none';
+        var extL = document.createElement('span'); extL.className = 'lok-nav-ext lok-nav-ext-l'; extL.innerHTML = EXT_ICON_SVG;
+        icoBox.appendChild(extL);
+      } else if (lbl) {
         var ext = document.createElement('span'); ext.className = 'lok-nav-ext'; ext.innerHTML = EXT_SVG;
         lbl.appendChild(ext);
       }
