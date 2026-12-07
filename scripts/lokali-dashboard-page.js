@@ -1710,7 +1710,15 @@
     '#lok-home2 .h2chev{color:#8A84A3}',
     '#lok-home2 .h2new{background:#FDE6F2;color:#B0006A;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}',
     '#lok-home2 .h2side>*{margin-top:28px}',
-    '#lok-home2 .h2side #lok-grants{border:0;border-top:1px solid #E7E1F3;border-bottom:1px solid #E7E1F3;border-radius:0;margin-top:28px;background:#fff}',
+    // The page-wide card-edge helper (mobile-nav.js) tags white boxes with a violet
+    // edge + shadow; the new home uses thin grey-lavender lines and no shadows.
+    '#lok-home2 .lok-edge{border-color:#E7E1F3 !important;box-shadow:none !important}',
+    // Phones and tablets: the new home sits on a plain white page with a white
+    // top bar (v6). Other pages keep the lavender page until the shared colour pass.
+    '@media(max-width:991px){html.lok-home2 body,html.lok-home2 .div-block-38,html.lok-home2 .div-block-39{background-color:#fff !important}html.lok-home2 #lok-topbar{background:rgba(255,255,255,.94) !important;border-bottom-color:#E7E1F3 !important}}',
+    // One violet per page: the grants line's 'See the list' goes ink.
+    '#lok-home2 #lok-grants .lg-see{color:#45415A !important;font-weight:600}',
+    '#lok-home2 .h2side #lok-grants{box-shadow:none !important;border:0;border-top:1px solid #E7E1F3;border-bottom:1px solid #E7E1F3;border-radius:0;margin-top:28px;background:#fff}',
     '#lok-home2 .h2side #lok-grants .lg-line{padding:14px 0;font-size:16px;color:#45415A;min-height:52px}#lok-home2 .h2side #lok-grants #lok-grants-body{padding:0}',
     '#lok-home2 .h2more{margin-top:32px;display:grid;gap:16px}',
     '#lok-home2 .h2not{margin-top:28px;background:#FDE6F2;border-radius:16px;padding:24px 22px 12px}',
