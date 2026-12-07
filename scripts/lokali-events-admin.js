@@ -366,7 +366,7 @@
     var isNew = !ev || !!again;
     var srcId = again && ev ? ev.id : null;
     if (again && ev) ev = { title: ev.title, description: ev.description, photo_url: ev.photo_url, starts_at: ev.starts_at, ends_at: ev.ends_at, place: ev.place, place_name: ev.place_name || null, price_cents: ev.price_cents, capacity: ev.capacity, max_per_buyer: ev.max_per_buyer, guest_refund: ev.guest_refund, waitlist_enabled: ev.waitlist_enabled, event_kind: ev.event_kind || null };
-    ev = ev || { title: '', description: '', photo_url: '', starts_at: null, ends_at: null, place: V.address || V.business_name || '', place_name: V.address ? (V.business_name || '') : '', price_cents: null, capacity: null, max_per_buyer: 10, guest_refund: '2d', waitlist_enabled: true };
+    ev = ev || { title: '', description: '', photo_url: '', starts_at: null, ends_at: null, place: V.address || V.business_name || '', place_name: '', price_cents: null, capacity: null, max_per_buyer: 10, guest_refund: '2d', waitlist_enabled: true };
     var s = fromIso(ev.starts_at), e = fromIso(ev.ends_at);
     root.innerHTML = ''; root.className = 'lkea-nv';
     var back = document.createElement('button'); back.type = 'button'; back.className = 'lkea-link'; back.textContent = 'Back to events';

@@ -38,7 +38,7 @@
       '.lkw h1{font-size:42px;line-height:1.06;font-weight:800;letter-spacing:-.035em;margin:8px 0 10px;color:#45415A;text-wrap:balance;}',
       '.lkw h1 em{font-style:normal;color:#6002EE;}',
       '.lkw-lede{font-size:17px;line-height:1.6;color:#4A4761;margin:0 0 24px;max-width:60ch;}',
-      '.lkw-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:0 0 28px;}',
+      '.lkw-strip{display:grid;grid-template-columns:repeat(var(--lkw-n,7),minmax(0,1fr));gap:8px;margin:0 0 28px;}',
       '.lkw-d{border:1.5px solid #E6DFF5;border-radius:16px;padding:12px 6px;text-align:center;min-height:96px;text-decoration:none;color:#45415A;display:block;}',
       'a.lkw-d:hover{border-color:#6002EE;}',
       '.lkw-d small{display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#6E6A85;}',
@@ -78,7 +78,7 @@
       '.lkw-fine{font-size:13px;line-height:1.6;color:#6E6A85;margin:26px 0 0;}',
       '.lkw-fine a{color:#6002EE;font-weight:600;text-decoration:none;}',
       '@media(max-width:700px){.lkw{padding:34px 0 56px;}.lkw-wrap{padding:0 16px;}.lkw h1{font-size:30px;}.lkw-lede{font-size:16px;}',
-      '.lkw-strip{gap:4px;}.lkw-d{border-radius:12px;padding:8px 2px;min-height:76px;}.lkw-d small{font-size:9.5px;letter-spacing:.08em;}.lkw-d b{font-size:19px;}.lkw-d em{display:none;}.lkw-d i{width:6px;height:6px;margin:4px 1px 0;}',
+      '.lkw-strip{gap:4px;grid-template-columns:repeat(var(--lkw-n,7),minmax(40px,1fr));overflow-x:auto;}.lkw-d{border-radius:12px;padding:8px 2px;min-height:76px;}.lkw-d small{font-size:9.5px;letter-spacing:.08em;}.lkw-d b{font-size:19px;}.lkw-d em{display:none;}.lkw-d i{width:6px;height:6px;margin:4px 1px 0;}',
       '.lkw-ev{grid-template-columns:1fr;}.lkw-ev-ph{min-height:0;aspect-ratio:16/9;}.lkw-ev-b{padding:16px;}.lkw-ev-t{font-size:20px;}',
       '.lkw-row{grid-template-columns:48px minmax(0,1fr);gap:4px 12px;}.lkw-row .lkw-av{grid-row:span 2;width:48px;height:48px;}.lkw-when{grid-column:2;order:2;}.lkw-go{display:none;}}'
     ].join('\n');
@@ -90,7 +90,12 @@
   function strip(byDay) {
     var t = new Date(); t.setHours(0, 0, 0, 0);
     var out = '';
-    for (var i = 0; i < 7; i++) {
+    // F 2026-12-06: the list below covers 9 days but the strip used to stop at 7, so a
+    // Sunday event a week out sat under a strip ending on Saturday. The strip now runs
+    // to the last day that has plans (7 days minimum, 9 at most).
+    var days = 7;
+    for (var x = 8; x >= 7; x--) { var dx = new Date(t.getTime()); dx.setDate(t.getDate() + x); if (byDay[dayKey(dx)]) { days = x + 1; break; } }
+    for (var i = 0; i < days; i++) {
       var d = new Date(t.getTime()); d.setDate(t.getDate() + i);
       var k = dayKey(d), day = byDay[k], n = day ? day.places.length : 0;
       var dots = ''; for (var j = 0; j < Math.min(n, 3); j++) dots += '<i></i>';
@@ -99,7 +104,7 @@
       out += n ? '<a class="lkw-d on' + (i === 0 ? ' today' : '') + '" href="#lkw-' + k + '" aria-label="' + esc(label) + '">' + inner + '</a>'
                : '<div class="lkw-d' + (i === 0 ? ' today' : '') + '" aria-label="' + esc(label) + '">' + inner + '</div>';
     }
-    return '<div class="lkw-strip" role="list" aria-label="The next seven days">' + out + '</div>';
+    return '<div class="lkw-strip" role="list" style="--lkw-n:' + days + '" aria-label="The next ' + days + ' days">' + out + '</div>';
   }
 
   function shell(inner, byDay) {
