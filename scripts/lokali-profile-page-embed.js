@@ -3891,7 +3891,7 @@ var LokaliProfilePage = (function () {
   }
 
   // ---- the basics line (phone: one row under the title; laptop: side column) ---
-  var _V7_BASIC_NAMES = { name: 'Business name', category: 'Category and areas', address: 'Address', desc: 'Description', tagline: 'Tagline', logo: 'Logo' };
+  var _V7_BASIC_NAMES = { name: 'Business name', category: 'Category and areas', address: 'Address', desc: 'Description', tagline: 'Tagline', logo: 'Logo', intro: 'Meet the vendor' };
   function _v7GoBasic(key) {
     var el = null;
     if (key === 'name') el = _v7ById(['input-business-name', 'business-name', 'business_name']);
@@ -3923,8 +3923,14 @@ var LokaliProfilePage = (function () {
   function _v7Basics() {
     var head = document.getElementById('lok-profile-head');
     if (!head || !head.parentNode) return;
-    var es = _rfEssentials(); // the same six checks as before
+    var es = _rfEssentials(); // the six checks as before, plus Meet the vendor below
     es.forEach(function (e) { if (e.key === 'logo' && !e.done && _uploadedProfilePhotoUrl) e.done = true; }); // a logo uploaded this visit counts at once
+    // F 2026-12-08 ("A, a 7th basic"): Meet the vendor counts as a basic in this list only
+    // (the ring, the count and the side column). Same test as section 5's check in
+    // _v7SecDone, so the list and the section number never disagree. _rfEssentials
+    // itself stays six: it is the same list the old strip used, and nothing here gates publishing.
+    es.push({ key: 'intro', label: 'photo and short hello',
+      done: _v7.folds && _v7.folds.meet && _v7.folds.meet.btn ? !/^Add/.test(_v7.folds.meet.btn.textContent || '') : !!(_vendor && _vendor.owner_bio) });
     var done = es.filter(function (e) { return e.done; }).length, total = es.length;
     try { _v7SecDone(es); } catch (eSd) {}
     var next = null;
@@ -4183,6 +4189,7 @@ var LokaliProfilePage = (function () {
     try { _v7Basics(); } catch (e) {}
     try { _v7PaintCard(); } catch (e2) {}
     try { Object.keys(_v7.folds).forEach(function (k) { _v7.folds[k].refresh(); }); } catch (e3) {}
+    try { _v7Basics(); } catch (e5) {} // again: the Meet the vendor basic reads its fold's button, refreshed just above (no-op when nothing changed)
     try { _v7SyncChips(); } catch (e4) {}
   }
   function _v7Sync() {
