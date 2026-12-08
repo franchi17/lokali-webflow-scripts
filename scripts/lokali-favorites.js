@@ -15,11 +15,15 @@
  * — was removed in #103/v1.4.228: that mount exists on no published page, and
  * /account owns the Saved pane via lokali-account.js.)
  *
- * Auth: uses the session token via window.LokaliAPI. If the user isn't signed in,
- * clicking a heart starts "sign up to save" — it stashes the pending vendor,
- * stamps a customer signup intent, and opens the LokaliAuth sign-up overlay.
- * lokali-auth.js completes the sync and emits `lokali:authed`, which we catch
- * to finish the save.
+ * Auth: uses the session token via window.LokaliAPI.
+ * FOLLOW FIRST (F 2026-12-05, built 2026-12-08): without an account a heart tap
+ * follows at once, kept in this browser by lokali-saved.js (window.LokaliSaved,
+ * localStorage 'lokali_follows_v1'); that script also moves the list into the
+ * account later. Only when the browser cannot keep anything (private browsing)
+ * or lokali-saved.js is not there does a tap still start "sign up to follow":
+ * it stashes the pending vendor, stamps a customer signup intent, and opens the
+ * LokaliAuth sign-up overlay; lokali-auth.js emits `lokali:authed`, which we
+ * catch to finish the save.
  *
  * Depends on: the API client (window.LokaliAPI, with the 'favorites' base)
  * and lokali-auth.js (signup intent + the 'lokali:authed' event).
@@ -32,6 +36,7 @@
   var BROWSE_GRID_ID = 'browse-vendor-grid';
   var DETAIL_ANCHOR_ID = 'lokali-fav-detail';
 
+  var DEVICE_FOLLOWS_KEY = 'lokali_follows_v1';  // written by lokali-saved.js (Follow first)
   var _savedSet = null;   // Set of vendor ids the user has saved (null = not loaded)
   var _loadingSaved = null; // in-flight promise so we load the set once
 
@@ -66,11 +71,23 @@
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="lk-heart-fill" d="M12 20.5l-1.4-1.27C5.6 14.86 2.5 12.07 2.5 8.6 2.5 6.1 4.5 4.1 7 4.1c1.5 0 2.95.7 3.9 1.81C11.85 4.8 13.3 4.1 14.8 4.1c2.5 0 4.5 2 4.5 4.5 0 3.47-3.1 6.26-8.1 10.63L12 20.5z"/></svg>';
   }
 
+  // Follows kept in this browser (no account). Read straight from storage so
+  // the hearts paint right even before lokali-saved.js has loaded.
+  function deviceSet() {
+    var set = new Set();
+    try {
+      var l = JSON.parse(localStorage.getItem(DEVICE_FOLLOWS_KEY) || '[]');
+      if (Array.isArray(l)) l.forEach(function (f) { if (f && f.id != null) set.add(Number(f.id)); });
+    } catch (e) {}
+    return set;
+  }
+  function deviceReady() { var S = window.LokaliSaved; return !!(S && S.canKeep && S.canKeep()); }
+
   // ── saved-set loading ──────────────────────────────────────
   function loadSavedSet() {
     if (_savedSet) return Promise.resolve(_savedSet);
     if (_loadingSaved) return _loadingSaved;
-    if (!hasToken()) { _savedSet = new Set(); return Promise.resolve(_savedSet); }
+    if (!hasToken()) { _savedSet = deviceSet(); return Promise.resolve(_savedSet); }
     _loadingSaved = api().request('favorites', 'GET', '/favorites', null, true)
       .then(function (res) {
         var set = new Set();
@@ -200,7 +217,19 @@
       doToggle(vendorId, btn);
       return;
     }
-    // Not signed in → create an account to follow.
+    // Not signed in → Follow first: keep it on this device right away.
+    if (deviceReady()) {
+      var card = btn && btn.closest && btn.closest('.vcard');
+      var img = card ? card.querySelector('img') : null;
+      var on = window.LokaliSaved.follow.toggle({
+        id: Number(vendorId), name: vendorNameFor(btn), slug: slugFor(btn),
+        photo: img ? (img.currentSrc || img.src) : ((window.LOKALI_LOADED_VENDOR && window.LOKALI_LOADED_VENDOR.photo) || '')
+      });
+      _savedSet = deviceSet();
+      syncAllHeartsFor(Number(vendorId), on);
+      return;
+    }
+    // The browser cannot keep a list (private browsing) → create an account to follow.
     setPendingFav(vendorId);
     stampCustomerIntent();
     openAuthModal(vendorNameFor(btn));
@@ -217,6 +246,17 @@
     } catch (e) { return ''; }
   }
 
+  // Storefront address for the Following list: the card's link, or this page.
+  function slugFor(btn) {
+    try {
+      var card = btn && btn.closest && btn.closest('.vcard');
+      var a = card ? card.querySelector('a[href]') : null;
+      var path = a ? new URL(a.href, location.href).pathname : location.pathname;
+      var seg = path.split('/').filter(Boolean);
+      return seg.length === 1 && /^[a-z0-9-]+$/i.test(seg[0]) ? seg[0] : '';
+    } catch (e) { return ''; }
+  }
+
   function openAuthModal(name) {
     var source = document.getElementById(BROWSE_GRID_ID) ? 'market_card' : 'storefront';
     try { if (typeof window.gtag === 'function') window.gtag('event', 'account_prompt', { source: source }); } catch (e) {}
@@ -229,6 +269,11 @@
       // LokaliAuth not ready / not present on this page → fall back to the sign-up page.
       window.location.href = '/sign-up';
     }
+  }
+
+  function repaintAll() {
+    var nodes = document.querySelectorAll('.lk-fav[data-vendor-id]');
+    for (var i = 0; i < nodes.length; i++) applyState(nodes[i], _savedSet ? _savedSet.has(Number(nodes[i].getAttribute('data-vendor-id'))) : false);
   }
 
   // ── heart element factory ──────────────────────────────────
@@ -378,6 +423,16 @@
     injectCSS();
     // React to the auth event emitted by lokali-auth.js after a sync.
     window.addEventListener('lokali:authed', function () { completePendingSave(); });
+    // Follow first: the Following list (lokali-saved.js) can unfollow, and a
+    // device list moved into the account changes what is followed.
+    window.addEventListener('lokali:device-follows-changed', function () {
+      if (hasToken()) return;
+      _savedSet = deviceSet(); repaintAll();
+    });
+    window.addEventListener('lokali:favorites-synced', function () {
+      if (!hasToken() || getPendingFav()) return; // completePendingSave paints its own
+      _savedSet = null; loadSavedSet().then(repaintAll);
+    });
     decorateBrowse();
     decorateDetail();
   }

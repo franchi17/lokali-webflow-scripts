@@ -781,6 +781,7 @@
     }
     function card(p) {
       var a = ce('a', 'lkp-card'); a.href = href(p);
+      if (p.id != null) { a.setAttribute('data-item-kind', 'product'); a.setAttribute('data-item-id', String(p.id)); } // SAVE bookmark (lokali-saved.js)
       var stock = (p.stock_quantity == null || p.stock_quantity === '') ? null : Number(p.stock_quantity);
       var sold = gallery && stock === 0;
       if (sold) a.className += ' sold';

@@ -382,10 +382,19 @@
   // Follow hint copy once the owner's first name is known (hydrate) and
   // whenever the follow state flips.
   var _vlOwnerFirst = '';
+  var _vlPhoto = ''; // profile photo, kept with a device follow (Following list)
   function vlFollowHint(following) {
     var fh = document.getElementById('vl-follow-hint');
     if (!fh) return;
     var who = _vlOwnerFirst || 'they';
+    // Follow first (2026-12-08): without an account nobody gets an email, so
+    // never promise one; say where the follow is kept instead.
+    if (!vlHasToken()) {
+      fh.textContent = following
+        ? 'Kept on this device. Make an account to get one email on Thursdays when ' + (_vlOwnerFirst || 'they') + (_vlOwnerFirst ? ' posts.' : ' post.')
+        : 'Hear what is new and where ' + who + ' will be next.';
+      return;
+    }
     fh.textContent = following
       ? 'You’ll hear from ' + (_vlOwnerFirst || 'them') + ' on Thursdays when there is something new.'
       : 'Hear what is new and where ' + who + ' will be next. One email a week at most.';
@@ -2017,6 +2026,16 @@
       var API = window.LokaliAPI;
       var vid = vlSaveVendorId();
       if (!API || !vid) return;
+      // FOLLOW FIRST (F 2026-12-05): no account = keep the follow on this
+      // device at once (lokali-saved.js); it moves into an account later.
+      var S = window.LokaliSaved;
+      if (!vlHasToken() && S && S.canKeep && S.canKeep()) {
+        var h1f = document.querySelector('h1');
+        var lv = window.LOKALI_LOADED_VENDOR || {};
+        var onNow = S.follow.toggle({ id: vid, name: lv.name || (h1f ? (h1f.textContent || '').replace(/\s+/g, ' ').trim() : ''), slug: currentVendorSlug || '', photo: _vlPhoto || '' });
+        vlSetSaveUI(onNow);
+        return;
+      }
       if (!vlHasToken()) {
         try { sessionStorage.setItem('lokali_pending_fav', String(vid)); } catch (e) {}
         try { sessionStorage.setItem('lokali_signup_intent', 'customer:' + Date.now()); } catch (e) {} // timestamped (#101 — a stale 'customer' stash was silently pre-answering the /sign-up role chooser)
@@ -2053,15 +2072,26 @@
       if (!pending) setTimeout(refreshSaveState, 400);
     });
     window.addEventListener('lokali:favorites-synced', function () { refreshSaveState(); });
+    window.addEventListener('lokali:device-follows-changed', function () { if (!vlHasToken()) refreshSaveState(); });
+  }
+
+  // Follows kept in this browser (no account; lokali-saved.js writes them).
+  function vlDeviceFollows(vid) {
+    try {
+      var l = JSON.parse(localStorage.getItem('lokali_follows_v1') || '[]');
+      return Array.isArray(l) && l.some(function (f) { return f && Number(f.id) === Number(vid); });
+    } catch (e) { return false; }
   }
 
   // Initial saved/unsaved state once we know the numeric id + have a token.
+  // No token: the device list (Follow first).
   function refreshSaveState() {
     var btn = document.getElementById('vl-save');
     var API = window.LokaliAPI;
-    if (!btn || !API || !vlHasToken()) return;
+    if (!btn) return;
     var vid = vlSaveVendorId();
     if (!vid) return;
+    if (!API || !vlHasToken()) { vlSetSaveUI(vlDeviceFollows(vid)); return; }
     API.request('favorites', 'GET', '/favorites', null, true).then(function (res) {
       var rows = (res && res.data) || [];
       var saved = Array.isArray(rows) && rows.some(function (r) { return r && Number(r.vendors_id) === Number(vid); });
@@ -2204,6 +2234,8 @@
       '<div class="' + priceClass + '"></div></div>' +
       '<div class="vl-card-desc"></div>' +
       '<div class="vl-card-foot"><span class="' + ctaClass + '">' + (opts.cta || 'Inquire') + '</span></div></div>';
+    // SAVE (2026-12-08): kind + id for the bookmark that lokali-saved.js adds.
+    if (opts.itemKind && opts.itemId != null) { a.setAttribute('data-item-kind', opts.itemKind); a.setAttribute('data-item-id', String(opts.itemId)); }
     if (opts.ownLink) a.querySelector('.vl-card-cta').setAttribute('data-own-link', opts.ownLink); // set even before the booking probe answers; applyBookNow() reads it later
     if (opts.noBook) a.querySelector('.vl-card-cta').setAttribute('data-no-book', '1'); // #251: applyBookNow() skips it when the booking probe answers late
     if (opts.book) wireBookNow(a.querySelector('.vl-card-cta'));
@@ -2341,7 +2373,8 @@
         noBook: s.cta_mode === 'inquire',
         ownLink: /^https:\/\/\S+$/.test(String(s.link_url || '').trim()) ? String(s.link_url).trim() : '',
         lead: leadText(s),
-        href: itemHref('services', s)
+        href: itemHref('services', s),
+        itemKind: 'service', itemId: s.id
       });
     });
     ensureActiveTab();
@@ -2526,7 +2559,8 @@
           galChip: sold ? 'Sold' : (stock === 1 ? 'One of a kind' : ''),
           cta: (buy && !sold) ? 'Buy online' : 'View piece', orange: false, buy: buy && !sold,
           lead: sold ? '' : leadText(p),
-          href: itemHref('products', p)
+          href: itemHref('products', p),
+        itemKind: 'product', itemId: p.id
         });
       }
       return cardEl({
@@ -2544,7 +2578,8 @@
         artistLine: art ? galCollectionLine(art.name) : '',   // COLLECTIONS: only when this storefront has groups
         artMeta: bits.join(' · '),
         lead: leadText(p),
-        href: itemHref('products', p)
+        href: itemHref('products', p),
+        itemKind: 'product', itemId: p.id
       });
     });
     ensureActiveTab();
@@ -3937,6 +3972,7 @@
 
       var vid = v.id != null ? v.id : id;
       currentVendorId = vid;
+      try { _vlPhoto = photoUrl(v.profile_photo) || ''; } catch (e) {}
       refreshSaveState(); // light up the #vl-save button if this vendor is already saved
       // Slug for building clean item/about URLs. Prefer the vendor's real slug;
       // fall back to a non-numeric id used as the slug (legacy). Numeric id → no slug.

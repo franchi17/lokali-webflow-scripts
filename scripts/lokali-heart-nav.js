@@ -18,6 +18,10 @@
  *
  *   4. The bag button (selling 2026-12): loads lokali-bag.js on any page when
  *      this browser's bag has pieces in it.
+ *   5. FOLLOW FIRST + SAVE (2026-12-08): loads lokali-saved.js (sibling file) on
+ *      every public page. Signed out, the heart opens the Following list kept
+ *      in this browser instead of the create-account overlay (F's mockup,
+ *      screen 2); the overlay is the fallback when the browser cannot keep a list.
  *
  * Depends on (all optional, degrade to a plain link): window.LokaliAuth
  * (openSignUp), window.gtag.
@@ -92,9 +96,16 @@
       el.innerHTML = svg(HEART, 20);
     } else {
       el.type = 'button';
-      el.setAttribute('aria-label', 'Follow vendors you like. Create an account.');
-      el.innerHTML = svg(HEART, 20) + '<span class="lok-heart-tip" aria-hidden="true">Follow vendors you like</span>';
-      el.addEventListener('click', function (e) { e.preventDefault(); openSignup('header_heart'); });
+      el.setAttribute('aria-label', 'Vendors you follow');
+      el.setAttribute('aria-haspopup', 'dialog');
+      el.setAttribute('aria-expanded', 'false');
+      el.innerHTML = svg(HEART, 20) + '<span class="lok-heart-tip" aria-hidden="true">Vendors you follow</span>';
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        var S = window.LokaliSaved;
+        if (S && S.canKeep && S.canKeep()) { ga('following_list_open', { source: 'header_heart' }); S.openPanel('following', el); return; }
+        openSignup('header_heart');
+      });
     }
     return el;
   }
@@ -252,9 +263,20 @@
     document.head.appendChild(sc);
   }
 
+  // Follow first + Save (2026-12-08): device lists, header bookmark, item
+  // bookmarks. Sibling file, same pinned version; guards itself against twice.
+  function loadSaved() {
+    if (window.LokaliSaved || !SELF_SRC || document.getElementById('lk-saved-js')) return;
+    if (/^\/vendor-dashboard|^\/admin/.test(location.pathname)) return;
+    var sc = document.createElement('script'); sc.id = 'lk-saved-js'; sc.async = true;
+    sc.src = SELF_SRC.replace(/lokali-heart-nav(\.min)?\.js.*$/, 'lokali-saved.js');
+    document.head.appendChild(sc);
+  }
+
   function init() {
     injectCSS();
     loadBagIfFull();
+    loadSaved();
     // mountNavItem() retired 2026-10-11 (F: 'this menu is too cramped'): 'For customers' lives
     // in the Features panel on desktop (lokali-resources-nav.js) and as its own row on phones.
     // mountHomeLine() retired 2026-10-11 (F: 'I don't want this line on the home page').

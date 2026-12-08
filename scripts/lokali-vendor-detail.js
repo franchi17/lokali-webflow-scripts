@@ -1807,6 +1807,32 @@
 
   // Log a service/product view (deduped per browser session) so the analytics
   // page can rank top items. Fire-and-forget; needs the vendor id + item id.
+  // SAVE (2026-12-08): tell lokali-saved.js which item this page shows, so it
+  // can add the bookmark ("Save") and keep a small snapshot for the Saved list
+  // (photo, name, vendor, price). The price is read from the page once it has
+  // settled (sale prices land a moment later). textContent only.
+  function emitItemLoaded(kind, item, id, vendorP) {
+    try {
+      Promise.resolve(vendorP).then(function (v) {
+        setTimeout(function () {
+          var pe = $('vd-price'), price = '';
+          if (pe) { var c = pe.cloneNode(true); var s = c.querySelector('s'); if (s) s.remove(); price = (c.textContent || '').replace(/\s+/g, ' ').trim(); }
+          var detail = {
+            kind: kind, id: Number(item.id != null ? item.id : id),
+            name: (kind === 'service' ? item.service_name : item.product_name) || item.name || '',
+            image: imgUrl(item.image_url || item.image) || '',
+            price: price,
+            vendorId: v && v.id != null ? Number(v.id) : Number(item.vendors_id) || null,
+            vendor: (v && v.business_name) || '',
+            href: String(window.location.pathname || '') + String(window.location.search || '')
+          };
+          window.LOKALI_LOADED_ITEM = detail;
+          try { document.dispatchEvent(new CustomEvent('lokali:item-loaded', { detail: detail })); } catch (e) {}
+        }, 600);
+      }, function () {});
+    } catch (e) {}
+  }
+
   function emitItemView(vendorId, source, itemId) {
     try {
       if (vendorId == null || itemId == null) return;
@@ -1889,6 +1915,7 @@
       loadSvcForm(s.id != null ? s.id : id);
       var vendorP = fillVendor(vid, name, false);
       mountItemNav('services', s.id != null ? s.id : id, vid, vendorP); // #174
+      emitItemLoaded('service', s, id, vendorP);
     });
   }
 
@@ -2037,6 +2064,7 @@
       mountBuyLink(p, vid); // #172 (before fillVendor: the phone bar mirrors it)
       var vendorP = fillVendor(vid, name, true);
       mountItemNav('products', p.id != null ? p.id : id, vid, vendorP); // #174
+      emitItemLoaded('product', p, id, vendorP);
     };
     if (vendorParam) {
       reqRetry(function () { return window.LokaliAPI.products.listByVendor(vendorParam); }).then(function (res) {
