@@ -1271,7 +1271,11 @@ const LokaliProductsPage = (() => {
   const showListView = () => {
     if (editingId == null) draftClear();   // leaving ADD mode: Cancel, Back, or after a successful Save
     el.listView()?.style && (el.listView().style.display = 'block');
-    el.formView()?.style && (el.formView().style.display = 'none');
+    // 'important' because the wide-screen side-preview layout in lokali-dashboard.js sets
+    // display:grid !important on the opened form, which beat a plain inline 'none': on
+    // screens 1200px and wider the form stayed open under the list after Save, Cancel and Back
+    // (F 2026-12-08).
+    el.formView()?.style && el.formView().style.setProperty('display', 'none', 'important');
     editingId = null;
     clearError();
   };
@@ -1409,7 +1413,7 @@ const LokaliProductsPage = (() => {
 
   const showFormView = () => {
     el.listView()?.style && (el.listView().style.display = 'none');
-    el.formView()?.style && (el.formView().style.display = 'block');
+    el.formView()?.style && el.formView().style.setProperty('display', 'block'); // also drops the 'important' set by showListView
     fixFormGridFlow();
     fixFormActionButtons();
     applyPhotoUI();
