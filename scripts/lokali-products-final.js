@@ -4328,6 +4328,12 @@ const LokaliProductsPage = (() => {
     '.lokgp-h h3{font-size:19px;font-weight:800;margin:0;color:#45415A;line-height:1.3;}',
     '.lokgp-h p{font-size:14px;line-height:1.45;color:#6E6A85;margin:2px 0 0;}',
     '.lokgp-sp{flex:1;}',
+    '.lokgp-tog{display:flex;align-items:center;gap:12px;min-height:44px;margin:0;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;flex:0 1 auto;min-width:0;}',
+    '.lokgp-chev{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;margin:0;padding:0;border:1px solid #E7E1F3;border-radius:12px;background:#fff;color:#45415A;cursor:pointer;}',
+    '.lokgp-chev svg{transition:transform .15s;}.lokgp-chev[aria-expanded="true"] svg{transform:rotate(180deg);}',
+    '.lokgp-tog:focus-visible,.lokgp-chev:focus-visible{outline:2px solid #9478DC;outline-offset:2px;}',
+    '.lokgp-b[hidden]{display:none!important;}',
+    '@media (prefers-reduced-motion:reduce){.lokgp-chev svg{transition:none;}}',
     '.lokgp-feat{display:none!important;}',
     '.lokgp-tabs{display:flex;gap:4px;padding:6px 0 0;border-bottom:1px solid #E7E1F3;}',
     '.lokgp-tabs button{border:0;background:none;font-size:14px;font-weight:600;color:#6E6A85;padding:0 12px;min-height:44px;border-bottom:2.5px solid transparent;cursor:pointer;}',
@@ -4411,6 +4417,7 @@ const LokaliProductsPage = (() => {
   const gpStoreUrl = (look) => _galSlug ? '/' + encodeURIComponent(_galSlug) + '?look=' + (look === 'gallery' ? 'portfolio' : 'classic') : '';
 
   let _gpPendingLook = null;  // the look card the owner tapped, before saving
+  let _gpOpen = false;        // F 2026-12-08: the collections box stays folded to its title line until tapped
   const renderGalleryPanel = () => {
     if (!_galV2) return;
     const old = document.getElementById('lok-gallery-artists'); if (old) old.remove();
@@ -4440,18 +4447,36 @@ const LokaliProductsPage = (() => {
     ht.appendChild(gpEl('h3', null, 'Your ' + W.title.toLowerCase()));
     // F 2026-12-06: one line, no repeats. Empty: what a collection is. Otherwise: the count.
     ht.appendChild(gpEl('p', null, _galArtists.length ? shown + ' of ' + _galArtists.length + ' on show' : W.helpEmpty));
-    h.appendChild(ic); h.appendChild(ht); h.appendChild(gpEl('span', 'lokgp-sp'));
+    // Folded by default (F 2026-12-08 'yes fold your collections box'): the title line is the
+    // switch. Arriving from "Set it up" (#gallery) or with a message to show opens it.
+    if (_galNotice || (location.hash === '#gallery' && !panel.dataset.hashOpened)) { _gpOpen = true; panel.dataset.hashOpened = '1'; }
+    const tog = gpEl('button', 'lokgp-tog'); tog.type = 'button';
+    tog.setAttribute('aria-expanded', _gpOpen ? 'true' : 'false');
+    tog.setAttribute('aria-controls', 'lok-gp-body');
+    tog.appendChild(ic); tog.appendChild(ht);
+    const chev = gpEl('button', 'lokgp-chev'); chev.type = 'button';
+    chev.setAttribute('aria-expanded', _gpOpen ? 'true' : 'false');
+    chev.setAttribute('aria-controls', 'lok-gp-body');
+    chev.setAttribute('aria-label', (_gpOpen ? 'Hide' : 'Show') + ' your ' + W.title.toLowerCase());
+    // Lucide chevron-down
+    chev.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    const flip = () => { _gpOpen = !_gpOpen; renderGalleryPanel(); const c = document.querySelector('#lok-gallery-page .lokgp-chev'); if (c) c.focus(); };
+    tog.addEventListener('click', flip); chev.addEventListener('click', flip);
+    h.appendChild(tog); h.appendChild(gpEl('span', 'lokgp-sp'));
     if (_isFeaturedPlan) h.appendChild(gpEl('span', 'lokgp-feat', 'FEATURED'));
     if (_galSlug) {
       const open = gpEl('a', 'lokgp-btn q', 'Open my storefront');
       open.href = '/' + encodeURIComponent(_galSlug); open.target = '_blank'; open.rel = 'noopener';
       h.appendChild(open);
     }
+    h.appendChild(chev);
+    if (!_gpOpen) h.style.borderBottom = '0';
     panel.appendChild(h);
     if (_galNotice) { const n = gpEl('p', 'lokgp-err', _galNotice); n.style.margin = '10px 18px 0'; panel.appendChild(n); _galNotice = ''; }
 
     // Only collections now: every storefront uses the one look (F 2026-11-25).
-    const body = gpEl('div', 'lokgp-b');
+    const body = gpEl('div', 'lokgp-b'); body.id = 'lok-gp-body';
+    if (!_gpOpen) body.hidden = true;
     panel.appendChild(body);
     gpColsTab(body, W);
   };
