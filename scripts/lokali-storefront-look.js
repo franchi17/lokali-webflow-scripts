@@ -587,6 +587,12 @@
       var li = ce('img'); li.alt = name + ' logo';
       li.addEventListener('load', function () { var r = li.naturalWidth / (li.naturalHeight || 1); if (r >= 1.25 || r <= 0.8) logo.classList.add('lkp-fit'); });
       li.src = lu; logo.appendChild(li);
+      // F 2026-12-07: tap the vendor's picture to see it large (the old page's avatar did this; this design had lost it)
+      li.style.cursor = 'zoom-in'; li.setAttribute('role', 'button'); li.setAttribute('tabindex', '0');
+      li.setAttribute('aria-label', 'Enlarge photo: ' + name);
+      var openLogo = function (e) { if (e) e.preventDefault(); if (!li.naturalWidth) return; openViewer([{ u: lu }], 0); };
+      li.addEventListener('click', openLogo);
+      li.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') openLogo(e); });
       if (v.logo_shape === 'round') logo.classList.add('lkp-round');
       else if (!v.logo_shape) looksRound(lu, function (round) { if (round) logo.classList.add('lkp-round'); });
     } else logo.textContent = initials(name);
