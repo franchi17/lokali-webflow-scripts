@@ -329,7 +329,7 @@
       });
     });
     drawer.querySelectorAll('[data-rm]').forEach(function (bt) {
-      bt.addEventListener('click', function () { var b = load(); b.items.splice(Number(bt.getAttribute('data-rm')), 1); save(b); refresh(); });
+      bt.addEventListener('click', function () { var b = load(); b.items.splice(Number(bt.getAttribute('data-rm')), 1); if (!b.items.length) { b.vendors_id = null; b.vendor_name = ''; b.vendor_slug = ''; } save(b); refresh(); });
     });
     drawer.querySelectorAll('input[name="lk-way"]').forEach(function (r) { r.addEventListener('change', function () { state.way = r.value; state.service = ''; refresh(); }); });
     drawer.querySelectorAll('input[name="lk-rate"]').forEach(function (r) { r.addEventListener('change', function () { state.service = r.value; refresh(); }); });
@@ -379,7 +379,8 @@
   // ---------- adding ----------
   function addNow(e) {
     var b = load();
-    if (!b.vendors_id) { b.vendors_id = e.vendors_id; b.vendor_name = e.vendor_name || ''; b.vendor_slug = e.vendor_slug || ''; }
+    // An empty bag belongs to no shop: the first piece decides (2026-12-08: an emptied bag kept the last shop's name).
+    if (!b.items.length || !b.vendors_id) { b.vendors_id = e.vendors_id; b.vendor_name = e.vendor_name || ''; b.vendor_slug = e.vendor_slug || ''; }
     var k = lineKey(e.products_id, e.picks);
     var found = null;
     b.items.forEach(function (i) { if (lineKey(i.products_id, i.picks) === k) found = i; });
@@ -401,6 +402,8 @@
     addNow(e);
   }
 
-  window.LokaliBag = { add: add, open: open, count: function () { return pieces(load()); } };
+  window.LokaliBag = { add: add, open: open, count: function () { return pieces(load()); }, repaint: paintFab };
+  // The receipt page empties the bag after a payment: redraw the bubble when it says so.
+  window.addEventListener('lokali:bag-changed', paintFab);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintFab); else paintFab();
 })();
