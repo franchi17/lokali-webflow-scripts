@@ -243,7 +243,7 @@
       '.lks-pagebtn.is-on{background:#F3EBFF;border-color:#D4AAFD;color:#6002EE;}',
       '.lks-pagebtn svg{display:block;flex:none;}',
       // panel
-      '#lok-saved-panel{position:fixed;z-index:99990;font-family:' + FONT + ';color:#1A1829;background:#fff;border:1px solid #DEDAEE;border-radius:18px;box-shadow:0 18px 40px -18px rgba(96,2,238,.45),0 4px 14px rgba(26,24,41,.08);width:380px;max-width:calc(100vw - 24px);max-height:min(74vh,640px);display:flex;flex-direction:column;overflow:hidden;}',
+      '#lok-saved-panel{box-sizing:border-box;position:fixed;z-index:99990;font-family:' + FONT + ';color:#1A1829;background:#fff;border:1px solid #DEDAEE;border-radius:18px;box-shadow:0 18px 40px -18px rgba(96,2,238,.45),0 4px 14px rgba(26,24,41,.08);width:380px;max-width:calc(100vw - 24px);max-height:min(74vh,640px);display:flex;flex-direction:column;overflow:hidden;}',
       '#lok-saved-panel *{box-sizing:border-box;font-family:inherit;}',
       '#lok-saved-scrim{position:fixed;inset:0;z-index:99989;background:transparent;}',
       '.lks-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:16px 14px 10px 18px;border-bottom:1px solid #EEEDF6;}',
@@ -284,10 +284,11 @@
       // phones: a bottom sheet
       '@media (max-width:767px){#lok-saved-panel{left:0 !important;right:0 !important;top:auto !important;bottom:0;width:100%;max-width:none;max-height:86vh;border-radius:20px 20px 0 0;border-bottom:0;}#lok-saved-scrim{background:rgba(35,29,63,.35);}}',
       // toasts / notes (bottom centre, the same shape lokali-favorites.js uses)
-      '.lks-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);z-index:99995;background:#fff;border:1px solid #D4AAFD;border-radius:14px;padding:12px 16px;box-shadow:0 14px 30px -18px rgba(96,2,238,.6),0 4px 14px rgba(26,24,41,.08);font:500 14px/1.45 ' + FONT + ';color:#1A1829;width:max-content;max-width:min(92vw,440px);opacity:0;transition:opacity .25s ease,transform .25s ease;}',
+      '.lks-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);z-index:99995;background:#fff;border:1px solid #D4AAFD;border-radius:14px;padding:12px 16px;box-shadow:0 14px 30px -18px rgba(96,2,238,.6),0 4px 14px rgba(26,24,41,.08);font:500 14px/1.45 ' + FONT + ';color:#1A1829;box-sizing:border-box;width:max-content;max-width:min(calc(100vw - 24px),440px);opacity:0;transition:opacity .25s ease,transform .25s ease;}',
       '.lks-toast.in{opacity:1;transform:translateX(-50%);}',
+      '@media (max-width:767px){.lks-toast{left:12px;right:12px;width:auto;max-width:none;transform:translateY(8px);bottom:16px;}.lks-toast.in{transform:none;}}',
       '.lks-toast b{display:block;font-size:15px;}',
-      '.lks-toast .lks-tl{background:none;border:none;padding:0;margin-left:6px;color:#6002EE;font:700 14px/1.45 ' + FONT + ';text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
+      '.lks-toast .lks-tl{background:none;border:none;padding:0;margin:0;color:#6002EE;font:700 14px/1.45 ' + FONT + ';text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
       '.lks-toast.note{background:#F3EBFF;padding-right:52px;}',
       '.lks-toast .lks-tx2{position:absolute;top:6px;right:6px;width:40px;height:40px;border:none;background:none;color:#6002EE;border-radius:50%;display:grid;place-items:center;cursor:pointer;}',
       '.lks-toast.ok{border-color:#BFE8D2;background:#EAFAF2;color:#14523A;}',
@@ -313,6 +314,7 @@
       if (opts.title) el.appendChild(ce('b', null, opts.title));
       el.appendChild(document.createTextNode(text));
       if (opts.action) {
+        if (text) el.appendChild(document.createTextNode(' '));
         var a = ce('button', 'lks-tl', opts.action.label); a.type = 'button';
         a.addEventListener('click', function () { close(); opts.action.run(); });
         el.appendChild(a);
@@ -734,7 +736,7 @@
         return loadAccount(true).then(function () {
           try { sessionStorage.removeItem('lokali_pending_fav'); } catch (e) {}
           emit('lokali:favorites-synced'); emit('lokali:saved-changed'); emit('lokali:device-follows-changed', {});
-          if (okF || okI) toast('Your ' + listWords(okF, okI) + (okF + okI === 1 ? ' is' : ' are') + ' on your account now.' + (okF ? ' You’ll get one email on Thursdays when a vendor you follow posts. You can turn it off in Settings.' : ''), { cls: 'ok', title: 'All set', ms: 8000 });
+          if (okF || okI) toast('The ' + listWords(okF, okI) + (okF + okI === 1 ? ' is' : ' are') + ' on your account now.' + (okF ? ' You’ll get one email on Thursdays when a vendor you follow posts. You can turn it off in Settings.' : ''), { cls: 'ok', title: 'All set', ms: 8000 });
           _merging = false;
         });
       });
