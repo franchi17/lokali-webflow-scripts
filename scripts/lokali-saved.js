@@ -100,7 +100,7 @@
       }
       writeList(FOLLOW_KEY, l);
       emit('lokali:device-follows-changed', { id: id, on: !!on });
-      if (on) { ga('save_vendor', { vendor_id: String(id), kept_on: 'device' }); if (!opts.quiet) followNote(v.name, l.length); }
+      if (on) { ga('save_vendor', { vendor_id: String(id), kept_on: 'device', signed_in: signedIn() }); if (!opts.quiet) followNote(v.name, l.length); }
       return !!on;
     },
     toggle: function (v) { return follow.set(v, !follow.has(v && v.id)); }
@@ -151,7 +151,7 @@
     // snap: {kind, id, name, img, price, vendor, vid, href}. Resolves the new state.
     set: function (snap, on) {
       var k = key(snap.kind, snap.id);
-      if (on) ga('save_item', { item_kind: snap.kind, item_id: String(snap.id), kept_on: accountMode() ? 'account' : 'device' });
+      if (on) ga('save_item', { item_kind: snap.kind, item_id: String(snap.id), kept_on: accountMode() ? 'account' : 'device', signed_in: signedIn() });
       if (accountMode()) {
         if (_acct) { if (on) _acct.add(k); else _acct.delete(k); }
         emit('lokali:saved-changed');
