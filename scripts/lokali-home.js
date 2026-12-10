@@ -50,7 +50,7 @@
     { vid: 578, slug: 'the-fairytale-spa-woodland', name: 'The Fairytale Spa Woodlands', owner: 'Cristina', town: 'Spring',
       img: MEDIA + '578/portfolio/mue4v369frpnyh.webp', alt: 'Cristina of The Fairytale Spa with a young guest' },
     { vid: 685, slug: 'baxter-blue-woodworks', name: 'Baxter Blue Woodworks', owner: 'Russ', town: 'Conroe',
-      img: 'https://cdn.prod.website-files.com/6989095758ae17edfc424d30/6acbb8dce04c53f33d9fb8a2_ne-landing-russ.jpg', alt: 'Russ of Baxter Blue Woodworks holding a turned wooden bowl, his dog on his lap' },
+      img: 'https://www.golokali.com/_wf/cdn.prod.website-files.com/6989095758ae17edfc424d30/6acbb8dce04c53f33d9fb8a2_ne-landing-russ.jpg', alt: 'Russ of Baxter Blue Woodworks holding a turned wooden bowl, his dog on his lap' },
     { vid: 673, slug: 'baby-pima', name: 'Baby Pima', owner: 'Sofia', town: 'Spring',
       img: MEDIA + '673/portfolio/muvlpqm170bcji.webp', alt: 'A baby in a pima cotton outfit by Baby Pima' }
   ];

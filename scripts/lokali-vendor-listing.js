@@ -157,7 +157,7 @@
   // ---- category pill styling (mirrors The Market vendor card) -----------
   // bg/text = pill colors; url = the same masked category icon used on the card.
   // Keyed by category id (matches lokali-browse.js CAT_BY_ID).
-  var ASSET = 'https://cdn.prod.website-files.com/6989095758ae17edfc424d30/';
+  var ASSET = 'https://www.golokali.com/_wf/cdn.prod.website-files.com/6989095758ae17edfc424d30/';
   var CAT_BY_ID = {
     1: { bg: '#FFF8E6', text: '#8A5A00', url: ASSET + '6a186b061a80eb9ba75f0d0a_scissors-solid.png' }, // Handmade & Custom
     2: { bg: '#F6EEF5', text: '#7A3B6D', url: ASSET + '6a18f6d4b01673d30ca9bcb8_briefcase.svg' },       // Business

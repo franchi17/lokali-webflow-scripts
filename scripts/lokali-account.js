@@ -62,7 +62,7 @@
   // Preset id -> soft-palette background + one of the site's existing masked
   // icons (same CDN assets the cards/badges use — no emojis, on-palette).
   // app_user.avatar stores the id; an unknown/empty id falls back to initials.
-  var AV_ASSET = 'https://cdn.prod.website-files.com/6989095758ae17edfc424d30/';
+  var AV_ASSET = 'https://www.golokali.com/_wf/cdn.prod.website-files.com/6989095758ae17edfc424d30/';
   // (A hand-drawn butterfly preset shipped briefly in v1.4.169/170 and was
   // removed by decision 2026-07-18 — didn't look right. FA-free has no
   // butterfly glyph; revisit only with a properly designed asset.)

@@ -776,7 +776,7 @@
   // without CORS (some logos live off-site) fails to load and is simply skipped,
   // so the canvas never taints and the download always works. No photo at all ->
   // a lavender band with their logo (or name) instead.
-  var WORDMARK = 'https://cdn.prod.website-files.com/6989095758ae17edfc424d30/698b5bd9a395418e4c895175_Lokali%20Logo.png'; // CORS: allow-origin *
+  var WORDMARK = 'https://www.golokali.com/_wf/cdn.prod.website-files.com/6989095758ae17edfc424d30/698b5bd9a395418e4c895175_Lokali%20Logo.png'; // CORS: allow-origin *
   var PF = '"Plus Jakarta Sans", Helvetica, Arial, sans-serif';
   var POST_INK = '#2B2A35', POST_LAV = '#EFE6FF';
   var _lookups = null;

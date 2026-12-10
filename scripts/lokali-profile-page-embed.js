@@ -4383,7 +4383,7 @@ var LokaliProfilePage = (function () {
   // Category icons — same Webflow assets The Market sidebar uses (lokali-browse.js
   // CATEGORY_LIST), keyed by category.slug, so the picker matches the guide the
   // customer-facing filter shows. Rendered as CSS-mask icons following text color.
-  var _CAT_ICON_ASSET = 'https://cdn.prod.website-files.com/6989095758ae17edfc424d30/';
+  var _CAT_ICON_ASSET = 'https://www.golokali.com/_wf/cdn.prod.website-files.com/6989095758ae17edfc424d30/';
   var _CAT_ICON_BY_SLUG = {
     beauty:      _CAT_ICON_ASSET + '6a18f2524e31974a75003735_hair%20dryer.svg',
     business:    _CAT_ICON_ASSET + '6a18f6d4b01673d30ca9bcb8_briefcase.svg',

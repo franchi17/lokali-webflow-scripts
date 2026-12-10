@@ -35,7 +35,7 @@
   // `background-color`, so the bell inherits the button's currentColor and
   // still turns violet on hover. An <img> would be stuck at the file's own
   // colour and would need a second asset for the hover state.
-  var BELL_URL = 'https://cdn.prod.website-files.com/6989095758ae17edfc424d30/6a81fd94dd848a6c178f429e_bell-regular-full.svg';
+  var BELL_URL = 'https://www.golokali.com/_wf/cdn.prod.website-files.com/6989095758ae17edfc424d30/6a81fd94dd848a6c178f429e_bell-regular-full.svg';
   var POLL_MS   = 90000;   // gentle background refresh while the tab is open
   var LIMIT     = 15;
   var state     = { items: [], unread: 0, open: false, loading: false };

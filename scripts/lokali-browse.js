@@ -269,7 +269,7 @@
   // Sidebar lists. Icons are Webflow-hosted assets, recolored to match the design
   // via CSS mask (so PNG/SVG and any source color all render in the brand color).
   var ICON_VIOLET = '#6002EE';
-  var ASSET = 'https://cdn.prod.website-files.com/6989095758ae17edfc424d30/';
+  var ASSET = 'https://www.golokali.com/_wf/cdn.prod.website-files.com/6989095758ae17edfc424d30/';
   var CATEGORY_LIST = [
     { slug: 'all',         label: 'All categories',    url: ASSET + '6a1af18050966f1b31aac321_star-regular.png' },
     { slug: 'beauty',      label: 'Beauty',            url: ASSET + '6a18f2524e31974a75003735_hair%20dryer.svg' },
