@@ -751,6 +751,16 @@
   var _emptyState = null;
   var _renderedCards = [];
   var _listingsByVendor = {}; // #96: vendor id -> active listing names (services first)
+  // Phone speed (2026-12-10). On a slow phone the first storefront photo is the
+  // biggest thing on screen, and it used to start last: reference data, THEN the
+  // storefront list, THEN the covers, THEN a load-later picture.
+  //  _vendorsPage1: the first page of storefronts, asked for at boot in parallel
+  //    with the reference data (fetchVendors uses it once, then asks normally).
+  //  _eagerCovers: how many cover photos of the current render may still load
+  //    right away (the first row or two); every later card stays load-later.
+  var _vendorsPage1 = null;
+  var EAGER_COVERS = 4;
+  var _eagerCovers = 0;
   var _coversByVendor = {};   // card redesign: vendor id -> {url, fx, fy} (adapter vendors.covers)
   var _trustByVendor = {};    // shopper trust signals (2026-09-17): vendor id -> vendor_trust_stats row
 
@@ -1122,7 +1132,9 @@
     // Page through the whole publish-ready set: the adapter caps one call at
     // per_page rows, so without this vendor 101+ would silently vanish.
     function fetchAllPages(page, acc) {
-      return window.LokaliAPI.vendors.list({ page: page, per_page: PER_PAGE }).then(function (out) {
+      var early = (page === 1 && attempt === 0) ? _vendorsPage1 : null;
+      _vendorsPage1 = null; // one use only: a retry or a later reload always asks again
+      return (early || window.LokaliAPI.vendors.list({ page: page, per_page: PER_PAGE })).then(function (out) {
         if (out && out.error) return out;
         var rows = extractList(out && out.data);
         acc = acc.concat(rows);
@@ -2432,6 +2444,7 @@
     if (!_grid) return;
     _renderedCards.forEach(function (c) { if (c.parentNode) c.parentNode.removeChild(c); });
     _renderedCards = [];
+    _eagerCovers = EAGER_COVERS;
     list.forEach(function (v) {
       var card = buildCard(v);
       if (_emptyState && _emptyState.parentNode === _grid) _grid.insertBefore(card, _emptyState);
@@ -2519,7 +2532,7 @@
       // #97: alt DELIBERATELY empty — the business name is the card's visible
       // title right next to this avatar, so a non-empty alt would make screen
       // readers announce every vendor twice. Decorative-adjacent-text rule.
-      var img = ce('img', 'vcard-avatar-img'); imgSet(img, photo, 240); img.alt = ''; if (focusPos(v.profile_focus_x, v.profile_focus_y)) img.style.objectPosition = focusPos(v.profile_focus_x, v.profile_focus_y); img.loading = 'lazy'; img.decoding = 'async'; // below-the-fold avatars were the Market's only eager images (12 on 09-19)
+      var img = ce('img', 'vcard-avatar-img'); imgSet(img, photo, 128); img.alt = ''; if (focusPos(v.profile_focus_x, v.profile_focus_y)) img.style.objectPosition = focusPos(v.profile_focus_x, v.profile_focus_y); img.loading = 'lazy'; img.decoding = 'async'; // below-the-fold avatars were the Market's only eager images (12 on 09-19)
       img.addEventListener('error', function () { if (img.parentNode) avatar.removeChild(img); fillInitials(); });
       avatar.appendChild(img);
     } else {
@@ -2548,7 +2561,15 @@
     cover.appendChild(mark);
     if (covUrl) {
       // alt deliberately empty (#97 rule): decorative-adjacent to the visible name.
-      var cimg = ce('img', 'vcard-cover-img'); imgSet(cimg, covUrl, 640); cimg.alt = ''; cimg.loading = 'lazy';
+      // Phone speed: the first cards' photos load right away (set BEFORE src so
+      // the browser never queues them as load-later); the rest wait for scroll.
+      var cimg = ce('img', 'vcard-cover-img');
+      if (_eagerCovers > 0) {
+        cimg.loading = 'eager';
+        if (_eagerCovers > EAGER_COVERS - 2) { try { cimg.fetchPriority = 'high'; cimg.setAttribute('fetchpriority', 'high'); } catch (e) {} }
+        _eagerCovers--;
+      } else { cimg.loading = 'lazy'; }
+      imgSet(cimg, covUrl, 640); cimg.alt = '';
       // #149b: gallery covers reuse the vendor's drag-set focal point.
       if (typeof cov.fx === 'number' && typeof cov.fy === 'number') cimg.style.objectPosition = cov.fx + '% ' + cov.fy + '%';
       // Broken image -> the gradient + mark underneath simply shows through.
@@ -3352,6 +3373,12 @@
     // vendor grid. Previously a rejected loadRefData() skipped fetchVendors() entirely and
     // showed an empty market. Swallow its error so the chain always reaches fetchVendors();
     // the filters just degrade gracefully without the ref labels.
+    // Phone speed: the storefront list does not depend on the reference data
+    // (area and category are filtered in the browser), so ask for it now.
+    try {
+      _vendorsPage1 = window.LokaliAPI.vendors.list({ page: 1, per_page: PER_PAGE });
+      _vendorsPage1.catch(function () {}); // fetchVendors owns the error path
+    } catch (e) { _vendorsPage1 = null; }
     loadRefData()
       .catch(function (err) { console.warn('[lokali-browse] ref data load failed, continuing:', err); })
       .then(function () {
