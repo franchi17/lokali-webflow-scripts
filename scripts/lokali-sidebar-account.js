@@ -609,6 +609,17 @@
       // The white sheet: fixed behind the content, inset 12px from the edges.
       'html body::before{content:"";position:fixed;top:12px;right:12px;bottom:12px;left:230px;background:#fff;border-radius:20px;' +
         'box-shadow:0 1px 2px rgba(69,65,90,.06);z-index:-1;pointer-events:none;}' +
+    '}' +
+    // Take a payment row (F 2026-12-10, road note 3, pick B): laptop = first row under Selling,
+    // bold with the pink card icon; phone menu = the very first thing, a big pink button
+    // (order:-1 in the flex column, white words and icon). Only drawn when cards are on.
+    'html .section-11 .lok-take-row strong.dashboard-menu{font-weight:800;}' +
+    '@media (max-width:991px){' +
+      'html .section-11 .div-block-28{display:flex;flex-direction:column;}' + // so order:-1 below holds even if Webflow's rule is not flex
+      'html .section-11 .div-block-28 .lok-take-row{order:-1;background:#EE0290;border-radius:14px;margin:0 0 12px;min-height:52px;}' +
+      'html .section-11 .div-block-28 .lok-take-row:hover,html .section-11 .div-block-28 .lok-take-row.w--current{background:#D4007F;}' +
+      'html .section-11 .lok-take-row strong.dashboard-menu{color:#fff;}' +
+      'html .section-11 .lok-take-row .icon-div svg{stroke:#fff;}' +
     '}';
   // Font Awesome Free 6 solid 'arrow-up-right-from-square' (CC BY 4.0).
   var EXT_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
@@ -619,6 +630,7 @@
     if (!dash || !dash.parentNode) return null;
     var parent = dash.parentNode;
     var out = { parent: parent, dashboard: dash };
+    out.take = parent.querySelector('.lok-take-row') || null; // added by takeRow() below, kept in its place on re-runs
     var anchors = parent.querySelectorAll('a');
     for (var i = 0; i < anchors.length; i++) {
       var a = anchors[i];
@@ -744,6 +756,47 @@
     return out;
   }
 
+  // Take a payment with no digging (F 2026-12-10, road note 3, her pick B): for storefronts with
+  // card payments on, a Take a payment row opens the payment screen directly (Orders page with
+  // ?take=1). Cards on = vendor_checkout_live(p_vendors_id), the same question the payment screen
+  // asks; cached 5 minutes per storefront in sessionStorage, shared with lokali-dashboard-page.js.
+  function takeRow(r) {
+    if (!r || !r.orders || r.take || document.querySelector('.lok-take-row')) return;
+    function cardsOn(vid) {
+      var key = 'lok_take_live_' + vid;
+      try {
+        var hit = JSON.parse(window.sessionStorage.getItem(key) || 'null');
+        if (hit && hit.t > Date.now() - 300000) return Promise.resolve(!!hit.on);
+      } catch (e) {}
+      var c = window.LokaliSupabase;
+      if (!c || typeof c.rpc !== 'function') return Promise.resolve(false);
+      return c.rpc('vendor_checkout_live', { p_vendors_id: vid }).then(function (x) {
+        var on = !!(x && x.data === true);
+        try { window.sessionStorage.setItem(key, JSON.stringify({ on: on, t: Date.now() })); } catch (e) {}
+        return on;
+      }, function () { return false; });
+    }
+    whenApi(function () {
+      window.LokaliAPI.vendors.me().then(function (res) {
+        var d = res && !res.error ? res.data : null;
+        var v = d && d.vendor ? d.vendor : d;
+        var vid = v && v.id;
+        if (!vid) return;
+        cardsOn(vid).then(function (on) {
+          if (!on || !r.orders.parentNode || document.querySelector('.lok-take-row')) return;
+          var a = document.createElement('a');
+          a.href = '/vendor-dashboard/orders?take=1&src=menu';
+          a.className = 'dashboard-btn w-inline-block lok-take-row';
+          a.innerHTML = '<div class="icon-div"><svg class="dashboard-icon" viewBox="0 0 24 24" fill="none" stroke="#EE0290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10.5h18M7 15h4"/></svg></div>' +
+            '<div class="text-block-17"><strong class="dashboard-menu">Take a payment</strong></div>';
+          r.orders.parentNode.insertBefore(a, r.orders);
+          r.take = a;
+        });
+      }).catch(function () {});
+    });
+  }
+
   function groupMenuItems() {
     var r = navRows();
     if (!r) return;
@@ -765,7 +818,8 @@
     move(r.dashboard);
     label('store', 'Your storefront');
     move(r.profile); move(r.services); move(r.products); move(r.events); move(r.availability); move(r.storefront);
-    if (r.orders || r.payments) { label('sell', 'Selling'); move(r.orders); move(r.payments); move(r.sales); }
+    if (r.orders || r.payments) { label('sell', 'Selling'); move(r.take); move(r.orders); move(r.payments); move(r.sales); }
+    takeRow(r);
     label('grow', 'Grow');
     move(r.leads); move(r.followers); move(r.analytics); move(r.marketing);
     if (r.settings) { label('account', 'Your account'); move(r.settings); }

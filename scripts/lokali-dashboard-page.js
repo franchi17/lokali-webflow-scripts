@@ -1469,7 +1469,13 @@
     // box no longer looks half-loaded, and the arches keep rising from the bottom edge.
     '@media(min-width:600px){#lok-home2 .h2hero{align-items:flex-start;align-content:flex-start}}@media(min-width:1180px){#lok-home2 .h2hero{min-height:260px}}',
     '@media(max-width:599px){#lok-home2 .h2url{display:none}#lok-home2 .h2stat{padding:12px 11px 10px}#lok-home2 .h2stat b.w{font-size:16px}}',
-    '@media(min-width:992px) and (max-width:1179px){#lok-home2 .h2stat b.w{font-size:16px}}'
+    '@media(min-width:992px) and (max-width:1179px){#lok-home2 .h2stat b.w{font-size:16px}}',
+    // Take a payment with no digging (F 2026-12-10, road note 3, pick B "big pink button"): one
+    // full-width pink button under the greeting, storefronts with card payments on only. Pink
+    // #EE0290 = the logo's last L, the Lokali Pay colour; the page keeps its one violet button.
+    '#lok-home2 .h2take{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;margin-top:18px;padding:0 20px;border-radius:14px;background:#EE0290;color:#fff!important;font:800 17px/1.2 "Plus Jakarta Sans",sans-serif;letter-spacing:-.2px;text-decoration:none}',
+    '#lok-home2 .h2take:hover{background:#D4007F;color:#fff!important}#lok-home2 .h2take svg{flex:none}',
+    '@media(min-width:900px){#lok-home2 .h2take{width:auto;min-width:300px;max-width:420px;padding:0 28px}}'
   ].join('');
 
   // Greetings (greetings-draft.md, APPROVED F 2026-12-06). {n} = first name.
@@ -1737,6 +1743,41 @@
       '</div>';
     return wrap;
   }
+  // Card payments on? vendor_checkout_live(p_vendors_id) through the shared Supabase client,
+  // the same question lokali-take-payment.js asks. Cached per storefront for 5 minutes in
+  // sessionStorage so this page and the menu (lokali-sidebar-account.js) ask once between them.
+  function checkoutLive(v) {
+    var vid = v && v.id;
+    if (!vid) return Promise.resolve(false);
+    var key = 'lok_take_live_' + vid;
+    try {
+      var hit = JSON.parse(window.sessionStorage.getItem(key) || 'null');
+      if (hit && hit.t > Date.now() - 300000) return Promise.resolve(!!hit.on);
+    } catch (e) {}
+    var c = window.LokaliSupabase;
+    if (!c || typeof c.rpc !== 'function') return Promise.resolve(false);
+    return c.rpc('vendor_checkout_live', { p_vendors_id: vid }).then(function (x) {
+      var on = !!(x && x.data === true);
+      try { window.sessionStorage.setItem(key, JSON.stringify({ on: on, t: Date.now() })); } catch (e) {}
+      return on;
+    }, function () { return false; });
+  }
+  // Take a payment with no digging (F 2026-12-10, road note 3, her pick B): one big pink button
+  // right under the greeting, only for storefronts with card payments on. It opens the Take a
+  // payment screen directly (the Orders page opens it when the address carries ?take=1), so a
+  // vendor at a market taps once instead of menu, Orders, button. Nothing changes for anyone else.
+  function h2TakeButton(v) {
+    checkoutLive(v).then(function (live) {
+      var home = document.getElementById('lok-home2');
+      if (!live || !home || home.querySelector('.h2take')) return;
+      var st = home.querySelector('.h2st');
+      if (!st || !st.parentNode) return;
+      var a = el('a', 'h2take');
+      a.href = '/vendor-dashboard/orders?take=1&src=home';
+      a.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10.5h18M7 15h4"/></svg><span>Take a payment</span>';
+      st.parentNode.insertBefore(a, st.nextSibling);
+    });
+  }
   // 'Lokali on your phone' (take-home-card, F 2026-12-07 'Wait for redesign'): only
   // for storefronts that take cards, only on phones and tablets. The row opens the
   // existing 'Take payments in one tap' card (moved below, collapsed) instead of it
@@ -1822,6 +1863,7 @@
       main.appendChild(h2Stats(v, leadsData, x));
       main.appendChild(h2Feed(leadsData, x.reviews));
       cols.appendChild(h2Actions(services, products, leadsData));
+      h2TakeButton(v);
       h2PhoneRow(v);
     }
     // Late mounts (milestones and grants load on their own): adopt them for a few seconds.

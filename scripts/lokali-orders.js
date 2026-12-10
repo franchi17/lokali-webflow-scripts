@@ -526,7 +526,17 @@
       _open = null;
     }
     // Take a payment (in person): only when lokali-take-payment.js is on the page. Quiet here (the violet one is on Payments).
-    if (window.LokaliTake && typeof window.LokaliTake.button === 'function') { var hr = el('div', 'op-headrow'); hr.appendChild(window.LokaliTake.button('Take a payment', { quiet: true })); mount.appendChild(hr); }
+    if (window.LokaliTake && typeof window.LokaliTake.button === 'function') {
+      var hr = el('div', 'op-headrow'); hr.appendChild(window.LokaliTake.button('Take a payment', { quiet: true })); mount.appendChild(hr);
+      // ?take=1 (the pink button on the dashboard home, the menu row, a home-screen shortcut;
+      // F 2026-12-10 "no digging to take a payment"): open the payment screen at once, once per
+      // page load, and drop the marker from the address so a refresh shows plain Orders.
+      if (!window.__lokTakeOpened && /[?&]take=1(&|$)/.test(window.location.search || '')) {
+        window.__lokTakeOpened = true;
+        try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) {}
+        setTimeout(function () { try { window.LokaliTake.open(); } catch (e) {} }, 60);
+      }
+    }
     if (!orders.length) {
       var e = el('div', 'op-empty');
       e.innerHTML = '<div class="op-ill">' + hIco(I_BAG, 28) + '</div><h3>No orders yet</h3><p>Once shoppers can pay by card on your product pages, every paid order lands here with the shopper\'s details and a button to mark it done.</p>' +
