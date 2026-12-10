@@ -614,6 +614,7 @@
     // bold with the pink card icon; phone menu = the very first thing, a big pink button
     // (order:-1 in the flex column, white words and icon). Only drawn when cards are on.
     'html .section-11 .lok-take-row strong.dashboard-menu{font-weight:800;}' +
+    'html .section-11 .lok-take-row .icon-div svg{stroke:#EE0290;}' + // pink card icon on a laptop (the row rule below paints it white on phones)
     '@media (max-width:991px){' +
       'html .section-11 .div-block-28{display:flex;flex-direction:column;}' + // so order:-1 below holds even if Webflow's rule is not flex
       'html .section-11 .div-block-28 .lok-take-row{order:-1;background:#EE0290;border-radius:14px;margin:0 0 12px;min-height:52px;}' +
