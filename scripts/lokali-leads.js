@@ -144,6 +144,10 @@
     P + '.lq-t2{font-size:14px;line-height:1.45;color:' + GRAY + ';margin-top:2px;}',
     P + '.lq-t3{font-size:14px;line-height:1.45;color:' + GRAY + ';margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
     P + '.lq-when{display:none;}',
+    P + '.lq-open{display:block;font:700 14px/1.2 ' + FONT + ';color:' + VIOLET + ';background:none;border:none;cursor:pointer;min-height:44px;padding:0;text-align:left;}',
+    P + '.lq-detail .lq-msg{margin-top:0;}',
+    P + '.lq-detail .lq-about{margin-top:10px;}',
+    P + '.lq-detail .lq-reply{margin-top:12px;}',
     P + '.lq-step{display:flex;width:100%;background:#fff;border:1px solid ' + LINE + ';border-radius:12px;padding:2px;gap:2px;}',
     P + '.lq-step button{flex:1 1 0;font:600 14px/1.2 ' + FONT + ';min-height:44px;padding:0 14px;border-radius:10px;color:' + INK + ';cursor:pointer;background:transparent;border:none;}',
     P + '.lq-step button.on{background:' + LAV + ';font-weight:700;box-shadow:inset 0 0 0 1px ' + LAVD + ';}',
@@ -578,7 +582,7 @@
       fold.appendChild(tg);
       closedHost.appendChild(fold);
       if (!showClosed) return;
-      closedHost.appendChild(el('div', 'lq-fold-note', 'Reopen one with the buttons, or delete it for good.'));
+      closedHost.appendChild(el('div', 'lq-fold-note', 'Tap Show message to read one again. Reopen it with the buttons, or delete it for good.'));
       var list = el('div', 'lq-list lq-closed');
       closed.forEach(function (l) { list.appendChild(leadRow(l, 'closed')); });
       closedHost.appendChild(list);
@@ -632,6 +636,43 @@
       return A.deleteInquiry(l.id).then(function (res) { return res || {}; }).catch(function (e) { return { error: e }; });
     }
 
+    // The reply choices for one lead (Gmail / Outlook / mail app / copy the address;
+    // "I replied" only while the lead is still new). Used by the needs-a-reply card
+    // and by a finished row that the vendor opens again.
+    function replyPanel(l) {
+      var subject = 'Re: your ' + (l.context ? 'question about ' + l.context : 'message') + ' on Lokali';
+      var bodyTxt = 'Hi ' + (firstName(l.name) || 'there') + ',\n\n';
+      var addrEnc = encodeURIComponent(l.email).replace(/%40/g, '@');
+      var panel = el('div', 'lq-reply');
+      panel.appendChild(el('h4', null, 'Reply to ' + (firstName(l.name) || 'them') + ' with'));
+      var row = el('div', 'row');
+      [['Gmail', 'https://mail.google.com/mail/?view=cm&fs=1&to=' + addrEnc + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt), true],
+       ['Outlook', 'https://outlook.live.com/mail/0/deeplink/compose?to=' + addrEnc + '&subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt), true],
+       ['My mail app', 'mailto:' + addrEnc + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt), false]
+      ].forEach(function (o) {
+        var b = el('a', 'lq-btn', o[0]); b.href = o[1];
+        if (o[2]) { b.target = '_blank'; b.rel = 'noopener'; }
+        row.appendChild(b);
+      });
+      panel.appendChild(row);
+      var addr = el('div', 'addr'); addr.appendChild(el('span', null, l.email));
+      var cp = el('button', null, 'Copy'); cp.type = 'button'; cp.setAttribute('aria-label', 'Copy the email address');
+      cp.addEventListener('click', function () {
+        var ok = function () { cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Copy'; }, 2500); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l.email).then(ok, function () { window.prompt('Copy the email address:', l.email); });
+        else window.prompt('Copy the email address:', l.email);
+      });
+      addr.appendChild(cp); panel.appendChild(addr);
+      if (l.status === 'new') {
+        var dn = el('div', 'done');
+        var ir = html('button', 'lq-btn', FA.check + '<span>I replied</span>'); ir.type = 'button';
+        ir.addEventListener('click', function () { l._replyOpen = false; moveLead(l, 'replied'); });
+        dn.appendChild(ir); dn.appendChild(el('small', null, 'Tap this once your email is sent.'));
+        panel.appendChild(dn);
+      }
+      return panel;
+    }
+
     function leadCard(l, isFirst) {
       var card = el('div', 'lq-lead');
       card.appendChild(el('div', 'lq-av', initials(l.name)));
@@ -666,8 +707,6 @@
       var acts = el('div', 'lq-acts');
       var primaryDone = false;
       if (l.email) {
-        var subject = 'Re: your ' + (l.context ? 'question about ' + l.context : 'message') + ' on Lokali';
-        var bodyTxt = 'Hi ' + (firstName(l.name) || 'there') + ',\n\n';
         // 2026-12-11 (Seams of Secrets: "I hit reply and nothing happened"): the
         // button used to be a bare mailto: link, which opens nothing on a device
         // with no mail app set up, and it marked the lead replied on the tap. It
@@ -675,34 +714,7 @@
         // lead moves to replied only when the vendor says so.
         var a = html('button', 'lq-btn' + (isFirst ? ' p' : ''), FA.envelope + '<span>Reply by email</span>');
         a.type = 'button'; a.setAttribute('aria-expanded', l._replyOpen ? 'true' : 'false');
-        var addrEnc = encodeURIComponent(l.email).replace(/%40/g, '@');
-        var panel = el('div', 'lq-reply'); panel.style.display = l._replyOpen ? '' : 'none';
-        panel.appendChild(el('h4', null, 'Reply to ' + (firstName(l.name) || 'them') + ' with'));
-        var row = el('div', 'row');
-        [['Gmail', 'https://mail.google.com/mail/?view=cm&fs=1&to=' + addrEnc + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt), true],
-         ['Outlook', 'https://outlook.live.com/mail/0/deeplink/compose?to=' + addrEnc + '&subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt), true],
-         ['My mail app', 'mailto:' + addrEnc + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt), false]
-        ].forEach(function (o) {
-          var b = el('a', 'lq-btn', o[0]); b.href = o[1];
-          if (o[2]) { b.target = '_blank'; b.rel = 'noopener'; }
-          row.appendChild(b);
-        });
-        panel.appendChild(row);
-        var addr = el('div', 'addr'); addr.appendChild(el('span', null, l.email));
-        var cp = el('button', null, 'Copy'); cp.type = 'button'; cp.setAttribute('aria-label', 'Copy the email address');
-        cp.addEventListener('click', function () {
-          var ok = function () { cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Copy'; }, 2500); };
-          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l.email).then(ok, function () { window.prompt('Copy the email address:', l.email); });
-          else window.prompt('Copy the email address:', l.email);
-        });
-        addr.appendChild(cp); panel.appendChild(addr);
-        if (l.status === 'new') {
-          var dn = el('div', 'done');
-          var ir = html('button', 'lq-btn', FA.check + '<span>I replied</span>'); ir.type = 'button';
-          ir.addEventListener('click', function () { l._replyOpen = false; moveLead(l, 'replied'); });
-          dn.appendChild(ir); dn.appendChild(el('small', null, 'Tap this once your email is sent.'));
-          panel.appendChild(dn);
-        }
+        var panel = replyPanel(l); panel.style.display = l._replyOpen ? '' : 'none';
         a.addEventListener('click', function () {
           l._replyOpen = !l._replyOpen;
           panel.style.display = l._replyOpen ? '' : 'none';
@@ -884,7 +896,16 @@
       if (l.shopper === 'hired') t2el.appendChild(html('span', 'lq-said', ' · Shopper confirmed they hired you'));
       else if (l.shopper === 'not_hired') t2el.appendChild(el('span', null, ' · Shopper went another way'));
       body.appendChild(t2el);
-      if (l.message) body.appendChild(el('div', 'lq-t3', '“' + l.message + '”'));
+      if (l.message && !l._open) body.appendChild(el('div', 'lq-t3', '“' + l.message + '”'));
+      // 2026-12-11 (Seams of Secrets: "once it's closed I can't see the message
+      // again"): a finished row showed one cut-off line and no contact details.
+      // "Show message" opens the whole message, the details and the reply choices.
+      if (l.message || l.email || l.phone) {
+        var op = el('button', 'lq-open', l._open ? 'Hide message' : 'Show message'); op.type = 'button';
+        op.setAttribute('aria-expanded', l._open ? 'true' : 'false');
+        op.addEventListener('click', function () { l._open = !l._open; repaintAll(); });
+        body.appendChild(op);
+      }
       row.appendChild(body);
       row.appendChild(el('div', 'lq-when', shortDate(l.t)));
       var step = el('div', 'lq-step'); step.setAttribute('role', 'radiogroup'); step.setAttribute('aria-label', 'Status');
@@ -904,6 +925,23 @@
         step.appendChild(b);
       });
       row.appendChild(step);
+      if (l._open) {
+        var det = el('div', 'lq-detail');
+        if (l.message) det.appendChild(el('div', 'lq-msg', l.message));
+        var cb = [];
+        if (l.email) cb.push(escapeHtml(l.email));
+        if (l.phone) cb.push(escapeHtml(l.phone));
+        if (!l.email && !l.phone) cb.push('no contact details were left');
+        det.appendChild(html('div', 'lq-about', cb.join(' \u00b7 ')));
+        if (l.phone) {
+          var da = el('div', 'lq-acts');
+          var dc = html('a', 'lq-btn', FA.phone + '<span>Call</span>'); dc.href = telHref(l.phone); da.appendChild(dc);
+          var dt = html('a', 'lq-btn', FA.sms + '<span>Text</span>'); dt.href = smsHref(l.phone); da.appendChild(dt);
+          det.appendChild(da);
+        }
+        if (l.email) det.appendChild(replyPanel(l));
+        row.appendChild(det);
+      }
       if (l.status === 'won' && worthEnabled()) row.appendChild(worthLine(l));
       if (l.status === 'won') row.appendChild(askLine(l)); // one-page changes 2026-11-23
       // #231 deposits: "Ask for payment" / link status, from lokali-deposits.js (loaded before this file).
