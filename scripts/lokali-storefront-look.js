@@ -568,17 +568,37 @@
     var fav = ce('button', 'lkp-fav'); fav.type = 'button';
     fav.setAttribute('aria-label', 'Follow ' + name); fav.title = 'Follow ' + name;
     fav.appendChild(svg(IC.heart, 22));
+    // The heart presses the page's real Follow control. On storefront pages that
+    // is the designed #vl-save button (wired by lokali-vendor-listing.js: Follow
+    // first on this device, or the account's follows), which the old look hid;
+    // lokali-favorites.js leaves #lokali-fav-detail EMPTY whenever #vl-save
+    // exists, so looking only inside that box found nothing (2026-12-10: the
+    // cover heart did nothing when tapped). Prefer the box's own control when
+    // it has one, else #vl-save.
+    function realFav() {
+      return $('#lokali-fav-detail button, #lokali-fav-detail a, #lokali-fav-detail [role="button"]') || $('#vl-save');
+    }
     fav.addEventListener('click', function () {
-      var real = $('#lokali-fav-detail button, #lokali-fav-detail a, #lokali-fav-detail [role="button"]');
+      var real = realFav();
       if (real) real.click();
       setTimeout(syncFav, 400);
     });
     function syncFav() {
-      var real = $('#lokali-fav-detail [aria-pressed], #lokali-fav-detail .is-active, #lokali-fav-detail .active');
-      var on = !!(real && (real.getAttribute('aria-pressed') === 'true' || /\b(is-)?active\b/.test(real.className)));
+      var real = realFav();
+      var on = !!(real && (real.getAttribute('aria-pressed') === 'true' || /\b(is-saved|vl-save-on|is-active|active)\b/.test(real.className)));
       fav.classList.toggle('on', on);
+      fav.setAttribute('aria-pressed', on ? 'true' : 'false');
+      fav.setAttribute('aria-label', (on ? 'Following ' : 'Follow ') + name); fav.title = on ? 'Following' : 'Follow ' + name;
     }
-    if ($('#lokali-fav-detail')) { cover.appendChild(fav); setTimeout(syncFav, 1200); }
+    if ($('#lokali-fav-detail') || $('#vl-save')) {
+      cover.appendChild(fav); setTimeout(syncFav, 1200);
+      // Keep the heart in step with the real control: its class flips on every
+      // follow / unfollow (also from the Following list or after a sign-in).
+      var realSave = $('#vl-save');
+      if (realSave && window.MutationObserver) new MutationObserver(syncFav).observe(realSave, { attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+      window.addEventListener('lokali:device-follows-changed', syncFav);
+      window.addEventListener('lokali:favorites-synced', syncFav);
+    }
 
     var ctx = ce('div', 'lkp-ctx'); var cw = ce('div', 'lkp-wrap'); ctx.appendChild(cw);
     var logo = ce('div', 'lkp-logo');
