@@ -10,7 +10,7 @@
  *
  * 2026-09-17 redesign (F-approved mockup, evidence-based pass):
  *   - the page lets a vendor ACT: each inquiry shows the shopper's email/phone
- *     with Reply (prefilled mailto), Call and Text; tapping Reply marks it replied;
+ *     with Reply (panel: Gmail / Outlook / mail app / copy; "I replied" marks it), Call and Text;
  *   - "Needs a reply" (status new) sits first with how long each person has
  *     waited, then "Everything else" with a Replied / Won / Closed stepper;
  *   - anonymous contact taps are COUNTED in "How people reached you" (30 days),
@@ -122,6 +122,16 @@
     P + '.lq-btn svg{width:16px;height:16px;flex-shrink:0;}',
     P + '.lq-btn.p svg{width:14px;height:14px;}',
     P + '.lq-skip{display:flex;gap:14px;flex-basis:100%;}',
+    // reply panel (2026-12-11): the mail-app link alone opened nothing for a vendor
+    // with no mail app set up, so Reply now offers Gmail / Outlook / the mail app / copy
+    P + '.lq-reply{flex-basis:100%;border:1px solid ' + RING + ';border-radius:12px;padding:14px;margin-top:4px;font-family:' + FONT + ';}',
+    P + '.lq-reply h4{font:700 14px/1.3 ' + FONT + ';color:' + INK + ';margin:0 0 10px;}',
+    P + '.lq-reply .row{display:flex;flex-wrap:wrap;gap:8px;}',
+    P + '.lq-reply .addr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;background:#F7F6FC;border-radius:10px;padding:0 6px 0 12px;min-height:44px;}',
+    P + '.lq-reply .addr span{font:500 14px/1.3 ' + FONT + ';color:' + INK + ';overflow-wrap:anywhere;min-width:0;}',
+    P + '.lq-reply .addr button{flex-shrink:0;font:700 14px/1.2 ' + FONT + ';color:' + VIOLET + ';background:none;border:none;cursor:pointer;min-height:44px;padding:0 8px;}',
+    P + '.lq-reply .done{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px;}',
+    P + '.lq-reply .done small{font:400 14px/1.4 ' + FONT + ';color:' + GRAY + ';}',
     P + '.lq-ghost{font:500 14px/1.3 ' + FONT + ';color:' + GRAY + ';cursor:pointer;background:none;border:none;padding:0 4px;min-height:44px;}',
     P + '.lq-ghost:hover{color:' + INK + ';}',
     // everything-else rows
@@ -537,7 +547,7 @@
       var sh = el('div', 'lq-sh');
       sh.appendChild(el('h3', null, 'Needs a reply'));
       if (needs.length) sh.appendChild(el('span', 'lq-cnt rose', String(needs.length)));
-      if (needs.length) sh.appendChild(el('span', 'lq-hint', 'Tapping Reply marks it replied'));
+      if (needs.length) sh.appendChild(el('span', 'lq-hint', 'Tap I replied when you\u2019ve answered'));
       needsHost.appendChild(sh);
       if (!needs.length) { needsHost.appendChild(el('div', 'lq-clear', 'Nothing waiting on you. New leads land here.')); return; }
       // one violet button on the page: Reply on the person who has waited longest
@@ -658,9 +668,46 @@
       if (l.email) {
         var subject = 'Re: your ' + (l.context ? 'question about ' + l.context : 'message') + ' on Lokali';
         var bodyTxt = 'Hi ' + (firstName(l.name) || 'there') + ',\n\n';
-        var a = html('a', 'lq-btn' + (isFirst ? ' p' : ''), FA.envelope + '<span>Reply by email</span>');
-        a.href = 'mailto:' + encodeURIComponent(l.email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt);
-        a.addEventListener('click', function () { if (l.status === 'new') moveLead(l, 'replied'); });
+        // 2026-12-11 (Seams of Secrets: "I hit reply and nothing happened"): the
+        // button used to be a bare mailto: link, which opens nothing on a device
+        // with no mail app set up, and it marked the lead replied on the tap. It
+        // now opens a panel (Gmail / Outlook / mail app / copy the address) and the
+        // lead moves to replied only when the vendor says so.
+        var a = html('button', 'lq-btn' + (isFirst ? ' p' : ''), FA.envelope + '<span>Reply by email</span>');
+        a.type = 'button'; a.setAttribute('aria-expanded', l._replyOpen ? 'true' : 'false');
+        var addrEnc = encodeURIComponent(l.email).replace(/%40/g, '@');
+        var panel = el('div', 'lq-reply'); panel.style.display = l._replyOpen ? '' : 'none';
+        panel.appendChild(el('h4', null, 'Reply to ' + (firstName(l.name) || 'them') + ' with'));
+        var row = el('div', 'row');
+        [['Gmail', 'https://mail.google.com/mail/?view=cm&fs=1&to=' + addrEnc + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt), true],
+         ['Outlook', 'https://outlook.live.com/mail/0/deeplink/compose?to=' + addrEnc + '&subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt), true],
+         ['My mail app', 'mailto:' + addrEnc + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt), false]
+        ].forEach(function (o) {
+          var b = el('a', 'lq-btn', o[0]); b.href = o[1];
+          if (o[2]) { b.target = '_blank'; b.rel = 'noopener'; }
+          row.appendChild(b);
+        });
+        panel.appendChild(row);
+        var addr = el('div', 'addr'); addr.appendChild(el('span', null, l.email));
+        var cp = el('button', null, 'Copy'); cp.type = 'button'; cp.setAttribute('aria-label', 'Copy the email address');
+        cp.addEventListener('click', function () {
+          var ok = function () { cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Copy'; }, 2500); };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l.email).then(ok, function () { window.prompt('Copy the email address:', l.email); });
+          else window.prompt('Copy the email address:', l.email);
+        });
+        addr.appendChild(cp); panel.appendChild(addr);
+        if (l.status === 'new') {
+          var dn = el('div', 'done');
+          var ir = html('button', 'lq-btn', FA.check + '<span>I replied</span>'); ir.type = 'button';
+          ir.addEventListener('click', function () { l._replyOpen = false; moveLead(l, 'replied'); });
+          dn.appendChild(ir); dn.appendChild(el('small', null, 'Tap this once your email is sent.'));
+          panel.appendChild(dn);
+        }
+        a.addEventListener('click', function () {
+          l._replyOpen = !l._replyOpen;
+          panel.style.display = l._replyOpen ? '' : 'none';
+          a.setAttribute('aria-expanded', l._replyOpen ? 'true' : 'false');
+        });
         acts.appendChild(a); primaryDone = true;
       }
       if (l.phone) {
@@ -685,6 +732,7 @@
       sp.addEventListener('click', function () { moveLead(l, 'spam'); });
       skip.appendChild(sp);
       acts.appendChild(skip);
+      if (panel) acts.appendChild(panel);
       body.appendChild(acts);
       card.appendChild(body);
       return card;
