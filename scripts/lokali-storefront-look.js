@@ -579,9 +579,16 @@
       return $('#lokali-fav-detail button, #lokali-fav-detail a, #lokali-fav-detail [role="button"]') || $('#vl-save');
     }
     fav.addEventListener('click', function () {
-      var real = realFav();
-      if (real) real.click();
-      setTimeout(syncFav, 400);
+      // On a slow phone the tap can land before lokali-vendor-listing.js has
+      // wired #vl-save (an <a href="#">: unwired, its click would only jump
+      // to the top). Wait for the wiring, up to ~3 s, then press it.
+      var tries = 0;
+      (function press() {
+        var real = realFav();
+        if (real && real.id === 'vl-save' && !real.__lokaliSaveWired && tries++ < 15) { setTimeout(press, 200); return; }
+        if (real) real.click();
+        setTimeout(syncFav, 400);
+      })();
     });
     function syncFav() {
       var real = realFav();
