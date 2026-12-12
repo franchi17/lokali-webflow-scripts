@@ -860,7 +860,73 @@ const LokaliProductsPage = (() => {
     if (!wrap) return;
     if (quote) wrap.style.display = 'none';
     else wrap.style.removeProperty('display');
+    paintFeeHint();
   };
+
+  // WHO COVERS THE FEES (F 2026-12-12 "Yes, rebuild it"; Payments page choice,
+  // server lib/fee-payer.ts, database patch_price_includes_fees.sql). When a
+  // storefront has its customers cover the card fee or every fee, the vendor
+  // still types the price they want to keep. The price shoppers see is that
+  // amount raised to include the fees; it is SAVED as the listing's price, with
+  // what was typed in keep_price. Nothing is added at checkout.
+  // The sum is the same one as lokali_price_with_fees() in the database: whole
+  // cents, each fee rounded the way it is charged.
+  //   card fee    round(2.9% of P) + 30c      (both customer settings)
+  //   Lokali fee  round(plan % of P)          ('shopper' only)
+  let _feeMode = { payer: 'vendor', pct: null };
+  let _feeSkip = false;   // the listing in the form follows Shopify: its price is left alone
+  const feeOn = () => !_feeSkip && (_feeMode.payer === 'shopper_card' || (_feeMode.payer === 'shopper' && _feeMode.pct != null));
+  const feeBp = () => (_feeMode.payer === 'shopper' ? Math.round(Number(_feeMode.pct) * 100) : 0);
+  const feeRound = (n, d) => Math.floor((2 * n + d) / (2 * d));
+  const feeKept = (p, bp) => p - feeRound(p * 29, 1000) - 30 - feeRound(p * bp, 10000);
+  const priceWithFeesCents = (keepCents, bp) => {
+    if (!(keepCents > 0)) return keepCents;
+    let p = Math.max(keepCents, Math.floor((keepCents + 30) / (1 - 0.029 - bp / 10000)) - 2);
+    while (feeKept(p, bp) < keepCents) p++;
+    return p;
+  };
+  // dollars typed -> dollars shoppers see
+  const shownFromTyped = (typed) => (feeOn() && typed > 0 ? priceWithFeesCents(Math.round(typed * 100), feeBp()) / 100 : typed);
+  function paintFeeHint() {
+    const input = el.fieldPrice && el.fieldPrice();
+    let hint = document.getElementById('lok-fee-hint');
+    const typed = input ? priceFromInput(input.value) : 0;
+    if (!input || !feeOn() || el.fieldQuoteBased()?.checked) { if (hint) hint.style.display = 'none'; return; }
+    if (!hint) {
+      hint = document.createElement('div');
+      hint.id = 'lok-fee-hint';
+      hint.setAttribute('aria-live', 'polite');
+      hint.style.cssText = 'font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:13px;line-height:1.5;color:#45415A;background:#F6F2FF;border-radius:10px;padding:8px 12px;margin-top:6px;';
+      input.insertAdjacentElement('afterend', hint);
+      input.addEventListener('input', paintFeeHint);
+    }
+    hint.style.display = '';
+    const what = _feeMode.payer === 'shopper' ? 'the fees' : 'the card fee';
+    hint.textContent = typed > 0
+      ? 'Shoppers see $' + shownFromTyped(typed).toFixed(2) + '. That includes ' + what + ', so you keep $' + typed.toFixed(2) + '.'
+      : 'Type the price you want to keep. Shoppers see it with ' + what + ' included.';
+  }
+  (function loadFeeMode() {
+    const base = ((window.LOKALI_BILLING_BASE ? String(window.LOKALI_BILLING_BASE) : 'https://lokali-api.vercel.app/api/lokali')).replace(/\/$/, '');
+    const tp = (window.LokaliAuth && typeof window.LokaliAuth.token === 'function') ? Promise.resolve().then(() => window.LokaliAuth.token()).catch(() => null) : Promise.resolve(null);
+    tp.then((jwt) => {
+      if (!jwt) return null;
+      return fetch(base + '/checkout/connect', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + jwt }, body: JSON.stringify({ action: 'status' }) })
+        .then((r) => (r.ok ? r.json() : null));
+    }).then((d) => {
+      if (!d || d.fee_payer_ready !== true) return;
+      if (d.fee_payer !== 'shopper_card' && d.fee_payer !== 'shopper') return;
+      const pct = d.fee && d.fee.percent != null ? Number(d.fee.percent) : null;
+      _feeMode = { payer: d.fee_payer, pct: isFinite(pct) ? pct : null };
+      // a listing already open in the form was filled before the answer came: show what was typed
+      try {
+        const input = el.fieldPrice && el.fieldPrice();
+        if (input && _feeFormKeep != null && feeOn()) input.value = priceToInput(_feeFormKeep);
+        paintFeeHint(); if (typeof lcRefreshPreview === 'function') lcRefreshPreview();
+      } catch (_) {}
+    }).catch(() => {});
+  })();
+  let _feeFormKeep = null;   // keep_price of the listing in the form, if it has one
 
   const applyPillStyle = (pill, selected) => {
     if (!pill) return;
@@ -1364,7 +1430,7 @@ const LokaliProductsPage = (() => {
   };
   const lcPreviewPrice = () => {
     if (el.fieldQuoteBased()?.checked) return 'Quote';
-    const n = priceFromInput(el.fieldPrice()?.value);
+    const n = shownFromTyped(priceFromInput(el.fieldPrice()?.value));
     return n > 0 ? formatPrice({ price: n }) : '';
   };
   const lcWays = () => [el.fieldShipping()?.checked ? 'Ships' : '', el.fieldDelivery()?.checked ? 'Delivery' : '', el.fieldPickupOnly()?.checked ? 'Pickup' : '', readBuyUrl() ? 'Buy link' : ''];
@@ -1504,7 +1570,10 @@ const LokaliProductsPage = (() => {
     if (el.fieldDelivery())    el.fieldDelivery().checked  = !!product.delivery_offered;
     if (el.fieldIsActive())    el.fieldIsActive().checked  = product.is_active !== false;
 
-    if (el.fieldPrice()) el.fieldPrice().value = priceToInput(product.price);
+    // WHO COVERS THE FEES: the box holds what the vendor typed (keep_price), not the raised price.
+    _feeSkip = product.shopify_sync != null;
+    _feeFormKeep = product.keep_price != null ? Number(product.keep_price) : null;
+    if (el.fieldPrice()) el.fieldPrice().value = priceToInput(feeOn() && _feeFormKeep != null ? _feeFormKeep : product.price);
     if (el.fieldPriceNote()) el.fieldPriceNote().value = product.price_note || '';
 
     updatePriceVisibility();
@@ -1531,6 +1600,7 @@ const LokaliProductsPage = (() => {
   // input can never persist: keep it out of sight rather than drop typed text.
   const hidePriceNote = () => { const pn = el.fieldPriceNote(); if (!pn) return; pn.style.display = 'none'; const lb = pn.previousElementSibling; if (lb && lb.tagName === 'LABEL') lb.style.display = 'none'; };
   const resetForm = () => {
+    _feeSkip = false; _feeFormKeep = null;
     hidePriceNote();
     [
       el.fieldName(), el.fieldDescription(), el.fieldPrice(), el.fieldPriceNote(),
@@ -2823,7 +2893,7 @@ const LokaliProductsPage = (() => {
       product_name:        el.fieldName()?.value.trim(),
       product_description: el.fieldDescription()?.value.trim() || null,
       category_id:         parseInt(el.fieldCategory()?.value) || null,
-      price:               isQuote ? null : priceFromInput(el.fieldPrice()?.value),
+      price:               isQuote ? null : shownFromTyped(priceFromInput(el.fieldPrice()?.value)),
       stock_quantity:      (() => {
         const v = el.fieldStock()?.value;
         if (v === '' || v == null) return null;
@@ -2883,6 +2953,9 @@ const LokaliProductsPage = (() => {
     // Selling 2026-12: choices only once the editor is on screen (same rule as above).
     if (_choicesUiMounted) payload.choices = cleanChoices();
 
+    // WHO COVERS THE FEES: what was typed rides along as keep_price (payload.price is
+    // already the raised price). Off, or a Shopify-synced listing: the field is not sent.
+    if (feeOn()) payload.keep_price = isQuote ? null : (priceFromInput(el.fieldPrice()?.value) || null);
     return payload;
   };
 
@@ -3583,7 +3656,8 @@ const LokaliProductsPage = (() => {
       const payload = {
         product_name: it.title,
         product_description: it.desc || '',
-        price: it.price,            // dollars, the column's unit (see formatPrice)
+        price: it.price != null ? shownFromTyped(it.price) : it.price,   // dollars, the column's unit (see formatPrice); raised when customers cover fees
+        ...(feeOn() && it.price > 0 ? { keep_price: it.price } : {}),
         is_quote_based: it.price == null,
         stock_quantity: it.qty,
         is_active: false,           // created off, switched on below once its photos are in (F 2026-09-13:

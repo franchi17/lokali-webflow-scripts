@@ -225,6 +225,7 @@
   ];
   var PRODUCT_EDITABLE = [
     'product_name', 'product_description', 'price', 'stock_quantity', 'image_url',
+    'keep_price',  // what the vendor typed while customers cover fees; price is then the raised price (patch_price_includes_fees.sql). Sent only by the listing form when that setting is on
     'video_url', 'is_custom', 'turnaround_days', 'is_quote_based', 'is_active',
     'shipping_offered', 'pickup_only', 'delivery_offered', 'sort_order', 'slug',
     'buy_url',     // #172: external checkout link (https only; shape-checked by patch_product_buy_link.sql)

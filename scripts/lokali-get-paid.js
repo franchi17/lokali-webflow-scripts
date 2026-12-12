@@ -142,6 +142,13 @@
     '#lokali-checkout .pp-btns{margin:12px 0 4px;}' +
     '#lokali-checkout .pp-pill{flex:none;min-height:32px;padding:0 14px;border-radius:999px;border:1px solid #D3C6F1;background:#fff;color:#6002EE;font:700 13px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;}' +
     '#lokali-checkout .pp-pill:hover{background:#F6F2FF;}' +
+    '#lokali-checkout .pp-opts{display:grid;gap:8px;margin-top:12px;}' +
+    '#lokali-checkout .pp-opt{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid #D3C6F1;background:#fff;cursor:pointer;font-family:"Plus Jakarta Sans",system-ui,sans-serif;min-height:44px;}' +
+    '#lokali-checkout .pp-opt:hover{background:#FBF9FF;}#lokali-checkout .pp-opt.on{border-color:#6002EE;box-shadow:inset 0 0 0 1px #6002EE;background:#F6F2FF;}' +
+    '#lokali-checkout .pp-opt:focus-visible{outline:3px solid #C9B6F7;outline-offset:2px;}' +
+    '#lokali-checkout .pp-opt i{flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;border:2px solid #B9AEDD;background:#fff;box-sizing:border-box;}' +
+    '#lokali-checkout .pp-opt.on i{border:5px solid #6002EE;}' +
+    '#lokali-checkout .pp-opt b{display:block;font-size:15px;font-weight:700;color:#45415A;}#lokali-checkout .pp-opt span span{display:block;font-size:14px;line-height:1.5;color:#5B5670;font-weight:400;}' +
     '#lokali-checkout .pp-fold summary{color:#5B5670;font-weight:600;justify-content:space-between;}' +
     '#lokali-checkout .pp-fold summary::after{border-color:#5B5670;}#lokali-checkout .pp-fold+.pp-fold{margin-top:4px;}' +
     '@media(max-width:480px){#lokali-checkout .pp-btns .gp-btn{flex:1 1 100%;}}' +
@@ -254,6 +261,29 @@
     return f[p] != null ? Number(f[p]) : Number(f.free);
   }
   function usd(n) { return '$' + (Math.round(n * 100) / 100).toFixed(2); }
+  // WHO COVERS THE FEES (F 2026-12-12 "Yes, rebuild it"; server: checkout/connect
+  // fee_payer + lib/fee-payer.ts, database: patch_price_includes_fees.sql). Three
+  // settings. The price shoppers see on a listing already includes the fees the
+  // customer covers; nothing is added at checkout. The server says whether the
+  // database has the choice (fee_payer_ready); without it the row is not drawn.
+  var PAYERS = ['vendor', 'shopper_card', 'shopper'];
+  function takePayer(d) {
+    if (!d) return;
+    if (d.fee_payer_ready === true) state.payerReady = true;
+    if (PAYERS.indexOf(d.fee_payer) >= 0) state.payer = d.fee_payer;
+    if (d.fee_example) state.example = d.fee_example;
+  }
+  function payerRow() {
+    if (!state.payerReady || !state.example) return '';
+    var ex = state.example, cents = function (c) { return usd((Number(c) || 0) / 100); };
+    var sub = function (k) { var e = ex[k] || {}; return 'Shoppers see ' + cents(e.shown_cents) + '. You keep ' + cents(e.keeps_cents) + '.'; };
+    var opt = function (val, title) {
+      var on = (state.payer || 'vendor') === val;
+      return '<button type="button" class="pp-opt' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-gp="payer-' + val + '"><i aria-hidden="true"></i><span><b>' + title + '</b><span>' + sub(val) + '</span></span></button>';
+    };
+    return '<div class="pp-row pp-open pp-payer"><div><b>Who covers the fees?</b><span>Example: a listing you price at ' + cents(ex.keep_cents) + '. You keep typing your own prices. Lokali shows shoppers the price with the fees included, so nothing is added at checkout. This is for your product listings; sales you take in person, deposits and tickets are not changed.</span></div>' +
+      '<div class="pp-opts" role="radiogroup" aria-label="Who covers the fees?">' + opt('vendor', 'I cover the fees') + opt('shopper_card', 'My customer covers the card fee') + opt('shopper', 'My customer covers all fees') + '</div></div>';
+  }
   // Payments page redesign 2026-12-05 (F: "not well designed. Check with the
   // experts" -> 4-expert review, docs/design/payments-page-2026-12/review-1205;
   // F: "Yes, build it"). Status first once card payments are on; while setting
@@ -275,7 +305,11 @@
       var d = new Date(st.terms_agreed_at);
       agreed = '<p class="pp-p">You agreed to the card payment terms' + (isNaN(d) ? '' : ' on ' + esc(d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }))) + '. <a href="/terms" target="_blank" rel="noopener">Read them</a></p>';
     }
-    return '<details class="pp-fold"><summary>' + ICO_WALLET + 'You keep about ' + usd(keep) + ' of every $100 sale</summary><div class="pp-foldin">' +
+    // Customer covers fees (2026-12-12): the listing prices already include them.
+    var theirs = state.payerReady && (state.payer === 'shopper' || state.payer === 'shopper_card');
+    var all = state.payer === 'shopper';
+    return '<details class="pp-fold"><summary>' + ICO_WALLET + (theirs ? 'Your listing prices include ' + (all ? 'the fees' : 'the card fee') : 'You keep about ' + usd(keep) + ' of every $100 sale') + '</summary><div class="pp-foldin">' +
+      (theirs ? '<p class="pp-p">The price shoppers see on your listings is a little higher than the price you type, so that ' + (all ? 'the two fees below are' : 'Stripe\u2019s card fee below is') + ' covered. Sales you take in person, deposits and tickets are not changed.</p>' : '') +
       '<div class="pp-tbl"><div><span>Lokali (' + fmtPct(rate) + ')</span><span>' + usd(rate) + '</span></div>' +
       '<div><span>Stripe card fee (2.9% + 30 cents)</span><span>' + usd(stripeFee) + '</span></div>' +
       '<div><span>Sales tax</span><span>Added on top, paid by the shopper</span></div></div>' +
@@ -321,6 +355,7 @@
     // F 2026-12-07 yes: "Your Stripe page" row, so the Orders dispute line ("Open Stripe
     // dashboard") points at something real. Same existing data-gp="dashboard" action as the
     // fold's "Stripe page" link (server: createLoginLink); nothing new on the server.
+    html += payerRow();
     html += '<div class="pp-row pp-stripe"><div><b>Your Stripe page</b><span>Payouts, your bank and any disputes.</span></div><button type="button" class="gp-btn ghost" data-gp="dashboard">Open Stripe dashboard</button></div></div>';
     html += feeFold(st) + helpLine();
     return html;
@@ -418,6 +453,24 @@
     if (kind === 'edit') { state.edit = true; render(); var pe = $('lk-gp-policy'); if (pe) pe.focus(); return; }
     if (kind === 'cancel') { state.edit = false; say(''); render(); return; }
     if (kind === 'take') { openTake(btn); return; }
+    if (kind.indexOf('payer-') === 0) {
+      var want = kind.slice(6);
+      if (PAYERS.indexOf(want) < 0 || (state.payer || 'vendor') === want) return;
+      // This changes the prices shoppers see, right away: ask first.
+      var ask = want === 'vendor'
+        ? 'Your listings go back to exactly the prices you typed, right away. Go ahead?'
+        : 'The price shoppers see on your product listings changes right away, to include ' + (want === 'shopper' ? 'the fees' : 'the card fee') + '. You can switch back any time. Go ahead?';
+      if (!window.confirm(ask)) return;
+      var was = state.payer || 'vendor';
+      state.payer = want; render();
+      post({ action: 'fee_payer', payer: want }).then(function (r) {
+        if (!r.ok) { state.payer = was; render(); say(r.data.error === 'not_ready' || r.data.error === 'not_open' || r.data.error === 'no_rate' ? 'This choice is not switched on for your storefront yet.' : 'Could not save that. Try again in a moment.'); return; }
+        takePayer(r.data); if (r.data.fee) state.fee = r.data.fee; render();
+        var n = Number(r.data.listings_changed) || 0, ls = n === 1 ? '1 listing' : n + ' listings';
+        say(want === 'vendor' ? 'Saved. ' + (n ? ls + ' back to the price you typed.' : 'The fees come out of each sale again.') : 'Saved. ' + (n ? ls + ' now show' + (n === 1 ? 's' : '') + ' the price with ' + (want === 'shopper' ? 'the fees' : 'the card fee') + ' included.' : 'New listings will show the price with ' + (want === 'shopper' ? 'the fees' : 'the card fee') + ' included.'));
+      }).catch(function () { state.payer = was; render(); say('That didn\u2019t go through. Check your connection and try again.'); });
+      return;
+    }
     if (kind === 'settings') {
       var pol = $('lk-gp-policy') ? String($('lk-gp-policy').value || '').replace(/\s+/g, ' ').trim() : '';
       var pd = dayVal('lk-gp-pickup'), sd = dayVal('lk-gp-ship');
@@ -459,7 +512,7 @@
     post({ action: kind }).then(function (r) {
       if (!r.ok) { say(r.data.error || 'Stripe did not answer. Try again in a moment.'); busy(btn, false); return; }
       if (r.data.url) { window.location.assign(r.data.url); return; }
-      state.st = r.data.state || state.st; if (r.data.fee) state.fee = r.data.fee; render();
+      state.st = r.data.state || state.st; if (r.data.fee) state.fee = r.data.fee; takePayer(r.data); render();
     }).catch(function () { say('That didn\u2019t go through. Check your connection and try again. If it keeps happening, sign out and back in.'); busy(btn, false); });
   }
 
@@ -535,6 +588,7 @@
     Promise.resolve(first).then(function (r) {
       state.st = r.ok ? r.data.state : { connected: false };
       state.fee = (r.ok && r.data.fee) || null;
+      if (r.ok) takePayer(r.data);
       render(sec);
       if (!r.ok && r.status !== 404) say(r.data.error || '');
     }).catch(function () { state.st = { connected: false }; render(sec); });
@@ -544,7 +598,7 @@
     if (ON_PAYMENTS) document.addEventListener('visibilitychange', function () {
       var st0 = state.st;
       if (document.visibilityState !== 'visible' || state.edit || !st0 || !st0.connected || (st0.charges_enabled && st0.payouts_enabled)) return;
-      post({ action: 'status' }).then(function (r) { if (r && r.ok && r.data && r.data.state) { state.st = r.data.state; if (r.data.fee) state.fee = r.data.fee; render(); } }).catch(function () {});
+      post({ action: 'status' }).then(function (r) { if (r && r.ok && r.data && r.data.state) { state.st = r.data.state; if (r.data.fee) state.fee = r.data.fee; takePayer(r.data); render(); } }).catch(function () {});
     });
   }
 
