@@ -1475,7 +1475,11 @@
     // #EE0290 = the logo's last L, the Lokali Pay colour; the page keeps its one violet button.
     '#lok-home2 .h2take{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;margin-top:18px;padding:0 20px;border-radius:14px;background:#EE0290;color:#fff!important;font:800 17px/1.2 "Plus Jakarta Sans",sans-serif;letter-spacing:-.2px;text-decoration:none}',
     '#lok-home2 .h2take:hover{background:#D4007F;color:#fff!important}#lok-home2 .h2take svg{flex:none}',
-    '@media(min-width:900px){#lok-home2 .h2take{width:auto;min-width:300px;max-width:420px;padding:0 28px}}'
+    // Laptop (F 2026-12-13 'move it to the upper right'): the button sits in the top right corner,
+    // level with the greeting; the greeting and status line leave room for it. Phones keep the
+    // full-width button under the greeting (a corner button would squeeze the greeting there).
+    '@media(min-width:900px){#lok-home2{position:relative}#lok-home2.h2has-take h1.h2g,#lok-home2.h2has-take .h2st{padding-right:250px}' +
+      '#lok-home2 .h2take{position:absolute;top:0;right:0;width:auto;min-height:52px;margin-top:0;padding:0 24px;font-size:16px}}'
   ].join('');
 
   // Greetings (greetings-draft.md, APPROVED F 2026-12-06). {n} = first name.
@@ -1776,6 +1780,7 @@
       a.href = '/vendor-dashboard/orders?take=1&src=home';
       a.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10.5h18M7 15h4"/></svg><span>Take a payment</span>';
       st.parentNode.insertBefore(a, st.nextSibling);
+      home.classList.add('h2has-take');
     });
   }
   // 'Lokali on your phone' (take-home-card, F 2026-12-07 'Wait for redesign'): only
