@@ -547,10 +547,10 @@
     // same row with the blocking claim dropped. Never shown to customers.
     var hasAddr = !!(v.address && String(v.address).trim());
     add('address', hasAddr,
-      'Add your business address (never shown to customers)', 'Business address on file',
+      'Add your ZIP code', 'ZIP code on file',
       (v.publish_gate_exempt === true
-        ? 'Private. We use it only to confirm you are in the neighborhood you list under. A home address is fine.'
-        : 'Your storefront stays off The Market until this is in. Private: we use it only to confirm you are in the neighborhood you list under. A home address is fine.'),
+        ? 'Just the 5 numbers. It tells shoppers you are local.'
+        : 'Your storefront stays off The Market until this is in. Just the 5 numbers: it tells shoppers you are local.'),
       'Add address', CK_PROFILE + '#lok-sec-business');
     add('price', noPrice === 0,
       'Add a price to ' + (noPrice === listings ? 'your ' : '') + n(noPrice, 'listing'), 'Every listing shows a price',

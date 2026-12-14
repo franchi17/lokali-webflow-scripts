@@ -2517,7 +2517,7 @@ var LokaliProfilePage = (function () {
     return [
       { key: 'name',     done: !!v.business_name,        label: 'business name',      sec: _rfSectionByHeading(/business information/i) },
       { key: 'category', done: !!(v.categories_id && v.categories_id.length) && !!locs, label: 'category and areas', sec: _rfSectionByHeading(/categories\s*&\s*locations/i) },
-      { key: 'address',  done: !!v.address,              label: 'business address',   sec: _rfSectionByHeading(/business information/i) },
+      { key: 'address',  done: !!v.address,              label: 'ZIP code',           sec: _rfSectionByHeading(/business information/i) },
       { key: 'desc',     done: !!v.business_description, label: 'business description', sec: _rfSectionByHeading(/about your business/i) },
       { key: 'tagline',  done: !!(v.business_tagline || v.tagline), label: 'tagline', sec: _rfSectionByHeading(/about your business/i) },
       { key: 'logo',     done: !!v.profile_photo,        label: 'logo',               sec: _rfSectionByHeading(/upload your logo|profile photo/i) }
@@ -3891,11 +3891,11 @@ var LokaliProfilePage = (function () {
   }
 
   // ---- the basics line (phone: one row under the title; laptop: side column) ---
-  var _V7_BASIC_NAMES = { name: 'Business name', category: 'Category and areas', address: 'Address', desc: 'Description', tagline: 'Tagline', logo: 'Logo', intro: 'Meet the vendor' };
+  var _V7_BASIC_NAMES = { name: 'Business name', category: 'Category and areas', address: 'ZIP code', desc: 'Description', tagline: 'Tagline', logo: 'Logo', intro: 'Meet the vendor' };
   function _v7GoBasic(key) {
     var el = null;
     if (key === 'name') el = _v7ById(['input-business-name', 'business-name', 'business_name']);
-    else if (key === 'address') el = _getAddressEl();
+    else if (key === 'address') el = document.getElementById('lok-zip') || _getAddressEl();
     else if (key === 'desc') el = _getDescriptionEl();
     else if (key === 'tagline') el = _v7ById(['input-tagline', 'tagline', 'business-tagline', 'business_tagline']);
     else if (key === 'category') { var f = _v7.folds.cat; if (f) { f.set(true); f.el.scrollIntoView({ behavior: 'smooth', block: 'start' }); try { f.btn.focus({ preventScroll: true }); } catch (e) {} } return; }
@@ -4093,7 +4093,7 @@ var LokaliProfilePage = (function () {
     // 4. How customers reach you: email, phone + chips, address, then Your links folded.
     step(function () {
       if (!secBiz) return;
-      var at = _v7SecHead(secBiz, 'How customers reach you', 'Messages come to your email. Your address is never public.');
+      var at = _v7SecHead(secBiz, 'How customers reach you', 'Messages come to your email. Your ZIP code is never shown as an address.');
       var body = _v7El('div', 'lok7-body');
       _v7After(at, body);
       var emIn = _v7ById(['input-contact-email', 'contact-email', 'contact_email', 'public_email']);
@@ -4111,7 +4111,7 @@ var LokaliProfilePage = (function () {
         if (_phone && _phone.input) _phone.input.addEventListener('input', _v7SyncChips);
       }
       var addr = document.getElementById('lok-addr-block');
-      if (addr) { _v7Relabel(addr.querySelector('.input-heading'), 'Business address'); body.appendChild(addr); }
+      if (addr) { _v7Relabel(addr.querySelector('.input-heading'), 'ZIP code'); body.appendChild(addr); }
       var links = _v7Fold('links', { name: 'your links', summary: function () {
         var have = [], miss = [];
         [[webIn, 'Website'], [liIn, 'LinkedIn'], [igIn, 'Instagram']].forEach(function (x) {
@@ -4270,6 +4270,7 @@ var LokaliProfilePage = (function () {
     var addressVal = _v('address');
     var addressEl = _getAddressEl();
     if (addressEl && addressEl.value !== undefined) addressEl.value = addressVal;
+    try { _zipFromOrig(); } catch (eZ) {}
     _setPhotoUrlValue(_v('profile_photo', 'profilePhoto'));
     var phoneVal = _v('phone_number', 'phoneNumber');
     if (_phone && phoneVal) {
@@ -4757,7 +4758,8 @@ var LokaliProfilePage = (function () {
     if (_vendor && Array.isArray(_vendor.locations_id) && _vendor.locations_id.length && (!payload.locations_id || !payload.locations_id.length)) return 'Keep at least one service area. Without one your storefront drops out of the Market.';
     // #147 (F 2026-08-22): address is required — never public, used to confirm the
     // vendor is in the neighborhood they list under.
-    if (!payload.address || !String(payload.address).trim()) return 'Your business address is required. It’s never shown publicly. We use it to confirm you’re in the neighborhood you list under and, on a paid plan, to fill in your billing address.';
+    if (!payload.address || !String(payload.address).trim()) return 'Add your ZIP code. Just the 5 numbers: it tells shoppers you\u2019re local, and it\u2019s never shown as an address.';
+    if (!/\b\d{5}(-\d{4})?\b/.test(String(payload.address))) return 'Add your 5-digit ZIP code. A street on its own isn\u2019t enough to place you.';
     if (payload.contact_email && payload.contact_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.contact_email)) return 'Please enter a valid email address.';
     if (_phone) {
       var phoneEl = _phone.input || document.getElementById('input-phone') || document.getElementById('phone');
@@ -4920,6 +4922,88 @@ var LokaliProfilePage = (function () {
     var host = input.parentNode;
     if (host) { host.insertBefore(row, input.nextSibling); host.insertBefore(note, row.nextSibling); }
     input.addEventListener('input', function () { _addrGeo = null; _addrGeoFor = ''; });
+    try { _zipUi(); } catch (eZ) {}
+  }
+
+  // ── ZIP code instead of a full address (F 2026-12-14 "Yes, build it") ────────
+  // A storefront goes public with just a ZIP; the street is optional and asked
+  // for again only when the shop turns on shipping labels. The original
+  // address input stays in the page (hidden) and stays the one source of
+  // truth: the two boxes below write "street, ZIP" or "ZIP" into it, and save()
+  // sends it to /address/resolve exactly as before. A ZIP-only address comes
+  // back as "The Woodlands, TX 77381, USA" (town, no street).
+  function _zipHasStreet(a) {
+    var first = String(a || '').split(',')[0].trim();
+    if (!first || !/\d/.test(first)) return false;
+    if (/^\d{5}(-\d{4})?$/.test(first) || /^[A-Z]{2}\s+\d{5}(-\d{4})?$/i.test(first)) return false;
+    return true;
+  }
+  function _zipSplit(a) {
+    a = String(a || '').trim();
+    var zips = a.match(/\b\d{5}(?:-\d{4})?\b/g);
+    var zip = zips ? zips[zips.length - 1].slice(0, 5) : '';
+    var street = _zipHasStreet(a) ? a.split(',')[0].trim() : '';
+    // Town: "..., The Woodlands, TX 77381, USA" -> the part before "TX 77381".
+    var parts = a.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    if (parts.length && /^(usa|united states)$/i.test(parts[parts.length - 1])) parts.pop();
+    var town = '';
+    var last = parts[parts.length - 1] || '';
+    var m = /^([A-Z]{2})\s+\d{5}/.exec(last);
+    if (m && parts.length >= 2) {
+      var city = parts[parts.length - 2];
+      if (!(street && city === street)) town = city + ', ' + m[1];
+    }
+    return { zip: zip, street: street, town: town };
+  }
+  function _zipFromOrig() {
+    var orig = _getAddressEl();
+    var z = document.getElementById('lok-zip'), st = document.getElementById('lok-street'), tw = document.getElementById('lok-zip-town');
+    if (!orig || !z) return;
+    var sp = _zipSplit(orig.value);
+    z.value = sp.zip; if (st) st.value = sp.street;
+    if (tw) { tw.textContent = sp.town; tw.style.display = sp.town ? '' : 'none'; }
+  }
+  function _zipUi() {
+    var orig = _getAddressEl();
+    if (!orig || document.getElementById('lok-zip')) return;
+    var host = orig.parentNode; if (!host) return;
+    orig.style.display = 'none'; orig.removeAttribute('required'); orig.setAttribute('aria-hidden', 'true'); orig.tabIndex = -1;
+    var info = host.querySelector('.lok-addr-info'); if (info) info.style.display = 'none';
+    var head = null, p = orig.previousElementSibling;
+    while (p) { if (/input-heading/.test(p.className || '')) { head = p; break; } p = p.previousElementSibling; }
+    if (head) head.textContent = 'ZIP code';
+    if (!document.getElementById('lok-zip-css')) {
+      var cs = document.createElement('style'); cs.id = 'lok-zip-css';
+      cs.textContent =
+        '#lok-zip-wrap{font-family:"Plus Jakarta Sans",sans-serif;color:#4A4761;}' +
+        '#lok-zip-wrap .lz-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}' +
+        '#lok-zip-wrap input{font-family:inherit;font-size:16px;color:#45415A;background:#FAF7FF;border:1.5px solid #E4DCF7;border-radius:12px;padding:11px 14px;box-sizing:border-box;margin:0;min-height:44px;}' +
+        '#lok-zip{width:120px;letter-spacing:2px;}' +
+        '#lok-zip-town{font-size:14px;font-weight:600;color:#17634A;}' +
+        '#lok-zip-wrap .lz-help{font-size:13px;line-height:1.5;color:#6E6A85;margin:6px 0 0;}' +
+        '#lok-zip-wrap .lz-street{background:#FAF7FF;border:1px solid #E7E1F3;border-radius:14px;padding:14px;margin-top:14px;}' +
+        '#lok-zip-wrap .lz-street label{display:block;font-size:14px;font-weight:600;color:#45415A;margin:0 0 4px;}' +
+        '#lok-zip-wrap .lz-street label span{font-weight:500;color:#6E6A85;}' +
+        '#lok-street{width:100%;max-width:420px;background:#fff !important;margin-top:8px !important;}';
+      document.head.appendChild(cs);
+    }
+    var w = document.createElement('div'); w.id = 'lok-zip-wrap';
+    w.innerHTML =
+      '<div class="lz-row"><input id="lok-zip" type="text" inputmode="numeric" maxlength="10" autocomplete="postal-code" placeholder="77381" aria-label="ZIP code"><span id="lok-zip-town" style="display:none"></span></div>' +
+      '<p class="lz-help">Never shown as an address. It tells shoppers you\u2019re local. Needed to go public.</p>' +
+      '<div class="lz-street"><label for="lok-street">Street address <span>\u00b7 optional</span></label>' +
+      '<p class="lz-help" style="margin:0;">Only needed if you print shipping labels on Lokali. We\u2019ll ask when you turn them on.</p>' +
+      '<input id="lok-street" type="text" maxlength="200" autocomplete="address-line1" placeholder="1234 Main St"></div>';
+    host.insertBefore(w, orig.nextSibling);
+    var z = w.querySelector('#lok-zip'), st = w.querySelector('#lok-street');
+    function compose() {
+      var zip = String(z.value || '').trim(), street = String(st.value || '').trim();
+      orig.value = street ? (street + (zip ? ', ' + zip : '')) : zip;
+      _addrGeo = null; _addrGeoFor = '';
+      var tw = document.getElementById('lok-zip-town'); if (tw) tw.style.display = 'none';
+    }
+    z.addEventListener('input', compose); st.addEventListener('input', compose);
+    _zipFromOrig();
   }
 
   function _showAddressNote(text) {
@@ -4973,6 +5057,7 @@ var LokaliProfilePage = (function () {
         var addressEl = _getAddressEl();
         if (addressEl) addressEl.value = r.formatted;
         payload.address = r.formatted;
+        try { _zipFromOrig(); } catch (eZ) {}
       }
       var body = _normalizePayload(payload);
       if (typeof console !== 'undefined' && console.log) {

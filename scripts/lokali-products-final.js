@@ -367,6 +367,21 @@ const LokaliProductsPage = (() => {
         .then(function (r) { return r.json().catch(function () { return {}; }); });
     }).catch(function () { return { error: 'network' }; });
   }
+  function lsEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // Saves the ship-from street through the same server lookup the profile uses
+  // (it writes the formatted address + town). {ok} or {ok:false, message}.
+  function lsSaveStreet(text) {
+    var tp = (window.LokaliAuth && typeof window.LokaliAuth.token === 'function') ? Promise.resolve().then(function () { return window.LokaliAuth.token(); }).catch(function () { return null; }) : Promise.resolve(null);
+    return tp.then(function (jwt) {
+      if (!jwt) return { ok: false, message: 'Sign in again, then save.' };
+      return fetch(LS_BASE + '/address/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + jwt }, body: JSON.stringify({ address: text }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) return { ok: false, message: 'That address did not save. Try again in a minute.' };
+          if (d && d.ok === false) return { ok: false, message: d.message || 'We could not find that address. Check it and try again.' };
+          return { ok: true };
+        }); });
+    }).catch(function () { return { ok: false, message: 'That address did not save. Try again in a minute.' }; });
+  }
   function lsMoney(c) { var d = (c || 0) / 100; return '$' + d.toFixed(d % 1 ? 2 : 0); }
   var _lsFor = null;
   function mountLiveShip(productId) {
@@ -380,7 +395,7 @@ const LokaliProductsPage = (() => {
     if (!productId) return; // a new listing has no id yet; the panel appears after the first save
     lsCall({ action: 'get', products_id: productId }).then(function (st) {
       if (_lsFor !== productId || !st || !st.open) return;
-      var set = st.settings || null, presets = st.presets || {};
+      var set = st.settings || null, presets = st.presets || {}, sf = st.ship_from || null;
       var wrap = document.createElement('div'); wrap.id = 'lok-live-ship';
       wrap.style.cssText = 'margin:6px 0 14px 0;padding:4px 0 4px 18px;border:0;border-left:2px solid #E7E1F3;border-radius:0;background:#fff;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#45415A;max-width:460px;';
       var chip = function (k, label, sub) { var on = (set ? set.box_preset : '') === k; return '<label class="lsk" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border:' + (on ? '1.5px solid #45415A;background:#F6F4FA' : '1px solid #E7E1F3;background:#fff') + ';border-radius:10px;padding:9px 11px;margin:0 0 6px;cursor:pointer;font-size:14px;"><span>' + label + (sub ? '<br><span style="font-size:12px;line-height:1.45;color:#6E6A85;">' + sub + '</span>' : '') + '</span><input type="radio" name="lok-ls-box" value="' + k + '"' + (on ? ' checked' : '') + ' style="accent-color:#45415A;"></label>'; };
@@ -402,6 +417,13 @@ const LokaliProductsPage = (() => {
         lab('A phone the carrier can call') +
         '<input id="lok-ls-phone" type="tel" inputmode="tel" autocomplete="tel" value="' + (st.phone ? ('(' + st.phone.slice(0, 3) + ') ' + st.phone.slice(3, 6) + '-' + st.phone.slice(6)) : '') + '" placeholder="(281) 555-0100" style="width:200px;box-sizing:border-box;padding:8px 10px;border:1px solid #E7E1F3;border-radius:10px;font-size:14px;font-family:inherit;color:#45415A;background:#fff;">' +
         '<div style="font-size:12px;line-height:1.45;color:#6E6A85;margin-top:4px;">The post office prints it on every label. Shoppers never see it.</div>' +
+        // ZIP-only storefronts (F 2026-12-14): the label needs a street to ship
+        // from. Asked here once, saved to the profile through /address/resolve.
+        (sf && !sf.ready
+          ? lab('Where do your packages ship from?') +
+            '<input id="lok-ls-street" type="text" autocomplete="' + (sf.zip ? 'address-line1' : 'street-address') + '" maxlength="200" placeholder="' + (sf.zip ? '1234 Main St' : '1234 Main St, Spring, TX 77373') + '" style="width:100%;max-width:340px;box-sizing:border-box;padding:8px 10px;border:1px solid #E7E1F3;border-radius:10px;font-size:14px;font-family:inherit;color:#45415A;background:#fff;">' +
+            '<div style="font-size:12px;line-height:1.45;color:#6E6A85;margin-top:4px;">' + (sf.zip ? 'Street only. ' + (sf.city ? lsEsc(sf.city) + ', ' + lsEsc(sf.state || '') + ' ' : '') + lsEsc(sf.zip) + ' comes from your profile. ' : 'Street, city and ZIP. ') + 'It goes on every label as the return address. Shoppers never see it on your page.</div>'
+          : '') +
         '<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:12px;cursor:pointer;"><input id="lok-ls-ins" type="checkbox"' + ((set ? set.insure : st.insure_default) ? ' checked' : '') + ' style="accent-color:#45415A;"> Insure it for its price</label>' +
         (st.agreed_at ? '' : '<label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:12px;line-height:1.5;cursor:pointer;background:#F6F4FA;border-radius:10px;padding:10px;"><input id="lok-ls-agree" type="checkbox" style="accent-color:#45415A;margin-top:3px;"> <span>I agree: if the carrier measures a bigger box or a heavier weight than I set here, the extra they charge comes out of my sales.</span></label>') +
         '<div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;"><button type="button" id="lok-ls-save" style="font-family:inherit;font-size:14px;font-weight:600;border:1px solid #45415A;background:#fff;color:#45415A;border-radius:12px;min-height:44px;padding:0 18px;cursor:pointer;">Save shipping</button>' +
@@ -426,18 +448,24 @@ const LokaliProductsPage = (() => {
         if (!box) { msg.style.color = '#B0006A'; msg.textContent = 'Pick a box size.'; return; }
         if (ag && !ag.checked) { msg.style.color = '#B0006A'; msg.textContent = 'Tick the box above to agree first.'; return; }
         var v = function (id) { var e = wrap.querySelector('#' + id); return e ? e.value : ''; };
+        var stIn = wrap.querySelector('#lok-ls-street');
+        var stVal = stIn ? String(stIn.value || '').trim() : '';
+        if (stIn && !/\d/.test(stVal)) { msg.style.color = '#B0006A'; msg.textContent = 'Add the street your packages ship from, with its number.'; return; }
         save.disabled = true; msg.style.color = '#6E6A85'; msg.textContent = 'Saving and checking prices...';
-        lsCall({ action: 'save', products_id: productId, box_preset: box.value, length_in: v('lok-ls-l'), width_in: v('lok-ls-w'), height_in: v('lok-ls-h'),
+        (stIn ? lsSaveStreet(sf && sf.zip ? stVal + ', ' + sf.zip : stVal) : Promise.resolve({ ok: true })).then(function (a) {
+        if (!a.ok) { save.disabled = false; msg.style.color = '#B0006A'; msg.textContent = a.message; return; }
+        return lsCall({ action: 'save', products_id: productId, box_preset: box.value, length_in: v('lok-ls-l'), width_in: v('lok-ls-w'), height_in: v('lok-ls-h'),
                  weight_lb: v('lok-ls-lb'), packing_fee: v('lok-ls-fee'), phone: v('lok-ls-phone'), insure: wrap.querySelector('#lok-ls-ins').checked, agree: ag ? ag.checked : undefined })
           .then(function (r) {
             save.disabled = false;
             if (!r || r.error) {
               msg.style.color = '#B0006A';
-              msg.textContent = r && r.error === 'phone_required' ? 'Add a phone the carrier can call.' : r && r.error === 'bad_phone' ? 'Type a 10-digit phone number.' : r && r.error === 'bad_weight' ? 'Type the packed weight in pounds.' : r && r.error === 'bad_size' ? 'Type all three box sizes in inches.' : r && r.error === 'bad_fee' ? 'The packing fee should be a dollar amount.' : 'That did not save. Try again.';
+              msg.textContent = r && r.error === 'phone_required' ? 'Add a phone the carrier can call.' : r && r.error === 'address_required' ? 'Add the street your packages ship from.' : r && r.error === 'bad_phone' ? 'Type a 10-digit phone number.' : r && r.error === 'bad_weight' ? 'Type the packed weight in pounds.' : r && r.error === 'bad_size' ? 'Type all three box sizes in inches.' : r && r.error === 'bad_fee' ? 'The packing fee should be a dollar amount.' : 'That did not save. Try again.';
               return;
             }
             mountLiveShip(productId);
           });
+        });
       });
       var off = wrap.querySelector('#lok-ls-off');
       if (off) off.addEventListener('click', function () {

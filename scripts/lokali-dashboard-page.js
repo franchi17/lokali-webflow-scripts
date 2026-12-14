@@ -213,10 +213,10 @@
     if (!bits.cats) missing.push(link('pick your category', PROF + '#lok-sec-business'));
     if (!bits.locs) missing.push(link('set your service area', PROF + '#lok-sec-business'));
     if (!bits.listing) missing.push(link('add a service or product', '/vendor-dashboard/services'));
-    if (bits.address === false) missing.push(link('add your business address', PROF + '#lok-sec-business') + ' (never shown to customers)');
+    if (bits.address === false) missing.push(link('add your ZIP code', PROF + '#lok-sec-business'));
     if (bits.desc === false) missing.push(link('write your business description', PROF + '#lok-sec-about'));
     var msg = soft
-      ? 'Your storefront is live. One thing left: add your business address on your ' + link('profile', PROF + '#lok-sec-business') + '. It is never shown to customers; it lets us confirm you are local.'
+      ? 'Your storefront is live. One thing left: add your ZIP code on your ' + link('profile', PROF + '#lok-sec-business') + '. It tells shoppers you are local.'
       : 'Your storefront isn’t public yet. Customers can’t find it on The Market until you ' +
         (missing.length ? missing.join(' · ') : 'finish setup') + '.';
     if (!el) {
@@ -674,8 +674,8 @@
       { ok: !!hasListing, t: 'Add your first service or product',
         s: 'A photo, a name and a price is enough', href: '/vendor-dashboard/services', act: 'Add your first listing' },
       { ok: gDesc && gAddr, t: 'Write a few lines about you',
-        s: (!gDesc ? 'Plus your business address, which customers never see' : 'Last thing: your business address. Customers never see it.'),
-        href: PROF + (gDesc ? '#lok-sec-business' : '#lok-sec-about'), act: gDesc ? 'Add your business address' : 'Write about your business' }
+        s: (!gDesc ? 'Plus your ZIP code, so shoppers know you\u2019re local' : 'Last thing: your ZIP code. Just the 5 numbers.'),
+        href: PROF + (gDesc ? '#lok-sec-business' : '#lok-sec-about'), act: gDesc ? 'Add your ZIP code' : 'Write about your business' }
     ];
     var doneN = steps.filter(function (x) { return x.ok; }).length;
     if (doneN === steps.length) return null;
@@ -1677,7 +1677,7 @@
     var steps = [
       { ok: !need1.length, t: 'Tell us about your business', s: need1.length ? 'Still needed: ' + need1.join(', ') : 'Name, category and where you work', href: PROF + '#lok-sec-business' },
       { ok: !!hasListing, t: 'Add your first service or product', s: 'A photo, a name and a price is enough', href: '/vendor-dashboard/services' },
-      { ok: gDesc && gAddr, t: gDesc ? 'Add your business address' : 'Write a few lines about you', s: gDesc ? 'Customers never see it.' : 'Plus your business address, which customers never see', href: PROF + (gDesc ? '#lok-sec-business' : '#lok-sec-about') }
+      { ok: gDesc && gAddr, t: gDesc ? 'Add your ZIP code' : 'Write a few lines about you', s: gDesc ? 'Just the 5 numbers.' : 'Plus your ZIP code, so shoppers know you\u2019re local', href: PROF + (gDesc ? '#lok-sec-business' : '#lok-sec-about') }
     ];
     var left = steps.filter(function (s) { return !s.ok; }).length;
     var sec = el('section', 'h2not');
@@ -2124,12 +2124,17 @@
     // owner-grant write below is the text-only fallback when the route is
     // down or unreachable, so a geocoder outage never blocks the vendor.
     if (!(v.address && String(v.address).trim())) steps.push(function () {
-      var body = shell('Where is your business based?',
-        'Never shown to customers. We use it to confirm you’re in the neighborhood you list under. A home address is fine.',
-        '<input data-wz-addr type="text" maxlength="300" autocomplete="street-address" ' +
-          'placeholder="Street, city and ZIP" aria-label="Business address" ' +
-          'style="font-family:inherit;font-size:15px;color:#3b3654;background:#FAF7FF;border:1.5px solid #E4DCF7;' +
-          'border-radius:12px;padding:11px 14px;width:100%;box-sizing:border-box;">',
+      // ZIP only (F 2026-12-14 "do we need it?" -> "Yes, build it"): five
+      // numbers are enough to go public; the street is asked only when a shop
+      // turns on shipping labels. The route turns "77381" into
+      // "The Woodlands, TX 77381, USA" and writes the geo as before.
+      var body = shell('What’s your ZIP code?',
+        'Just the 5 numbers. It tells shoppers you’re local. We never ask for your street to go live.',
+        '<label for="lok-wz-zip" style="display:block;font-size:13px;font-weight:600;color:#45415A;margin:0 0 6px;">ZIP code</label>' +
+        '<input id="lok-wz-zip" data-wz-addr type="text" inputmode="numeric" maxlength="10" autocomplete="postal-code" ' +
+          'placeholder="77381" ' +
+          'style="font-family:inherit;font-size:20px;letter-spacing:3px;color:#3b3654;background:#FAF7FF;border:1.5px solid #E4DCF7;' +
+          'border-radius:12px;padding:11px 14px;width:160px;max-width:100%;box-sizing:border-box;">',
         { nextLabel: 'Save and continue' });
       var input = body.querySelector('[data-wz-addr]');
       var btn = card.querySelector('[data-wz-next]');
@@ -2169,7 +2174,7 @@
       }
       btn.addEventListener('click', function () {
         var addr = (input.value || '').trim();
-        if (!addr) { showErr('Enter your address (or use Skip for now).'); return; }
+        if (!/^\d{5}(-\d{4})?$/.test(addr)) { showErr('Enter your 5-digit ZIP code (or use Skip for now).'); return; }
         if (btn.disabled) return;
         busy(true);
         resolveAddr(addr).then(function (r) {
@@ -2194,7 +2199,7 @@
       var needAddr = !(v.address && String(v.address).trim());
       var needDesc = !(v.business_description && String(v.business_description).trim());
       var left = [];
-      if (needAddr) left.push('your address');
+      if (needAddr) left.push('your ZIP code');
       if (needDesc) left.push('a description');
       var profHref = '/vendor-dashboard/profile#' + (needAddr ? 'lok-sec-business' : 'lok-sec-about');
       var profLink = '<a href="' + profHref + '" style="color:#6002EE;text-decoration:underline;font-weight:600;">profile</a>';
