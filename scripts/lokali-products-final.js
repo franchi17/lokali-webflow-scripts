@@ -955,6 +955,25 @@ const LokaliProductsPage = (() => {
     }).catch(() => {});
   })();
   let _feeFormKeep = null;   // keep_price of the listing in the form, if it has one
+  // SEC-166 (a), 2026-12-14 (F: "Hide it"): what the vendor typed no longer sits on
+  // the public products row (products.keep_price is always blank now; the database
+  // moves anything written there into product_keep_prices, which only the
+  // storefront's owner can read; patch_product_keep_private.sql). Read the owner's
+  // kept amounts and put them back on each listing so the form shows what was typed.
+  // If the table is not there yet, or the read fails, the listings keep whatever
+  // their own row said (the old place), exactly as before.
+  const attachKeepPrices = async (list) => {
+    try {
+      const c = window.LokaliSupabase;
+      if (!c || typeof c.from !== 'function' || !Array.isArray(list) || !list.length) return;
+      const ids = list.map((p) => p && p.id).filter((id) => Number.isFinite(Number(id)));
+      if (!ids.length) return;
+      const { data, error } = await c.from('product_keep_prices').select('products_id,keep_price').in('products_id', ids);
+      if (error || !Array.isArray(data)) return;
+      const kept = new Map(data.map((r) => [Number(r.products_id), r.keep_price]));
+      list.forEach((p) => { if (p && p.keep_price == null && kept.has(Number(p.id))) p.keep_price = kept.get(Number(p.id)); });
+    } catch (_) { /* keep the rows as they came */ }
+  };
 
   const applyPillStyle = (pill, selected) => {
     if (!pill) return;
@@ -3831,6 +3850,7 @@ const LokaliProductsPage = (() => {
     if (productsRes.error) throw new Error(productsRes.error);
 
     products = normalizeProductList(productsRes.data);
+    await attachKeepPrices(products);
     loadFailed = false;
     var loadErrBox = document.getElementById('products-load-error');
     if (loadErrBox) loadErrBox.remove();
