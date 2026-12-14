@@ -4446,7 +4446,7 @@
       t.appendChild(el('span', 'lk-admin-qcount', String(rows.length)));
       host.appendChild(t);
       host.appendChild(el('p', 'lk-admin-sub',
-        'In-person payments from the last 90 days where the zip the vendor typed is more than ' + (d.miles_limit || 60) +
+        'In-person payments from the last 90 days where the zip the vendor typed is more than ' + (Number(d.miles_limit) || 60) +
         ' miles from their address and every area they list. The sales tax followed that zip. Nothing is blocked. Worth a look if one storefront shows up often.'));
       var table = el('table', 'lk-ah-table');
       var thead = document.createElement('thead'), hr = document.createElement('tr');

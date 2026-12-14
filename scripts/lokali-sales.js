@@ -173,7 +173,8 @@
   function card(r) {
     var c = el('div', 'sp-card' + (r.state === 'on' || r.state === 'soon' ? '' : ' off') + (r.state === 'ended' ? ' ended' : ''));
     // sold_cents is what shoppers paid for the pieces AFTER the discount.
-    var used = r.uses ? '<b>' + r.uses + (r.uses === 1 ? ' order' : ' orders') + '</b> · <b>' + money(r.sold_cents) + '</b> in sales after the discount · you gave ' + money(r.given_cents) + ' off'
+    var nUses = Number(r.uses) || 0;
+    var used = nUses ? '<b>' + nUses + (nUses === 1 ? ' order' : ' orders') + '</b> · <b>' + money(r.sold_cents) + '</b> in sales after the discount · you gave ' + money(r.given_cents) + ' off'
       : (r.state === 'ended' ? 'Was not used' : 'Not used yet');
     c.innerHTML =
       '<div class="sp-top">' +

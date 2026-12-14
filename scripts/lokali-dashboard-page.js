@@ -494,7 +494,7 @@
     var v7 = countIn(views, 0, W7), vPrev = countIn(views, W7, 2 * W7);
     var l7 = countIn(inq, 0, W7) + countIn(con, 0, W7), lPrev = countIn(inq, W7, 2 * W7) + countIn(con, W7, 2 * W7);
     var p7 = countIn(pay, 0, W7), pPrev = countIn(pay, W7, 2 * W7);
-    var unread = (L.totals && L.totals.unread) || 0;
+    var unread = Number((L.totals && L.totals.unread) || 0) || 0;
     var sh = (shares && typeof shares === 'object' && shares.ok !== false) ? shares : null; // adapter share.count() strips `ok`
     var landings = sh ? (Number(sh.landings) || 0) : 0, sharers = sh ? (Number(sh.unique_sharers) || 0) : 0;
     var extra = wonTile(wonRows);
@@ -970,7 +970,7 @@
   function renderQuickActions(services, products, leadsData) {
     var sCount = services.filter(function (s) { return !!s.is_active; }).length;
     var pCount = products.filter(function (p) { return !!p.is_active; }).length;
-    var unread = (leadsData && leadsData.totals && leadsData.totals.unread) || 0;
+    var unread = Number((leadsData && leadsData.totals && leadsData.totals.unread) || 0) || 0;
     qaCard('qa-services', '/vendor-dashboard/services', ICO.plus, 'Add a service', sCount + (sCount === 1 ? ' active service' : ' active services'));
     qaCard('qa-products', '/vendor-dashboard/products', ICO.plus, 'Add a product', pCount + (pCount === 1 ? ' active product' : ' active products'));
     // Slot three (F 2026-10-24): 'Reply to leads' only while a lead is unread (the
@@ -1696,7 +1696,7 @@
     var L = leadsData || {}, W7 = 7 * DAY;
     var views = countIn(L.views, 0, W7);
     var msgs = countIn(L.inquiries, 0, W7) + countIn(L.contacts, 0, W7);
-    var unread = (L.totals && L.totals.unread) || 0;
+    var unread = Number((L.totals && L.totals.unread) || 0) || 0;
     var nRev = (x.reviews || []).length;
     function box(label, val, sub, href) {
       var inner = '<span class="l">' + label + '</span>' + val + '<span class="s">' + sub + '</span>';
@@ -1735,7 +1735,7 @@
   function h2Actions(services, products, leadsData) {
     var sN = services.filter(function (s) { return !!s.is_active; }).length;
     var pN = products.filter(function (p) { return !!p.is_active; }).length;
-    var unread = (leadsData && leadsData.totals && leadsData.totals.unread) || 0;
+    var unread = Number((leadsData && leadsData.totals && leadsData.totals.unread) || 0) || 0;
     var prod = pN > sN;
     var n = prod ? pN : sN;
     var wrap = el('div', 'h2side');

@@ -434,11 +434,12 @@
     var d = this.draft, k = this.kind, st = this.stats;
     var kd = KINDS.filter(function (x) { return x.k === k; })[0];
     var ex = this.extras || { email: 0, emailNew: 0, sales: 0 };
-    var n = (st ? st.followers : 0) + ex.email;
-    var nNew = (st ? st.new_7d : 0) + ex.emailNew;
-    var nMail = (st ? st.emailable : 0) + ex.email;
+    // SEC-162 (e): server counts become plain numbers before they are printed.
+    var n = (Number(st ? st.followers : 0) || 0) + (Number(ex.email) || 0);
+    var nNew = (Number(st ? st.new_7d : 0) || 0) + (Number(ex.emailNew) || 0);
+    var nMail = (Number(st ? st.emailable : 0) || 0) + (Number(ex.email) || 0);
     // Account followers who switched the Thursday email off (email-only followers always get it).
-    var off = st ? Math.max(0, (st.followers || 0) - (st.emailable || 0)) : 0;
+    var off = st ? Math.max(0, (Number(st.followers) || 0) - (Number(st.emailable) || 0)) : 0;
     var errField = this.err ? (this.errField || '') : '';
     function bad(f) { return errField === f ? ' bad' : ''; }
     // 2026-12-07 redraw: words instead of zero, short labels on phones.
@@ -454,7 +455,7 @@
         stat('New this week', 'New', nNew, 'since Monday') +
         stat('Hear from you', 'Thursday email', nMail, 'on Thursday' + (off ? ' · ' + off + ' turned emails off' : '')) +
       '</div>' +
-      (ex.sales > 0 ? '<p class="lkf-sales"><b>' + ex.sales + '</b> new ' + (ex.sales === 1 ? 'follower' : 'followers') + ' from your sales this week. They followed you right after buying.</p>' : '');
+      (Number(ex.sales) > 0 ? '<p class="lkf-sales"><b>' + Number(ex.sales) + '</b> new ' + (ex.sales === 1 ? 'follower' : 'followers') + ' from your sales this week. They followed you right after buying.</p>' : '');
     // Left column = do (grow block under 10 followers, then the form); right = done.
     html += '<div class="lkf-cols"><div class="lkf-main">';
     // One-page changes 2026-11-23 (team review 'Bring your customers in'): until

@@ -64,7 +64,14 @@
 
   function render(m, v, token) {
     var name = v.vendor_name || 'the vendor';
-    var back = v.vendor_url ? { href: v.vendor_url, label: name + ' on Lokali' } : null;
+    // SEC-162 (e): the storefront link only ever points at Lokali's own site.
+    var vu = String(v.vendor_url || '');
+    var vuOk = /^\/[^\/\\]/.test(vu) || /^https:\/\/(www\.)?golokali\.com(\/|$)/i.test(vu);
+    var back = vuOk ? { href: vu, label: name + ' on Lokali' } : null;
+    // SEC-162 (e): once the link is paid, canceled or expired, this tab forgets its key.
+    if (v.state === 'paid' || v.state === 'canceled' || v.state === 'expired') {
+      try { sessionStorage.removeItem('LOKALI_PAY_T'); } catch (eK) {}
+    }
     var kind = v.kind === 'balance' || v.kind === 'full' ? v.kind : 'deposit';
     try { document.title = (kind === 'deposit' ? 'Pay your deposit' : 'Pay ' + name) + ' | Lokali'; } catch (e) {}
     if (v.state === 'paid' && kind !== 'deposit') {

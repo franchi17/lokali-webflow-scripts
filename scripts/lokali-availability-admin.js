@@ -710,7 +710,7 @@
         '<div class="ava-avatar" aria-hidden="true">' + esc(initials(w.customer_name || w.customer_email)) + '</div>' +
         '<div class="ava-who"><b>' +
           esc(w.customer_name || w.customer_email) +
-          (w.requested_qty ? ' <span>· wants ' + w.requested_qty + '</span>' : '') + '</b>' +
+          (w.requested_qty ? ' <span>· wants ' + Number(w.requested_qty) + '</span>' : '') + '</b>' +
           '<span>' + esc(w.customer_email || '') + '</span></div>' +
         '<div class="ava-cell" data-wrow="' + w.id + '">' + right + '</div></div>';
     });

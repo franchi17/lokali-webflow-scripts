@@ -313,7 +313,7 @@
   var HALF_MSG = 'A deposit that is not refundable can be up to half the agreed price.';
 
   function ruleOpts(rule) {
-    var k = rule ? rule.kind : 'full', d = rule && rule.days ? rule.days : 7, nm = 'dp-rk-' + Math.random().toString(36).slice(2);
+    var k = rule ? rule.kind : 'full', d = rule && Number(rule.days) > 0 ? Math.round(Number(rule.days)) : 7, nm = 'dp-rk-' + Math.random().toString(36).slice(2);
     function o(v, text) { return '<label class="opt"><input type="radio" name="' + nm + '" value="' + v + '"' + (k === v ? ' checked' : '') + '> <span>' + text + '</span></label>'; }
     var days = '<input type="number" min="1" max="90" class="days" value="' + d + '">';
     return o('full', 'Full refund if they cancel ' + days + ' or more days before') +
@@ -462,8 +462,8 @@
   function ruleText(r) {
     if (!r) return '';
     if (r.kind === 'none') return 'the deposit is not refundable.';
-    if (r.kind === 'full') return 'full refund if they cancel ' + r.days + ' or more days before.';
-    return 'half back if they cancel ' + r.days + ' or more days before.';
+    if (r.kind === 'full') return 'full refund if they cancel ' + Number(r.days) + ' or more days before.';
+    return 'half back if they cancel ' + Number(r.days) + ' or more days before.';
   }
 
   // The link is shown once (Lokali keeps only a scrambled copy), with Copy and Text.

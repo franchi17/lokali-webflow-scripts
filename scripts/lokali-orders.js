@@ -165,7 +165,7 @@
   }
   function fulfilLabel(o) { return o.fulfilment === 'in_person' ? 'In person' : o.fulfilment === 'deposit' ? (o.deposit && o.deposit.kind === 'balance' ? 'Rest of payment' : o.deposit && o.deposit.kind === 'full' ? 'Service' : 'Deposit') : o.fulfilment === 'event' ? 'Tickets' : o.fulfilment === 'pickup' ? 'Pickup' : o.fulfilment === 'delivery' ? 'Local delivery' : 'Shipping'; }
   function statusLabel(o) {
-    return { paid: 'Paid, waiting on you', fulfilled: 'Done', refunded: 'Refunded', partially_refunded: 'Partly refunded', disputed: 'Disputed', canceled: 'Canceled' }[o.status] || o.status;
+    return { paid: 'Paid, waiting on you', fulfilled: 'Done', refunded: 'Refunded', partially_refunded: 'Partly refunded', disputed: 'Disputed', canceled: 'Canceled' }[o.status] || esc(String(o.status || ''));
   }
   // "You promised: by Dec 5" on a paid order, from the vendor's own "ready
   // within N days" (Payments page). Uses today's setting.
@@ -311,7 +311,7 @@
     c.innerHTML =
       '<div class="op-top">' +
         (o.product_image_url ? '<img class="op-img" src="' + esc(o.product_image_url) + '" alt="">' : '<div class="op-img"></div>') +
-        '<div class="op-main"><div class="op-name">' + esc(o.product_name) + (o.quantity > 1 ? ' <span style="color:' + GRAY + ';font-weight:600;">x ' + o.quantity + '</span>' : '') + '</div>' +
+        '<div class="op-main"><div class="op-name">' + esc(o.product_name) + (o.quantity > 1 ? ' <span style="color:' + GRAY + ';font-weight:600;">x ' + Number(o.quantity) + '</span>' : '') + '</div>' +
         '<div class="op-sub"><b>' + fulfilLabel(o) + '</b> · ' + when(o.paid_at || o.created_at) + (o.status === 'paid' ? ' · ' + ago(o.paid_at || o.created_at) : '') + '</div>' +
         '<div class="op-tags"><span class="op-pill ' + esc(o.status) + '">' + statusLabel(o) + '</span>' + duePill(o) + '</div></div>' +
         '<div class="op-amt">' + money(o.total_cents) + refunded + '</div>' +
@@ -468,7 +468,7 @@
     if (inHelp && h) line = esc(shortName(o.shopper_name)) + ' · ' + esc(h.reason_label || '') + ' · sent ' + esc(hDay(h.created_at));
     else line = esc(shortName(o.shopper_name)) + ' · ' + fulfilLabel(o) + ' · ' + when(o.paid_at || o.created_at) + (o.status === 'paid' ? ' · ' + ago(o.paid_at || o.created_at) : '');
     a.innerHTML = thumb +
-      '<span class="op-rmain"><span class="op-rname">' + esc(o.product_name) + (o.quantity > 1 ? ' <span>x ' + o.quantity + '</span>' : '') + '</span>' +
+      '<span class="op-rmain"><span class="op-rname">' + esc(o.product_name) + (o.quantity > 1 ? ' <span>x ' + Number(o.quantity) + '</span>' : '') + '</span>' +
         '<span class="op-rsub">' + line + '</span>' +
         (inHelp ? '' : '<span class="op-tags"><span class="op-pill ' + esc(o.status) + '">' + statusLabel(o) + '</span>' + duePill(o) + '</span>') +
       '</span>' +

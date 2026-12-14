@@ -406,7 +406,7 @@ const LokaliProductsPage = (() => {
         '<div style="font-size:16px;font-weight:700;color:#45415A;">Shipping prices</div>' +
         '<div style="font-size:12px;color:#6E6A85;margin-top:2px;line-height:1.5;">Buyers type their zip code and see real post office and UPS prices. Lokali buys the label and emails it to you, already paid.</div>' +
         lab('Packed box (measure it packed)') +
-        Object.keys(presets).map(function (k) { var b = presets[k]; return chip(k, b.label, b.l + ' x ' + b.w + ' x ' + b.h + ' in'); }).join('') +
+        Object.keys(presets).map(function (k) { var b = presets[k]; return chip(lsEsc(k), lsEsc(b.label), Number(b.l) + ' x ' + Number(b.w) + ' x ' + Number(b.h) + ' in'); }).join('') +
         chip('custom', 'My own size', '') +
         '<div id="lok-ls-custom" style="display:' + (custom ? 'flex' : 'none') + ';gap:6px;align-items:center;font-size:14px;line-height:1.45;color:#6E6A85;margin-bottom:6px;">' +
           inp('lok-ls-l', custom ? set.length_in : '', 70, 'L') + 'x' + inp('lok-ls-w', custom ? set.width_in : '', 70, 'W') + 'x' + inp('lok-ls-h', custom ? set.height_in : '', 70, 'H') + 'in</div>' +
@@ -415,7 +415,7 @@ const LokaliProductsPage = (() => {
           '<div>' + lab('Packing fee (optional, $)') + inp('lok-ls-fee', set ? (set.packing_fee_cents / 100) : '', 110, '0') + '</div>' +
         '</div>' +
         lab('A phone the carrier can call') +
-        '<input id="lok-ls-phone" type="tel" inputmode="tel" autocomplete="tel" value="' + (st.phone ? ('(' + st.phone.slice(0, 3) + ') ' + st.phone.slice(3, 6) + '-' + st.phone.slice(6)) : '') + '" placeholder="(281) 555-0100" style="width:200px;box-sizing:border-box;padding:8px 10px;border:1px solid #E7E1F3;border-radius:10px;font-size:14px;font-family:inherit;color:#45415A;background:#fff;">' +
+        '<input id="lok-ls-phone" type="tel" inputmode="tel" autocomplete="tel" value="' + (st.phone ? lsEsc('(' + String(st.phone).slice(0, 3) + ') ' + String(st.phone).slice(3, 6) + '-' + String(st.phone).slice(6)) : '') + '" placeholder="(281) 555-0100" style="width:200px;box-sizing:border-box;padding:8px 10px;border:1px solid #E7E1F3;border-radius:10px;font-size:14px;font-family:inherit;color:#45415A;background:#fff;">' +
         '<div style="font-size:12px;line-height:1.45;color:#6E6A85;margin-top:4px;">The post office prints it on every label. Shoppers never see it.</div>' +
         // ZIP-only storefronts (F 2026-12-14): the label needs a street to ship
         // from. Asked here once, saved to the profile through /address/resolve.
@@ -430,7 +430,7 @@ const LokaliProductsPage = (() => {
           (set ? '<button type="button" id="lok-ls-off" style="font-family:inherit;font-size:14px;border:0;background:none;color:#6E6A85;cursor:pointer;">Stop live prices</button>' : '') +
           '<span id="lok-ls-msg" style="font-size:12px;line-height:1.45;color:#6E6A85;"></span></div>' +
         '<div id="lok-ls-ex" style="margin-top:10px;background:#E6EFFB;color:#1D4E9E;border-radius:10px;padding:10px;font-size:12px;line-height:1.5;display:' + ((st.examples || []).length ? '' : 'none') + ';">' +
-          (st.examples || []).map(function (e) { return 'A buyer in ' + e.city + ' would pay about <b>' + lsMoney(e.cents) + '</b>.'; }).join(' ') + '</div>';
+          (st.examples || []).map(function (e) { return 'A buyer in ' + lsEsc(e.city) + ' would pay about <b>' + lsMoney(Number(e.cents)) + '</b>.'; }).join(' ') + '</div>';
       anchorEl.insertAdjacentElement('afterend', wrap);
       var sync = function () { wrap.style.display = cb.checked ? '' : 'none'; };
       cb.addEventListener('change', sync); sync();

@@ -373,7 +373,7 @@
     if (!st.connected) {
       i1 = item('now', 1, 'Connect your bank', '<p class="pp-p">Stripe keeps your bank and ID details. Lokali never sees your full account number.</p><div class="gp-row"><button type="button" class="gp-btn" data-gp="onboard">Connect my bank</button></div>');
     } else if (!st.charges_enabled) {
-      i1 = item('now', 1, 'Finish connecting your bank', '<p class="pp-p">Stripe still needs ' + (st.requirements_due ? st.requirements_due + ' thing' + (st.requirements_due === 1 ? '' : 's') : 'a little more') + ' from you. Cards switch on within minutes of finishing.</p>' +
+      i1 = item('now', 1, 'Finish connecting your bank', '<p class="pp-p">Stripe still needs ' + (Number(st.requirements_due) ? Number(st.requirements_due) + ' thing' + (Number(st.requirements_due) === 1 ? '' : 's') : 'a little more') + ' from you. Cards switch on within minutes of finishing.</p>' +
         '<div class="gp-row"><button type="button" class="gp-btn" data-gp="onboard">Finish with Stripe</button><button type="button" class="pp-link" data-gp="status">I finished, check again</button></div>');
     } else {
       i1 = item('done', 1, 'Bank connected' + (st.payouts_enabled ? '' : '<span class="pp-sub"> Stripe is still checking it for payouts, usually a day.</span>'));

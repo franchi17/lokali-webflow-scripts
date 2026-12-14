@@ -258,8 +258,8 @@
   function ruleWords(r) {
     if (!r) return 'Not set yet. You\u2019ll pick it the first time you ask for a deposit, or here.';
     if (r.kind === 'none') return 'Not refundable if the customer cancels.';
-    if (r.kind === 'full') return 'Full refund if they cancel ' + r.days + ' or more days before.';
-    return 'Half back if they cancel ' + r.days + ' or more days before.';
+    if (r.kind === 'full') return 'Full refund if they cancel ' + Number(r.days) + ' or more days before.';
+    return 'Half back if they cancel ' + Number(r.days) + ' or more days before.';
   }
   function paintRule(host, vid, rule, editing) {
     if (!editing) {
@@ -268,7 +268,7 @@
       $('lok-pp-redit').addEventListener('click', function () { paintRule(host, vid, rule, true); });
       return;
     }
-    var k = rule ? rule.kind : 'full', d = rule && rule.days ? rule.days : 7;
+    var k = rule ? rule.kind : 'full', d = rule && Number(rule.days) > 0 ? Math.round(Number(rule.days)) : 7;
     function opt(v, t) { return '<label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;color:' + INK + ';margin:6px 0;"><input type="radio" name="lok-pp-rk" value="' + v + '"' + (k === v ? ' checked' : '') + ' style="margin-top:3px;accent-color:' + VIOLET + ';"> <span>' + t + '</span></label>'; }
     var days = '<input type="number" id="lok-pp-rd" min="1" max="90" value="' + d + '" style="width:64px;height:34px;border:1px solid ' + LINE + ';border-radius:8px;padding:0 8px;margin:0 4px;font:400 14px \'Plus Jakarta Sans\',sans-serif;">';
     host.innerHTML = '<div style="margin:6px 0 0;">' + opt('full', 'Full refund if they cancel ' + days + ' or more days before') + opt('half', 'Half back if they cancel that many days before') + opt('none', 'Not refundable if they cancel') + '</div>' +
