@@ -2134,7 +2134,9 @@
     var p = params();
     var id = p.get('id');
     var vendor = p.get('vendor');
-    if (!id) { console.warn('[lokali-vendor-detail] no id in URL'); return; }
+    // No item in the address at all (bare /product-detail or /service): the
+    // template's demo item would otherwise show as if it were real.
+    if (!id) { console.warn('[lokali-vendor-detail] no id in URL'); renderNotFound(type === 'product' ? 'This product isn’t available' : 'This service isn’t available', null, null); return; }
     if (type === 'product') hydrateProduct(id, vendor);
     else hydrateService(id, vendor);
   }
