@@ -1453,7 +1453,7 @@
     var html = '';
     html += '<div class="lok-up-seg" role="group" aria-label="Billing period">' +
       '<button type="button" data-lok-up-iv="month" aria-pressed="' + (iv === 'month') + '">Monthly</button>' +
-      '<button type="button" data-lok-up-iv="year" aria-pressed="' + (iv === 'year') + '">Yearly <span class="lok-up-save">2 months free</span></button>' +
+      '<button type="button" data-lok-up-iv="year" aria-pressed="' + (iv === 'year') + '">Yearly <span class="lok-up-save">Save 20%</span></button>' +
     '</div>';
     html += '<div id="lok-up-error" role="alert"></div>';
     if (plan === 'free') {
