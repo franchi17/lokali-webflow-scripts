@@ -2707,6 +2707,7 @@
       appendHolidayGiftsSection(pinned);           // #249 holiday gift page (always open)
       appendInterestSection(pinned);               // Content Day 2027 (always open)
       appendTakePlaceSection(pinned);              // in-person payments far from the shop (only when there are any)
+      appendPollSection(pinned);                   // one-tap email poll answers (only when a poll is open or recent)
       appendTagSuggestionsSection(grid, a, null);
       appendSpotlightCreativesSection(grid);
       appendPairingFeedbackSection(grid);
@@ -4467,6 +4468,66 @@
         tb.appendChild(tr);
       });
       table.appendChild(tb); host.appendChild(table);
+      wrap.appendChild(host);
+      if (window.__lokPaintAttn) window.__lokPaintAttn();
+    }).catch(function () {});
+  }
+
+  // One-tap email polls (F 2026-12-15 "Yes, build it"; docs/supabase/patch_email_polls.sql).
+  // The Lokali Circle's answer buttons open /poll, which saves the answer with no log-in.
+  // This card shows each open or recent poll: answers counted (zeros kept, the poll's own
+  // order) and the newest notes. Informational: never counts as "needs you". Called on the
+  // shared client directly (like admin_take_place_flags) so lokali-supabase-client.js does
+  // not move. Notes are typed by anyone with the link: always set with textContent.
+  function appendPollSection(wrap) {
+    var c = window.LokaliSupabase;
+    if (!c || typeof c.rpc !== 'function') return;
+    Promise.resolve(c.rpc('admin_poll_results')).then(function (res) {
+      var d = res && res.data;
+      var polls = (d && d.ok === true && d.polls) || [];
+      if (!polls.length) return;
+      var host = el('div', 'lk-admin-section lk-admin-section-info lk-admin-section-wide');
+      var t = el('div', 'lk-admin-qtitle');
+      t.appendChild(document.createTextNode('Email poll answers'));
+      t.appendChild(el('span', 'lk-admin-qcount', String(polls.reduce(function (s, p) { return s + (Number(p.total) || 0); }, 0))));
+      host.appendChild(t);
+      host.appendChild(el('p', 'lk-admin-sub',
+        'Answers from the buttons in the Lokali Circle. One answer per phone or computer; a second tap replaces the first. Read small numbers loosely: email safety scanners sometimes open links too.'));
+      polls.forEach(function (p) {
+        var total = Number(p.total) || 0;
+        var head = el('div', 'lk-admin-row-l1');
+        head.style.margin = '14px 0 4px';
+        head.textContent = p.question || p.key;
+        host.appendChild(head);
+        var when = el('div', 'lk-admin-row-l2');
+        when.textContent = (p.open ? 'Open until ' : 'Closed ') + (p.closes_at ? fmtLocalDay(p.closes_at) : '') +
+          ' \u00b7 ' + total + (total === 1 ? ' answer' : ' answers');
+        host.appendChild(when);
+        var bars = el('div', 'lk-ah-steps'); bars.style.margin = '12px 0';
+        var max = 1; (p.answers || []).forEach(function (a) { max = Math.max(max, Number(a.count) || 0); });
+        var labels = {};
+        (p.answers || []).forEach(function (a) {
+          labels[a.key] = a.label;
+          var k = Number(a.count) || 0;
+          var row = el('div', 'lk-ah-step');
+          var lab = el('span', 'lab'); lab.textContent = a.label || a.key || ''; row.appendChild(lab);
+          var bar = el('div', 'bar'), fill = document.createElement('i');
+          fill.style.width = (k ? Math.max(2, (k / max) * 100) : 0) + '%';
+          fill.style.background = '#6002EE';
+          bar.appendChild(fill); row.appendChild(bar);
+          var num = el('span', 'n'); num.textContent = String(k); row.appendChild(num);
+          bars.appendChild(row);
+        });
+        host.appendChild(bars);
+        (p.notes || []).slice(0, 10).forEach(function (n) {
+          var box = el('div', 'lk-ah-note'); box.style.margin = '8px 0';
+          var b = document.createElement('b'); b.textContent = (labels[n.answer_key] || n.answer_key || '') + ': ';
+          box.appendChild(b);
+          box.appendChild(document.createTextNode(String(n.note || '')));
+          host.appendChild(box);
+        });
+        if ((p.notes || []).length > 10) host.appendChild(el('div', 'lk-admin-row-l2', ((p.notes || []).length - 10) + ' more notes not shown.'));
+      });
       wrap.appendChild(host);
       if (window.__lokPaintAttn) window.__lokPaintAttn();
     }).catch(function () {});
