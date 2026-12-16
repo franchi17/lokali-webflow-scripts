@@ -2704,7 +2704,7 @@
       appendReportsSection(grid, ov);              // trust and safety first
       appendAddressFlagsSection(grid);
       appendBlockedSendersSection(grid);           // #201
-      appendHolidayGiftsSection(pinned);           // #249 holiday gift page (always open)
+      // #249 holiday gift box retired 2026-12-16 with the /holiday page (F 'delete the holiday page'); function kept, gifts kept in the database
       appendInterestSection(pinned);               // Content Day 2027 (always open)
       appendTakePlaceSection(pinned);              // in-person payments far from the shop (only when there are any)
       appendPollSection(pinned);                   // one-tap email poll answers (only when a poll is open or recent)
@@ -4053,7 +4053,6 @@
     appendAddressFlagsSection(zAttn.grid);   // #147
     appendTakePlaceSection(zAttn.grid);      // in-person payments far from the shop (only when there are any)
     appendBlockedSendersSection(zAttn.grid);  // #201
-    appendHolidayGiftsSection(zAttn.grid);    // #249
     appendSpotlightCreativesSection(zAttn.grid);
     appendPairingFeedbackSection(zAttn.grid); // #166 neighbor-referral flags + suggestions
     appendSpotlightSection(zAttn.grid, ov);
