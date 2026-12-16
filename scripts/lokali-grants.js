@@ -25,13 +25,25 @@
  * back to no_fee: "Fee to apply" / "Free to apply" in the same plain line, and
  * with neither key there is no fee line at all rather than a guess.
  *
+ * "I APPLIED" + "NEW" (F 2026-12-16: "once they applied, it should collapse to
+ * save space", "I would want it so that i could see if new ones have popped
+ * up"): each grant has an "I applied" button. A tap takes the grant off the
+ * list (the next one moves up) and leaves one closed line at the bottom,
+ * "You applied for N", which opens to "Put it back". Stored per storefront by
+ * set_grant_applied(); read with grants_for_me() (patch_grants_applied.sql),
+ * which is grants_open() minus the caller's applied grants plus that short
+ * list. No x: "I applied" is a fact about the vendor, an x would also mean
+ * "not interested". "New" is per device (localStorage lokGrantsSeen): a grant
+ * this device has not shown in the open list before, never on a first visit.
+ * Without grants_for_me() the card is the plain list from grants_open().
+ *
  * PLACEMENT: appended at the END of the home column (after the quick actions
  * and the standing cards), because F found the home page busy (2026-09-20);
  * it never pushes the status, tiles or next step down. Self-hides when the
  * list is empty or the call fails.
  *
- * Mount: none needed. Registered Webflow page script (SRI-pinned, footer) on
- * the dashboard page only. Waits for window.LokaliSupabaseReady, so its
+ * Mount: none needed. Script tag (integrity-pinned, footer) on the dashboard
+ * page only (site-move/snapshot/origin-pages/vendor-dashboard/dashboard). Waits for window.LokaliSupabaseReady, so its
  * position relative to the sitewide bundle does not matter. Idempotent.
  *
  * Two mirrored copies (repo rule — edit BOTH, byte-identical):
@@ -75,7 +87,24 @@
     '#lok-grants .lg-go:focus-visible,#lok-grants .lg-more:focus-visible{outline:3px solid #6002EE;outline-offset:2px;}' +
     '#lok-grants .lg-more{margin-top:10px;font-size:13.5px;font-weight:700;color:#6002EE;background:none;border:0;padding:4px 0;cursor:pointer;}' +
     '#lok-grants .lg-note{margin:10px 0 0;font-size:12px;color:#6E6A85;line-height:1.45;}' +
-    '@media (max-width:560px){#lok-grants .lg-row{grid-template-columns:minmax(0,1fr);}#lok-grants .lg-side{justify-content:flex-start;}}';
+    '#lok-grants .lg-new{display:inline-block;font-size:11px;font-weight:700;color:#17784A;background:#E7F6EE;border-radius:20px;padding:2px 8px;margin-left:4px;vertical-align:middle;white-space:nowrap;}' +
+    '#lok-grants .lg-act{display:flex;gap:8px;width:0;min-width:100%;margin-left:-8px;justify-content:flex-end;}' +
+    '#lok-grants .lg-did{font-size:13px;font-weight:700;color:#4A4761;background:#fff;border:1px solid #D9D6E8;border-radius:10px;padding:6px 12px;cursor:pointer;white-space:nowrap;}' +
+    '#lok-grants .lg-did:hover{background:#F7F6FB;}' +
+    '#lok-grants .lg-none{font-size:13.5px;color:#4A4761;line-height:1.45;margin:0;}' +
+    '#lok-grants .lg-ap{margin-top:12px;border-top:1px solid #EEEDF6;padding-top:6px;}' +
+    '#lok-grants .lg-ap-line{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:none;border:0;padding:6px 0;cursor:pointer;font-size:13.5px;font-weight:700;color:#4A4761;text-align:left;}' +
+    '#lok-grants .lg-tick{color:#17784A;}' +
+    '#lok-grants .lg-ap-see,#lok-grants .lg-back{color:#6002EE;font-weight:700;white-space:nowrap;}' +
+    '#lok-grants .lg-ap-list{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;}' +
+    '#lok-grants .lg-ap-list[hidden]{display:none;}' +
+    '#lok-grants .lg-ap-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13.5px;color:#1A1829;}' +
+    '#lok-grants .lg-ap-amt{color:#4A4761;font-weight:700;margin-left:4px;}' +
+    '#lok-grants .lg-back{background:none;border:0;padding:4px 0;cursor:pointer;font-size:13px;}' +
+    '#lok-grants .lg-did:focus-visible,#lok-grants .lg-ap-line:focus-visible,#lok-grants .lg-back:focus-visible{outline:3px solid #6002EE;outline-offset:2px;border-radius:8px;}' +
+    '#lok-grants .lg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0;}' +
+    '#lok-grants[hidden]{display:none;}' +
+    '@media (max-width:560px){#lok-grants .lg-row{grid-template-columns:minmax(0,1fr);}#lok-grants .lg-side,#lok-grants .lg-act{justify-content:flex-start;}}';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -116,9 +145,125 @@
     return '$' + (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2)) + ' to apply';
   }
 
-  function render(list) {
-    list = list.filter(function (g) { return g && safeUrl(g.url); });
-    if (!list.length || document.getElementById('lok-grants')) return;
+  // ── "I applied" + "New" (F 2026-12-16) ─────────────────────────────────
+  // S.open / S.applied come from grants_for_me() (patch_grants_applied.sql).
+  // If that function is not there, the card falls back to grants_open() and
+  // shows the plain list without the "I applied" button (canMark false).
+  var S = { open: [], applied: [], canMark: false, moreOpen: false, apOpen: false, busy: false, said: '' };
+  var SEEN_KEY = 'lokGrantsSeen';
+  var seen0 = null; // ids this device had seen when the page loaded; null = first visit
+
+  function readSeen() {
+    try {
+      var a = JSON.parse(window.localStorage.getItem(SEEN_KEY));
+      return Array.isArray(a) ? a.map(Number) : null;
+    } catch (e) { return null; }
+  }
+  function markSeen() {
+    try {
+      var all = (readSeen() || []).concat(S.open.concat(S.applied).map(function (g) { return Number(g.id); }));
+      var uniq = all.filter(function (v, i) { return v && all.indexOf(v) === i; }).slice(-200);
+      window.localStorage.setItem(SEEN_KEY, JSON.stringify(uniq));
+    } catch (e) { /* private window: nothing is ever "new", the list still works */ }
+  }
+  // New = this device has opened the list before and this grant was not in it.
+  function isNew(g) { return !!seen0 && seen0.indexOf(Number(g.id)) === -1; }
+  function newCount() { return S.open.filter(isNew).length; }
+  function plural(n) { return n + (n === 1 ? ' grant' : ' grants'); }
+
+  function lineHtml(open) {
+    var k = open ? 0 : newCount();
+    var txt = S.open.length
+      ? '<b>' + plural(S.open.length) + '</b> you can apply for'
+      : '<b>You applied for ' + plural(S.applied.length) + '</b>';
+    return '<span>' + txt + (k ? ' <span class="lg-new">' + k + ' new</span>' : '') + '</span>' +
+      '<span class="lg-see">' + (open ? 'Hide the list' : 'See the list ›') + '</span>';
+  }
+
+  function bodyHtml() {
+    var newest = S.open.reduce(function (a, g) { return String(g.verified_on || '') > a ? String(g.verified_on) : a; }, '');
+    var rows = S.open.map(function (g, i) {
+      var url = safeUrl(g.url);
+      return '<li class="lg-row"' + (i >= SHOW_FIRST && !S.moreOpen ? ' hidden' : '') + '>' +
+        '<div><p class="lg-name">' + esc(g.name) + (isNew(g) ? ' <span class="lg-new">New</span>' : '') + '</p><p class="lg-who">' + esc(g.who) + '</p>' +
+          (feeText(g) ? '<p class="lg-fee">' + esc(feeText(g)) + '</p>' : '') + '</div>' +
+        '<div class="lg-side"><span class="lg-amt">' + esc(g.amount) + '</span>' + dueChip(g) +
+          '<span class="lg-act"><a class="lg-go" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" data-grant="' + esc(g.id) + '"' +
+          ' aria-label="Apply for the ' + esc(g.name) + (feeText(g) ? ', ' + esc(feeText(g).toLowerCase()) : '') + ' (opens the grant\'s website in a new tab)">Apply</a>' +
+          (S.canMark ? '<button type="button" class="lg-did" data-applied="' + esc(g.id) + '"' +
+            ' aria-label="I applied for the ' + esc(g.name) + '. Takes it off this list.">I applied</button>' : '') + '</span></div>' +
+      '</li>';
+    }).join('');
+    var ap = '';
+    if (S.applied.length) {
+      ap = '<div class="lg-ap"><button type="button" class="lg-ap-line" aria-expanded="' + S.apOpen + '" aria-controls="lok-grants-ap">' +
+          '<span><span class="lg-tick" aria-hidden="true">✓</span> You applied for ' + S.applied.length + '</span>' +
+          '<span class="lg-ap-see">' + (S.apOpen ? 'Hide' : 'Show ›') + '</span></button>' +
+        '<ul class="lg-ap-list" id="lok-grants-ap"' + (S.apOpen ? '' : ' hidden') + '>' +
+        S.applied.map(function (g) {
+          return '<li><span class="lg-ap-name">' + esc(g.name) + (g.amount ? ' <span class="lg-ap-amt">' + esc(g.amount) + '</span>' : '') + '</span>' +
+            '<button type="button" class="lg-back" data-back="' + esc(g.id) + '" aria-label="Put the ' + esc(g.name) + ' back on the list">Put it back</button></li>';
+        }).join('') + '</ul></div>';
+    }
+    return '<div class="lg-hd"><div><h2 class="lg-t" id="lok-grants-t">Grants you can apply for</h2>' +
+        '<p class="lg-s">Money for small businesses that you don\'t pay back.</p></div>' +
+        (newest ? '<span class="lg-upd">Updated ' + esc(shortDate(newest)) + '</span>' : '') + '</div>' +
+      (S.open.length ? '<ul class="lg-list">' + rows + '</ul>'
+        : '<p class="lg-none">Nothing else to apply for right now. New grants show up here when we find them.</p>') +
+      (S.open.length > SHOW_FIRST ? '<button type="button" class="lg-more" aria-expanded="' + S.moreOpen + '">' +
+        (S.moreOpen ? 'Show fewer' : 'Show all ' + S.open.length + ' grants') + '</button>' : '') +
+      '<p class="lg-note">We check every grant on its own website each month. Some charge a small fee to apply; it\'s shown on each one, and we don\'t list any above $25. Lokali isn\'t part of these programs.</p>' +
+      ap;
+  }
+
+  function paint(focusSel) {
+    var card = document.getElementById('lok-grants');
+    if (!card) return;
+    if (!S.open.length && !S.applied.length) { card.hidden = true; return; }
+    card.hidden = false;
+    var ln = card.querySelector('.lg-line'), bodyEl = card.querySelector('#lok-grants-body');
+    var open = ln.getAttribute('aria-expanded') === 'true';
+    ln.innerHTML = lineHtml(open);
+    bodyEl.innerHTML = bodyHtml();
+    var sr = card.querySelector('.lg-sr');
+    if (sr && sr.textContent !== S.said) sr.textContent = S.said;
+    if (open) markSeen();
+    if (focusSel) { var f = card.querySelector(focusSel); if (f) { try { f.focus(); } catch (e) {} } }
+  }
+
+  function setData(d) {
+    S.open = (d.open || []).filter(function (g) { return g && safeUrl(g.url); });
+    S.applied = (d.applied || []).filter(function (g) { return g && g.id; });
+    S.canMark = !!d.canMark;
+  }
+
+  function mark(id, on) {
+    if (S.busy || !S.canMark || !window.LokaliSupabase) return;
+    S.busy = true;
+    var from = on ? S.open : S.applied, hit = null;
+    for (var i = 0; i < from.length; i++) if (Number(from[i].id) === id) { hit = from.splice(i, 1)[0]; break; }
+    if (hit && on) S.applied.push(hit);
+    if (hit && on) S.apOpen = false;
+    S.said = hit ? (on ? hit.name + ' moved to grants you applied for.' : hit.name + ' is back on the list.') : '';
+    paint(S.applied.length ? '.lg-ap-line' : '.lg-line');
+    function after() {
+      load(function (d) {
+        S.busy = false;
+        if (!d) return;
+        setData(d);
+        // the repaint replaces the buttons: keep the keyboard where it was
+        var card = document.getElementById('lok-grants'), el = document.activeElement;
+        var mine = !el || el === document.body || (card && card.contains(el));
+        paint(mine ? (S.applied.length ? '.lg-ap-line' : '.lg-line') : null);
+      });
+    }
+    try {
+      window.LokaliSupabase.rpc('set_grant_applied', { p_grant_id: id, p_applied: on }).then(after, after);
+    } catch (err) { after(); }
+  }
+
+  function render() {
+    if ((!S.open.length && !S.applied.length) || document.getElementById('lok-grants')) return;
     var anchor = document.querySelector('.div-block-168') || document.getElementById('lok-cols');
     if (!anchor || !anchor.parentNode) return;
 
@@ -127,17 +272,8 @@
       document.head.appendChild(st);
     }
 
-    var newest = list.reduce(function (a, g) { return String(g.verified_on || '') > a ? String(g.verified_on) : a; }, '');
-    var rows = list.map(function (g, i) {
-      var url = safeUrl(g.url);
-      return '<li class="lg-row"' + (i >= SHOW_FIRST ? ' hidden' : '') + '>' +
-        '<div><p class="lg-name">' + esc(g.name) + '</p><p class="lg-who">' + esc(g.who) + '</p>' +
-          (feeText(g) ? '<p class="lg-fee">' + esc(feeText(g)) + '</p>' : '') + '</div>' +
-        '<div class="lg-side"><span class="lg-amt">' + esc(g.amount) + '</span>' + dueChip(g) +
-          '<a class="lg-go" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" data-grant="' + esc(g.id) + '"' +
-          ' aria-label="Apply for the ' + esc(g.name) + (feeText(g) ? ', ' + esc(feeText(g).toLowerCase()) : '') + ' (opens the grant\'s website in a new tab)">Apply</a></div>' +
-      '</li>';
-    }).join('');
+    seen0 = readSeen();
+    if (!seen0) markSeen(); // first visit on this device: nothing is "new" yet
 
     var card = document.createElement('section');
     card.id = 'lok-grants';
@@ -145,41 +281,37 @@
     // One-page changes 2026-11-23 (team review, F 'Build all four'): the card starts
     // as one line, '5 grants you can apply for · See the list'; the list opens in
     // place. It used to take about two phone screens above 'What happened'.
-    var line = '<button type="button" class="lg-line" aria-expanded="false" aria-controls="lok-grants-body">' +
-      '<span><b>' + list.length + (list.length === 1 ? ' grant' : ' grants') + '</b> you can apply for</span><span class="lg-see">See the list \u203a</span></button>';
-    card.innerHTML = line + '<div id="lok-grants-body" hidden>' +
-      '<div class="lg-hd"><div><h2 class="lg-t" id="lok-grants-t">Grants you can apply for</h2>' +
-        '<p class="lg-s">Money for small businesses that you don\'t pay back.</p></div>' +
-        (newest ? '<span class="lg-upd">Updated ' + esc(shortDate(newest)) + '</span>' : '') + '</div>' +
-      '<ul class="lg-list">' + rows + '</ul>' +
-      (list.length > SHOW_FIRST ? '<button type="button" class="lg-more" aria-expanded="false">Show all ' + list.length + ' grants</button>' : '') +
-      '<p class="lg-note">We check every grant on its own website each month. Some charge a small fee to apply; it\'s shown on each one, and we don\'t list any above $25. Lokali isn\'t part of these programs.</p></div>';
-
+    card.innerHTML = '<button type="button" class="lg-line" aria-expanded="false" aria-controls="lok-grants-body"></button>' +
+      '<div id="lok-grants-body" hidden></div><p class="lg-sr" role="status" aria-live="polite"></p>';
     anchor.parentNode.appendChild(card);
+    paint();
 
     var ln = card.querySelector('.lg-line'), bodyEl = card.querySelector('#lok-grants-body');
     ln.addEventListener('click', function () {
       var open = ln.getAttribute('aria-expanded') === 'true';
       bodyEl.hidden = open;
       ln.setAttribute('aria-expanded', String(!open));
-      ln.querySelector('.lg-see').textContent = open ? 'See the list \u203a' : 'Hide the list';
       card.classList.toggle('open', !open);
-    });
-
-    var more = card.querySelector('.lg-more');
-    if (more) more.addEventListener('click', function () {
-      var open = more.getAttribute('aria-expanded') === 'true';
-      card.querySelectorAll('.lg-row').forEach(function (r, i) { if (i >= SHOW_FIRST) r.hidden = open; });
-      more.setAttribute('aria-expanded', String(!open));
-      more.textContent = open ? 'Show all ' + list.length + ' grants' : 'Show fewer';
+      ln.innerHTML = lineHtml(!open);
+      if (!open) markSeen();
     });
 
     card.addEventListener('click', function (e) {
-      var a = e.target && e.target.closest ? e.target.closest('a[data-grant]') : null;
-      if (!a) return;
-      var id = Number(a.getAttribute('data-grant'));
-      if (!id || !window.LokaliSupabase) return;
-      try { window.LokaliSupabase.rpc('log_grant_tap', { p_grant_id: id }).then(null, function () {}); } catch (err) { /* never block the link */ }
+      var t = e.target && e.target.closest ? e.target : null;
+      if (!t) return;
+      var a = t.closest('a[data-grant]');
+      if (a) {
+        var id = Number(a.getAttribute('data-grant'));
+        if (!id || !window.LokaliSupabase) return;
+        try { window.LokaliSupabase.rpc('log_grant_tap', { p_grant_id: id }).then(null, function () {}); } catch (err) { /* never block the link */ }
+        return;
+      }
+      var did = t.closest('button[data-applied]');
+      if (did) return mark(Number(did.getAttribute('data-applied')), true);
+      var back = t.closest('button[data-back]');
+      if (back) return mark(Number(back.getAttribute('data-back')), false);
+      if (t.closest('.lg-more')) { S.moreOpen = !S.moreOpen; S.said = ''; return paint('.lg-more'); }
+      if (t.closest('.lg-ap-line')) { S.apOpen = !S.apOpen; S.said = ''; return paint('.lg-ap-line'); }
     });
   }
 
@@ -191,13 +323,29 @@
     })();
   }
 
+  // cb({open, applied, canMark}) or cb(null) when nothing could be read.
+  function load(cb) {
+    var sb = window.LokaliSupabase;
+    function legacy() {
+      sb.rpc('grants_open').then(function (res) {
+        cb(res && !res.error && Array.isArray(res.data) ? { open: res.data, applied: [], canMark: false } : null);
+      }, function () { cb(null); });
+    }
+    sb.rpc('grants_for_me').then(function (res) {
+      var d = res && !res.error ? res.data : null;
+      if (d && Array.isArray(d.open)) return cb({ open: d.open, applied: Array.isArray(d.applied) ? d.applied : [], canMark: d.can_mark === true });
+      legacy();
+    }, legacy);
+  }
+
   function boot() {
     if (!window.LokaliSupabase) return;
-    window.LokaliSupabase.rpc('grants_open').then(function (res) {
-      var list = res && !res.error && Array.isArray(res.data) ? res.data : [];
-      if (!list.length) return;
-      whenAnchor(function () { render(list); });
-    }, function () { /* hide on failure */ });
+    load(function (d) {
+      if (!d) return; // hide on failure
+      setData(d);
+      if (!S.open.length && !S.applied.length) return;
+      whenAnchor(render);
+    });
   }
 
   // Order-proof start: this file is a registered page script, so it may run
