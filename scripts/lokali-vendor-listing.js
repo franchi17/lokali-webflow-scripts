@@ -4094,6 +4094,7 @@
             renderProducts(asArray(unwrap(pres)), !(pres && pres.error));
           });
         });
+      TRUST_FACTS = trustFactsFor(v);
       renderReviews(vid, v.business_name || '');
       renderUpdates(vid, v.business_name || '');
       _vlOwnerFirst = String(v.owner_name || '').trim().split(/\s+/)[0] || '';
@@ -4193,7 +4194,23 @@
       '.vl-rev-badge.vl-b-rose{background:#FBE9F2;color:#A63D74;}',
       '.vl-rev-badge.vl-b-peach{background:#FFF0E6;color:#B4530A;}',
       '.vl-rev-early{display:inline-flex;align-items:center;gap:4px;font:700 9.5px/1 ' + FONT + ';padding:2px 8px;border-radius:100px;background:#FFF0E6;color:#FF6B00;white-space:nowrap;}',
-      '.vl-new-pill{display:inline-block;font:700 9.5px/1 ' + FONT + ';padding:3px 8px;border-radius:100px;background:#FFF0E6;color:#FF6B00;margin-left:8px;vertical-align:2px;white-space:nowrap;}'
+      '.vl-new-pill{display:inline-block;font:700 9.5px/1 ' + FONT + ';padding:3px 8px;border-radius:100px;background:#F3EBFF;color:#45415A;margin-left:8px;vertical-align:2px;white-space:nowrap;}',
+      // Trust line (2026-12-16): tiles / one pill in the empty box, strip above the summary
+      '.vl-trust-tiles{display:grid;grid-template-columns:1fr;gap:10px;margin:0 0 20px;text-align:left;}',
+      '.vl-trust-tile{background:#fff;border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 18px rgba(96,2,238,.06);}',
+      '.vl-trust-tile b{display:block;font:700 14.5px/1.25 ' + FONT + ';color:#1A1829;}',
+      '.vl-trust-tile span{display:block;font:400 12.5px/1.35 ' + FONT + ';color:#6E6A85;margin-top:2px;}',
+      '.vl-trust-ico{width:38px;height:38px;border-radius:50%;background:#E5D4FD;color:#6002EE;display:inline-flex;align-items:center;justify-content:center;flex:none;}',
+      '.vl-trust-ico svg{width:19px;height:19px;display:block;}',
+      '.vl-trust-one{display:inline-flex;align-items:center;gap:8px;background:#fff;border-radius:100px;padding:8px 16px 8px 10px;font:600 14px/1 ' + FONT + ';color:#1A1829;margin:0 0 18px;box-shadow:0 6px 18px rgba(96,2,238,.06);white-space:nowrap;max-width:100%;}',
+      '.vl-trust-one .vl-trust-ico{width:24px;height:24px;}',
+      '.vl-trust-one .vl-trust-ico svg{width:13px;height:13px;}',
+      '.vl-trust-rule{height:1px;background:#E5D4FD;margin:0 0 20px;}',
+      '.vl-trust-strip{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font:600 12.5px/1 ' + FONT + ';color:#45415A;margin:0 0 14px;padding:10px 14px;background:#F1EEFB;border-radius:16px;width:fit-content;max-width:100%;}',
+      '.vl-trust-strip-i{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}',
+      '.vl-trust-strip .vl-trust-ico{width:20px;height:20px;background:#fff;}',
+      '.vl-trust-strip .vl-trust-ico svg{width:11px;height:11px;}',
+      '@media (min-width:700px){.vl-trust-tiles{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px;}.vl-trust-tile{flex-direction:column;text-align:center;padding:18px 14px 16px;gap:8px;}.vl-trust-ico{width:44px;height:44px;}}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -4207,6 +4224,74 @@
   // review_author_badges rows keyed by review id — filled by renderReviews
   // before the cards render; empty when the RPC is unavailable (stale cache).
   var REV_BADGES = {};
+
+  // Trust line (F 2026-12-16 "A tiles + 2 quiet line", drawing in
+  // docs/design/trust-line-2026-12). The facts Lokali can vouch for, shown in
+  // the reviews box: as tiles while the storefront has no review (one pill when
+  // only "On Lokali since" is true), as a quiet strip above the summary once
+  // reviews exist. Only true facts; fixed strings, no vendor text.
+  var TRUST_FACTS = null;
+  var TRUST_ICO = {
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>',
+    crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l2-10 5 5 2-7 2 7 5-5 2 10H3z"/><path d="M4 20h16"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'
+  };
+  function trustFactsFor(v) {
+    var out = [];
+    if (!v) return out;
+    if (v.is_verified || v.identity_status === 'verified') {
+      out.push({ ico: 'shield', t: 'ID checked', s: 'The owner\u2019s ID was checked by Lokali' });
+    }
+    if (v.is_founding_member) {
+      out.push({ ico: 'crown', t: 'Founding vendor', s: 'One of Lokali\u2019s first 50' });
+    }
+    var t = v.created_at ? Date.parse(v.created_at) : 0;
+    if (t && !isNaN(t)) {
+      var days = Math.floor((Date.now() - t) / 86400000);
+      var months = Math.floor(days / 30);
+      var sub = days < 31 ? 'New this month'
+        : months < 12 ? (months + (months === 1 ? ' month in' : ' months in'))
+        : (Math.floor(months / 12) + (months < 24 ? ' year in' : ' years in'));
+      out.push({ ico: 'cal', t: 'On Lokali since ' + reviewWhen(t), s: sub });
+    }
+    return out;
+  }
+  function trustIcon(name) {
+    var i = ce('span', 'vl-trust-ico'); i.innerHTML = TRUST_ICO[name] || ''; return i;
+  }
+  // Tiles (2 or 3 facts) or one pill (1 fact) for the empty reviews box.
+  function trustTiles(facts) {
+    if (!facts || !facts.length) return null;
+    if (facts.length === 1) {
+      var one = ce('div', 'vl-trust-one');
+      one.appendChild(trustIcon(facts[0].ico));
+      one.appendChild(document.createTextNode(facts[0].t));
+      return one;
+    }
+    var grid = ce('div', 'vl-trust-tiles');
+    facts.forEach(function (f) {
+      var tile = ce('div', 'vl-trust-tile');
+      tile.appendChild(trustIcon(f.ico));
+      var tx = ce('div');
+      var b = ce('b'); b.textContent = f.t; tx.appendChild(b);
+      var sp = ce('span'); sp.textContent = f.s; tx.appendChild(sp);
+      tile.appendChild(tx);
+      grid.appendChild(tile);
+    });
+    return grid;
+  }
+  // The quiet strip above "N neighbors recommend" once reviews exist.
+  function trustStrip(facts) {
+    if (!facts || !facts.length) return null;
+    var strip = ce('div', 'vl-trust-strip');
+    facts.forEach(function (f) {
+      var it = ce('span', 'vl-trust-strip-i');
+      it.appendChild(trustIcon(f.ico));
+      it.appendChild(document.createTextNode(f.t));
+      strip.appendChild(it);
+    });
+    return strip;
+  }
   // Font Awesome Free 7.3.1 compass (fontawesome.com/license/free) — matches
   // the Scout badge glyph on /account.
   var EARLY_ICO = '<svg width="9" height="9" viewBox="0 0 640 640" fill="currentColor" aria-hidden="true"><path d="M528 320C528 205.1 434.9 112 320 112C205.1 112 112 205.1 112 320C112 434.9 205.1 528 320 528C434.9 528 528 434.9 528 320zM64 320C64 178.6 178.6 64 320 64C461.4 64 576 178.6 576 320C576 461.4 461.4 576 320 576C178.6 576 64 461.4 64 320zM370.7 389.1L226.4 444.6C207 452.1 187.9 433 195.4 413.6L250.9 269.3C254.2 260.8 260.8 254.2 269.3 250.9L413.6 195.4C433 187.9 452.1 207 444.6 226.4L389.1 370.7C385.8 379.2 379.2 385.8 370.7 389.1zM352 320C352 302.3 337.7 288 320 288C302.3 288 288 302.3 288 320C288 337.7 302.3 352 320 352C337.7 352 352 337.7 352 320z"/></svg>';
@@ -4770,6 +4855,8 @@
       var newPill;
       if (items.length) {
         var rec = items.filter(function (r) { return r.is_recommended; }).length;
+        var strip = trustStrip(TRUST_FACTS);
+        if (strip) panel.appendChild(strip);
         var sum = ce('div', 'vl-rev-summary');
         var strong = ce('strong'); strong.textContent = String(rec);
         sum.appendChild(strong);
@@ -4806,6 +4893,8 @@
         var t = ce('div', 'vl-rev-empty-title'); t.textContent = 'Be the first to recommend ' + (vendorName || 'this vendor');
         var sub = ce('div', 'vl-rev-empty-sub'); sub.textContent = 'Contacted them through Lokali? Share how it went.';
         var cta = ce('a', 'vl-rev-cta'); cta.href = '/account#reviews'; cta.textContent = 'Leave a review →';
+        var tiles = trustTiles(TRUST_FACTS);
+        if (tiles) { e.appendChild(tiles); if (TRUST_FACTS.length > 1) e.appendChild(ce('div', 'vl-trust-rule')); }
         e.appendChild(t); e.appendChild(sub); e.appendChild(cta);
         panel.appendChild(e);
       }
