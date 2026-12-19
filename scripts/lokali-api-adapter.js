@@ -400,7 +400,24 @@
         }
         // No usable subscription → Free (Xano's fallback: always 200, never 404).
         return freePlanRow().then(function (fp) {
-          return { data: billingShape(null, fp, vendor), error: null, status: 200 };
+          var shape = billingShape(null, fp, vendor);
+          // Free plan shared total (2026-12-19): only asked for when the plan row
+          // carries one, so nothing extra is fetched before the database change.
+          shape.features.max_listings = null;
+          if (!fp || fp.max_listings == null || !SAPI().data.listingTotal) {
+            return { data: shape, error: null, status: 200 };
+          }
+          return SAPI().data.listingTotal(vid).then(function (lt) {
+            var d = (lt && lt.data) || {};
+            if (d.cap != null) {
+              shape.features.max_listings = d.cap;
+              shape.features.active_services = d.services || 0;
+              shape.features.active_products = d.products || 0;
+            }
+            return { data: shape, error: null, status: 200 };
+          }, function () {
+            return { data: shape, error: null, status: 200 };
+          });
         });
       });
     });

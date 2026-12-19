@@ -481,6 +481,15 @@ const LokaliProductsPage = (() => {
   let imageRemoved = false;
   let dragSrc      = null;
   let _maxProducts = null;
+  // Free plan shared total (2026-12-19): listings allowed in total, products and
+  // services together; null = no shared total (paid plan or a vendor from before
+  // the change). _otherLive = the other kind's live count at page load.
+  let _maxListings = null;
+  let _otherLive = 0;
+  const sharedUsed = () => products.filter(x => isProductActive(x)).length + _otherLive;
+  const sharedFull = () => _maxListings != null && sharedUsed() >= _maxListings;
+  const SHARED_FULL_TEXT = () =>
+    `Your plan has room for ${_maxListings} listings in total, products and services together. Hide one or upgrade to add more.`;
   let _maxProductPhotos = null;   // gallery cap (Free=1, Pro=3, Featured=5 — #82)
   let _isProPlan = false;
   let _hasGallery = false;  // cap > 1: the gallery is the photo widget (2026-09-22; was Pro-only)
@@ -1120,7 +1129,11 @@ const LokaliProductsPage = (() => {
 
     const countEl = el.activeCount();
     if (countEl) {
-      if (_maxProducts != null && _maxProducts >= 100000) {
+      if (_maxListings != null) {
+        const left = Math.max(0, _maxListings - sharedUsed());
+        countEl.textContent =
+          `${sharedUsed()} of ${_maxListings} listings live, products and services together · ${left} left`;
+      } else if (_maxProducts != null && _maxProducts >= 100000) {
         // Pro/Featured store an "unlimited" cap as a large sentinel (e.g. 99999999).
         // Don't render the raw number — show that the plan is uncapped.
         countEl.textContent =
@@ -1137,7 +1150,7 @@ const LokaliProductsPage = (() => {
 
     const upgradeEl = el.upgradeLink();
     if (upgradeEl && _maxProducts != null) {
-      upgradeEl.style.display = (totalCount >= _maxProducts) ? 'flex' : 'none';
+      upgradeEl.style.display = (totalCount >= _maxProducts || sharedFull()) ? 'flex' : 'none';
     }
     if (upgradeEl) upgradeEl.href = '/pricing';
 
@@ -1562,6 +1575,10 @@ const LokaliProductsPage = (() => {
       if (!product) return;
       populateForm(product);
     } else {
+      if (sharedFull()) {
+        alert(SHARED_FULL_TEXT());
+        return;
+      }
       if (_maxProducts != null && products.length >= _maxProducts) {
         alert(`You've reached your ${_maxProducts}-product limit on your current plan. Upgrade to add more.`);
         return;
@@ -1574,6 +1591,10 @@ const LokaliProductsPage = (() => {
 
   // Duplicate (2026-09-17): the Add form, prefilled from an existing product.
   const duplicateFrom = (product) => {
+    if (sharedFull()) {
+      alert(SHARED_FULL_TEXT());
+      return;
+    }
     if (_maxProducts != null && products.length >= _maxProducts) {
       alert(`You've reached your ${_maxProducts}-product limit on your current plan. Upgrade to add more.`);
       return;
@@ -3866,6 +3887,8 @@ const LokaliProductsPage = (() => {
       _maxProducts = billing?.features?.max_products
                   ?? billing?.subscription?.max_products
                   ?? null;
+      _maxListings = billing?.features?.max_listings ?? null;
+      _otherLive = Number(billing?.features?.active_services) || 0;
       const planCode = String(
         billing?.plan_code
         ?? billing?.plan?.code

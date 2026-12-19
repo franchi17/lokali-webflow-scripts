@@ -2119,6 +2119,29 @@
       }
     },
     data: {
+      // Free plan shared total (patch_free_listing_total.sql, 2026-12-19): the
+      // number of listings, products and services together, this vendor may have
+      // live, or null when no shared total applies (paid plan, or a vendor from
+      // before the change who keeps 3 + 3). Also the live counts of each kind.
+      // Any error (including the database change not being in yet) = null, so
+      // the pages fall back to the per-kind counters; the database is the guard.
+      listingTotal: function (vendorId) {
+        return withClient(function (c) {
+          return c.rpc('vendor_listing_total_cap', { p_vendors_id: vendorId }).then(function (r) {
+            var cap = (r && !r.error && r.data != null) ? Number(r.data) : null;
+            if (cap == null || !isFinite(cap)) return { data: { cap: null, services: 0, products: 0 }, error: null };
+            return Promise.all([
+              c.from('services').select('id', { count: 'exact', head: true }).eq('vendors_id', vendorId).eq('is_active', true),
+              c.from('products').select('id', { count: 'exact', head: true }).eq('vendors_id', vendorId).eq('is_active', true)
+            ]).then(function (rs) {
+              if ((rs[0] && rs[0].error) || (rs[1] && rs[1].error)) return { data: { cap: null, services: 0, products: 0 }, error: null };
+              return { data: { cap: cap, services: rs[0].count || 0, products: rs[1].count || 0 }, error: null };
+            });
+          });
+        }).then(function (out) { return out; }, function () {
+          return { data: { cap: null, services: 0, products: 0 }, error: null };
+        });
+      },
       // Active subscription plans (pricing page). RLS plan_public_read gates it.
       plans: function () {
         return withClient(function (c) {

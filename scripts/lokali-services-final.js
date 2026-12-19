@@ -281,6 +281,15 @@ const LokaliServicesPage = (() => {
   let imageRemoved = false;
   let dragSrc      = null;
   let _maxServices = null;
+  // Free plan shared total (2026-12-19): listings allowed in total, products and
+  // services together; null = no shared total (paid plan or a vendor from before
+  // the change). _otherLive = the other kind's live count at page load.
+  let _maxListings = null;
+  let _otherLive = 0;
+  const sharedUsed = () => services.filter(x => isServiceActive(x)).length + _otherLive;
+  const sharedFull = () => _maxListings != null && sharedUsed() >= _maxListings;
+  const SHARED_FULL_TEXT = () =>
+    `Your plan has room for ${_maxListings} listings in total, products and services together. Hide one or upgrade to add more.`;
   let _maxServicePhotos = null;   // gallery cap (Free=1, Pro=3, Featured=5 — #82)
   let _isProPlan = false;
   let _planLabel = 'Free';   // 'Free' | 'Pro' | 'Featured' — for the plan-cap copy
@@ -956,7 +965,11 @@ const LokaliServicesPage = (() => {
 
     const countEl = el.activeCount();
     if (countEl) {
-      if (limitCount > 0 && _maxServices != null && _maxServices < 100000) {
+      if (_maxListings != null) {
+        const left = Math.max(0, _maxListings - sharedUsed());
+        countEl.textContent =
+          `${sharedUsed()} of ${_maxListings} listings live, products and services together · ${left} left`;
+      } else if (limitCount > 0 && _maxServices != null && _maxServices < 100000) {
         countEl.textContent =
           `${activeCount} live on the ${_planLabel} plan · ${limitCount} more written and waiting`;
       } else if (_maxServices != null && _maxServices >= 100000) {
@@ -976,7 +989,7 @@ const LokaliServicesPage = (() => {
 
     const upgradeEl = el.upgradeLink();
     if (upgradeEl && _maxServices != null) {
-      upgradeEl.style.display = (totalCount >= _maxServices) ? 'flex' : 'none';
+      upgradeEl.style.display = (totalCount >= _maxServices || sharedFull()) ? 'flex' : 'none';
     }
     if (upgradeEl) upgradeEl.href = '/pricing';
 
@@ -1463,6 +1476,10 @@ const LokaliServicesPage = (() => {
       // 2026-12-07 redraw: the edit page is titled with the service's own name.
       if (titleEl && String(service.service_name || '').trim()) titleEl.textContent = String(service.service_name).trim();
     } else {
+      if (sharedFull()) {
+        openPlanWindow('Your plan is full', SHARED_FULL_TEXT());
+        return;
+      }
       if (_maxServices != null && services.length >= _maxServices) {
         openPlanWindow('Your plan is full', `You've reached your ${_maxServices}-service limit on your current plan. Upgrade to add more.`);
         return;
@@ -1475,6 +1492,10 @@ const LokaliServicesPage = (() => {
 
   // Duplicate (2026-09-17): the Add form, prefilled from an existing service.
   const duplicateFrom = (service) => {
+    if (sharedFull()) {
+      openPlanWindow('Your plan is full', SHARED_FULL_TEXT());
+      return;
+    }
     if (_maxServices != null && services.length >= _maxServices) {
       openPlanWindow('Your plan is full', `You've reached your ${_maxServices}-service limit on your current plan. Upgrade to add more.`);
       return;
@@ -3211,6 +3232,8 @@ const LokaliServicesPage = (() => {
       _maxServices = billing?.features?.max_services
                   ?? billing?.subscription?.max_services
                   ?? null;
+      _maxListings = billing?.features?.max_listings ?? null;
+      _otherLive = Number(billing?.features?.active_products) || 0;
       const planCode = String(
         billing?.plan_code
         ?? billing?.plan?.code
