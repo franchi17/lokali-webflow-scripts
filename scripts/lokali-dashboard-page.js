@@ -489,7 +489,7 @@
     if (gateReady === false) { box.style.display = 'none'; return false; }
     box.style.display = '';
     var L = leadsData || {};
-    var views = L.views || [], inq = L.inquiries || [], con = L.contacts || [], pay = L.payment_clicks || [];
+    var views = L.views || [], inq = L.inquiries || [], con = reachOnly(L.contacts), pay = L.payment_clicks || [];
     var W7 = 7 * DAY;
     var v7 = countIn(views, 0, W7), vPrev = countIn(views, W7, 2 * W7);
     var l7 = countIn(inq, 0, W7) + countIn(con, 0, W7), lPrev = countIn(inq, W7, 2 * W7) + countIn(con, W7, 2 * W7);
@@ -698,7 +698,15 @@
   }
 
   // ── What happened: the last 8 human events + the month's busiest day ────
-  var CONTACT_VERB = { call: 'tapped Call', sms: 'tapped Text', whatsapp: 'tapped WhatsApp', email: 'tapped Email', instagram: 'opened your Instagram', website: 'opened your website', linkedin: 'opened your LinkedIn' };
+  // 2026-12-20 (F): say exactly what was tapped. A tap is not a message, and a
+  // tap that never names a type used to fall back to 'reached out' (add-to-bag
+  // taps did, 10 of them), so the fallback now says it was a tap too.
+  var CONTACT_VERB = { call: 'tapped your call button', sms: 'tapped your text button', whatsapp: 'tapped your WhatsApp button', email: 'tapped your email button', instagram: 'opened your Instagram', website: 'opened your website', linkedin: 'opened your LinkedIn', add_to_bag: 'added something to their bag' };
+  // Only these taps are someone trying to get in touch. Website, Instagram,
+  // LinkedIn and bag taps still show in What happened, but never count as
+  // a lead, a message or 'reached out' (F 2026-12-20).
+  var REACH_TYPES = { call: 1, sms: 1, whatsapp: 1, email: 1 };
+  function reachOnly(rows) { return (rows || []).filter(function (r) { return r && REACH_TYPES[r.event_type]; }); }
   var PAY_VERB = { venmo: 'tapped your Venmo', cashapp: 'tapped your Cash App', paypal: 'tapped your PayPal', zelle: 'copied your Zelle', buy_link: 'clicked Buy on a product', buy_lokali: 'started a Lokali checkout', booking_link: 'clicked Book now on a service', service_link: 'clicked Visit website on a service', other_pay: 'tapped your pay link' };
   var DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var DOW3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -717,7 +725,7 @@
   function buildFeed(leadsData, reviews) {
     var L = leadsData || {}, items = [];
     (L.inquiries || []).forEach(function (r) { var t = tsOf(r.created_at); if (t) items.push({ t: t, kind: 'lead', ico: ICO.mail, html: '<b>New lead:</b> someone sent you a message' }); });
-    (L.contacts || []).forEach(function (r) { var t = tsOf(r.created_at); if (t) items.push({ t: t, kind: 'lead', ico: ICO.phone, html: '<b>Someone ' + esc(CONTACT_VERB[r.event_type] || 'reached out') + '</b>' }); });
+    (L.contacts || []).forEach(function (r) { var t = tsOf(r.created_at); if (t) items.push({ t: t, kind: 'lead', ico: ICO.phone, html: '<b>Someone ' + esc(CONTACT_VERB[r.event_type] || 'tapped a button on your storefront') + '</b>' }); });
     (L.payment_clicks || []).forEach(function (r) { var t = tsOf(r.created_at); if (t) items.push({ t: t, kind: 'pay', ico: ICO.pay, html: '<b>Someone ' + esc(PAY_VERB[r.event_type] || 'tapped a pay link') + '</b>' }); });
     (reviews || []).forEach(function (r) {
       var t = tsOf(r.created_at); if (!t) return;
@@ -1695,7 +1703,7 @@
   function h2Stats(v, leadsData, x) {
     var L = leadsData || {}, W7 = 7 * DAY;
     var views = countIn(L.views, 0, W7);
-    var msgs = countIn(L.inquiries, 0, W7) + countIn(L.contacts, 0, W7);
+    var msgs = countIn(L.inquiries, 0, W7) + countIn(reachOnly(L.contacts), 0, W7);
     var unread = Number((L.totals && L.totals.unread) || 0) || 0;
     var nRev = (x.reviews || []).length;
     function box(label, val, sub, href) {
