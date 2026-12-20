@@ -395,17 +395,13 @@
         var sub = subRes.data || null;
         var active = sub && (sub.status === 'active' || sub.status === 'trialing' ||
                              sub.status === 'past_due' || sub.status === 'paused');
-        if (sub && active && sub.plan) {
-          return { data: billingShape(sub, sub.plan, vendor), error: null, status: 200 };
-        }
-        // No usable subscription → Free (Xano's fallback: always 200, never 404).
-        return freePlanRow().then(function (fp) {
-          var shape = billingShape(null, fp, vendor);
-          // Free plan shared total (2026-12-19): only asked for when the plan row
-          // carries one, so nothing extra is fetched before the database change.
+        // Shared total (Free since 2026-12-19, Pro since 2026-12-20): only asked
+        // for when the plan row carries one, so nothing extra is fetched before
+        // the database change or on a plan without a shared total (Featured).
+        function withListingTotal(shape, planRow) {
           shape.features.max_listings = null;
-          if (!fp || fp.max_listings == null || !SAPI().data.listingTotal) {
-            return { data: shape, error: null, status: 200 };
+          if (!planRow || planRow.max_listings == null || !SAPI().data.listingTotal) {
+            return Promise.resolve({ data: shape, error: null, status: 200 });
           }
           return SAPI().data.listingTotal(vid).then(function (lt) {
             var d = (lt && lt.data) || {};
@@ -418,6 +414,13 @@
           }, function () {
             return { data: shape, error: null, status: 200 };
           });
+        }
+        if (sub && active && sub.plan) {
+          return withListingTotal(billingShape(sub, sub.plan, vendor), sub.plan);
+        }
+        // No usable subscription → Free (Xano's fallback: always 200, never 404).
+        return freePlanRow().then(function (fp) {
+          return withListingTotal(billingShape(null, fp, vendor), fp);
         });
       });
     });
