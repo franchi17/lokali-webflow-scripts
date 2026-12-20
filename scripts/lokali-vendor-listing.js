@@ -4181,7 +4181,7 @@
       '.vl-inv-chips button:focus-visible{outline:3px solid #C9B3FA;outline-offset:2px;}',
       '.vl-inv-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}',
       '.vl-inv-note{font:500 12.5px/1.4 ' + FONT + ';color:#6B6880;}',
-      '.vl-inv-msg{font:600 13px/1.45 ' + FONT + ';color:#8A4B14;margin:10px 0 0;}',
+      '.vl-inv-msg{font:600 13px/1.45 ' + FONT + ';color:#B0006A;margin:10px 0 0;}',
       '.vl-inv-done{font:600 14px/1.5 ' + FONT + ';color:#1D6A45;margin:0;}',
       // Easier review steps 2 and 3 (2026-12-20).
       '.vl-inv-form{display:block;margin:0;}',
@@ -4788,7 +4788,7 @@
     var card = ce('div', 'vl-inv');
     panel.insertBefore(card, panel.firstChild);
     var draft = readDraft(vendorId) || { rec: null, tags: [], text: '' };
-    var email = '';
+    var email = '', who = { first: '', last: '' };
 
     function signedIn() { return !!(A && A.isSignedIn && A.isSignedIn()); }
     function head(title, sub) {
@@ -4864,6 +4864,10 @@
       var li = ce('input'); li.type = 'text'; li.id = 'vl-inv-last'; li.autocomplete = 'family-name'; li.maxLength = 1; li.className = 'vl-inv-short';
       var em = ce('input'); em.type = 'email'; em.id = 'vl-inv-email'; em.autocomplete = 'email'; em.inputMode = 'email'; em.required = true;
       em.placeholder = 'you@example.com'; em.value = email;
+      fn.value = who.first; li.value = who.last;
+      fn.addEventListener('input', function () { who.first = fn.value; });
+      li.addEventListener('input', function () { who.last = li.value; });
+      em.addEventListener('input', function () { email = em.value.trim(); });
       var names = ce('div', 'vl-inv-names');
       names.appendChild(field('First name', fn)); names.appendChild(field('Last initial', li));
       form.appendChild(names); form.appendChild(field('Email', em));
@@ -5074,10 +5078,12 @@
         var sub = ce('div', 'vl-rev-empty-sub'); sub.textContent = 'Contacted them through Lokali? Share how it went.';
         var cta = ce('a', 'vl-rev-cta'); cta.href = '/account#reviews'; cta.textContent = 'Leave a review →';
         var tiles = trustTiles(TRUST_FACTS);
-        if (tiles) { e.appendChild(tiles); if (TRUST_FACTS.length > 1) e.appendChild(ce('div', 'vl-trust-rule')); }
+        var invited = !!reviewInviteCode(vendorId);
+        if (tiles) { e.appendChild(tiles); if (TRUST_FACTS.length > 1 && !invited) e.appendChild(ce('div', 'vl-trust-rule')); }
+        if (invited) e.style.padding = '1.25rem';
         // Easier review (2026-12-20): an invited visitor gets ONE review box (the
         // invite card above); the general "Leave a review" link is for everyone else.
-        if (!reviewInviteCode(vendorId)) { e.appendChild(t); e.appendChild(sub); e.appendChild(cta); }
+        if (!invited) { e.appendChild(t); e.appendChild(sub); e.appendChild(cta); }
         if (e.childNodes.length) panel.appendChild(e);
       }
       // #reviews deep-link (the review-notification email points here so the
