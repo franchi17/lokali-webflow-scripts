@@ -4245,7 +4245,9 @@
     if (v.is_founding_member) {
       out.push({ ico: 'crown', t: 'Founding vendor', s: 'One of Lokali\u2019s first 50' });
     }
-    var t = v.created_at ? Date.parse(v.created_at) : 0;
+    // created_at arrives as a number (milliseconds) from the storefront RPC and
+    // as text elsewhere; Date.parse(number) is NaN, so take numbers as they are.
+    var t = (typeof v.created_at === 'number') ? v.created_at : (v.created_at ? Date.parse(v.created_at) : 0);
     if (t && !isNaN(t)) {
       var days = Math.floor((Date.now() - t) / 86400000);
       var months = Math.floor(days / 30);
