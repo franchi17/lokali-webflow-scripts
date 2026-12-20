@@ -43,7 +43,7 @@
       'For storefronts that upgrade on or after January 1, your first 3 months are free. Your card is charged when they end, and we’ll email you a week before. Founding vendors who joined before January 1 keep their current setup, and we’ll give them a month’s notice before any charge.',
     // /pricing founding strip
     "Pro or Featured at today's rate for as long as you stay, a founding badge, hands-on onboarding.":
-      'Founding spots: 3 months free, then today’s rate for as long as you stay.',
+      '3 months free, then today’s rate for as long as you stay.',
     // /pricing founding-claim note (pricingcta.js)
     "You're claiming a founding spot. Pick Pro or Featured below to lock in today's rate for as long as you stay. Nothing is charged until billing starts.":
       'You’re claiming a founding spot. Pick Pro or Featured below: 3 months free, then today’s rate for as long as you stay.',
