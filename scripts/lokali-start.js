@@ -141,7 +141,6 @@
     { s: 'prairie-view-am-extension', t: 'Prairie View A&M Extension', d: 'The free B.I.D. Academy, nine sessions on planning, marketing and bookkeeping.' },
     { s: 'business-logix-llc', t: 'Business Logix', d: 'Operations consulting and training as your team grows.' },
     { s: 'nolasko-insurance-advisors', t: 'Nolasko Insurance Advisors', d: 'Insurance built around your business.' },
-    { s: 'sceptyr', t: 'Sceptyr', d: 'Business insurance and risk planning.' },
     { s: 'a7-business-plaza', t: 'A7 Business Plaza', d: 'Office suites, virtual offices and meeting rooms in The Woodlands area.' },
     { s: 'rowdy-digital', t: 'Rowdy Digital', d: 'Squarespace websites and SEO.' },
     { s: 'the-moco-list', t: 'The MoCo List', d: 'Social media and newsletter features to reach Montgomery County locals.' },
