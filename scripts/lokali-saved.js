@@ -13,8 +13,10 @@
  *        lokali_follows_v1  [{id, name, slug, photo, at}]
  *        lokali_saved_v1    [{kind:'product'|'service', id, name, img, price, vendor, vid, href, at}]
  *      Private browsing (no storage) = the old behaviour: Follow opens sign-up.
- *   2. The header bookmark (#lok-saved-nav) with a count, shown once something
- *      is saved. It opens the Saved list. The signed-out header heart
+ *   2. The header bookmark (#lok-saved-nav), shown once something is saved. NO
+ *      number on it since 2026-12-20, same as the heart (F 2026-10-12 'remove the
+ *      heart number, it makes no sense'; experience test 12-17 found the two
+ *      icons side by side, one with a number, one without). It opens the Saved list. The signed-out header heart
  *      (lokali-heart-nav.js) opens the Following list from here.
  *   3. Bookmarks on item cards (any a[data-item-kind][data-item-id], tagged by
  *      lokali-vendor-listing.js and lokali-storefront-look.js) and a "Save"
@@ -226,8 +228,8 @@
       '#lok-saved-nav:hover,#lok-saved-nav[aria-expanded="true"]{background:rgba(96,2,238,.07);color:#6002EE;}',
       '#lok-saved-nav:focus-visible{outline:2px solid #6002EE;outline-offset:2px;}',
       '#lok-saved-nav svg{display:block;}',
-      '#lok-saved-nav .lks-n{position:absolute;top:5px;right:3px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#6002EE;color:#fff;font:700 10.5px/17px ' + FONT + ';text-align:center;box-shadow:0 0 0 2px #fff;}',
-      '@media (max-width:767px){#lok-saved-nav{width:36px;height:36px;margin:0;}#lok-saved-nav .lks-n{top:1px;right:-2px;}}',
+      // Phones: 36px wide (the header row is full) but a 44px-tall touch area (Apple's minimum), like the heart.
+      '@media (max-width:767px){#lok-saved-nav{width:36px;height:36px;margin:0;}#lok-saved-nav::after{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px;}}',
       // card bookmark (same chip as the market heart .lk-fav)
       '.lks-im-host{position:relative;}',
       '.lks-mark{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:100px;border:.5px solid #EEEDF6;background:rgba(255,255,255,.94);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;z-index:3;color:#6B6880;transition:transform .12s,border-color .12s,color .12s;}',
@@ -513,24 +515,15 @@
     if (!list.length) empty();
     list.forEach(function (it) { itemRow(it, body); });
     if (signedIn()) return; // signed in but the account table is not reachable: no account offer
-    // For people without an account only (F 2026-12-08).
+    // For people without an account only (F 2026-12-08). Same shape as the
+    // Following box since 2026-12-20 (one button, then Log in): the email field
+    // here and the button there asked the same thing two ways (experience test 12-17).
     var box = ce('div', 'lks-box');
-    box.appendChild(ce('b', null, 'Keep these on every device?'));
-    box.appendChild(document.createTextNode('Right now they’re only on ' + deviceWord() + '.'));
-    var form = ce('form', 'lks-form'); form.setAttribute('novalidate', '');
-    var inp = ce('input'); inp.type = 'email'; inp.name = 'lks-email'; inp.autocomplete = 'email'; inp.placeholder = 'Your email';
-    inp.setAttribute('aria-label', 'Your email');
-    var go = ce('button', 'lks-btn', 'Keep them'); go.type = 'submit';
-    form.appendChild(inp); form.appendChild(go);
-    var err = ce('div', 'lks-err', 'Add your email, like name@example.com.');
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var v = String(inp.value || '').trim();
-      if (!/^[^\s@<>"',;:]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v)) { err.style.display = 'block'; inp.focus(); return; }
-      startSignUp('saved_list', v);
-    });
-    box.appendChild(form); box.appendChild(err);
-    box.appendChild(ce('p', 'lks-note', 'Next you pick a password (or use Google) to make your free account. Your saved items move into it.'));
+    box.appendChild(ce('b', null, 'Keep these on every device'));
+    box.appendChild(document.createTextNode('This list is kept in this browser, on ' + deviceWord() + ', for now. It can disappear if you clear your browser. With an account it is there on any phone or computer you log in on.'));
+    var go = ce('button', 'lks-btn full', 'Create account and keep these'); go.type = 'button';
+    go.addEventListener('click', function () { startSignUp('saved_list'); });
+    box.appendChild(go);
     var li = ce('button', 'lks-link', 'Already have an account? Log in'); li.type = 'button';
     li.addEventListener('click', startLogIn);
     box.appendChild(li);
@@ -543,11 +536,10 @@
     var btn = document.getElementById('lok-saved-nav');
     // Shown once something is saved (the phone header row is tight); stays
     // while its own list is open so emptying the list does not pull it away.
-    if (!n) { if (btn) { btn.style.display = (_panel && _mode === 'saved') ? '' : 'none'; var b0 = btn.querySelector('.lks-n'); if (b0) b0.textContent = '0'; } return; }
+    if (!n) { if (btn) btn.style.display = (_panel && _mode === 'saved') ? '' : 'none'; return; }
     if (!btn) btn = mountNav();
     if (!btn) return;
     btn.style.display = '';
-    var badge = btn.querySelector('.lks-n'); badge.textContent = n > 99 ? '99+' : String(n);
     btn.setAttribute('aria-label', 'Saved items, ' + n);
   }
   function mountNav() {
@@ -557,7 +549,7 @@
     var btn = ce('button'); btn.id = 'lok-saved-nav'; btn.type = 'button';
     btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
     btn.title = 'Saved';
-    btn.innerHTML = icon(BM, 20) + '<span class="lks-n" aria-hidden="true"></span>';
+    btn.innerHTML = icon(BM, 20);
     btn.addEventListener('click', function (e) { e.preventDefault(); openPanel('saved', btn); });
     var heart = document.getElementById('lok-heart-nav');
     if (heart && heart.parentNode === right) right.insertBefore(btn, heart.nextSibling);

@@ -133,6 +133,27 @@
     if (st.city === 'katy' && st.county === 'harris') return { t: 'Find your Small Business Development Center', d: 'One-on-one business advising with SBA funding. The University of Houston network lists every center around Katy, including Houston, Fort Bend County and Prairie View A&M.', u: 'https://www.sbdc.uh.edu/sbdc/Find_Your_SBDC.asp' };
     return COUNTY[st.county].sbdc;
   }
+  // Local pros (F 2026-12-20): Lokali vendors who help new businesses. Every one was a live
+  // storefront when added (approved, active, not closed); drop a line if a storefront closes.
+  var PROS = [
+    { s: 'laso-business-consulting', t: 'Laso Business Consulting', d: 'Business plans with market research and realistic financial projections.' },
+    { s: 'narya-law', t: 'Narya Law', d: 'Checks whether your business name is free and registers your trademark.' },
+    { s: 'prairie-view-am-extension', t: 'Prairie View A&M Extension', d: 'The free B.I.D. Academy, nine sessions on planning, marketing and bookkeeping.' },
+    { s: 'business-logix-llc', t: 'Business Logix', d: 'Operations consulting and training as your team grows.' },
+    { s: 'nolasko-insurance-advisors', t: 'Nolasko Insurance Advisors', d: 'Insurance built around your business.' },
+    { s: 'a7-business-plaza', t: 'A7 Business Plaza', d: 'Office suites, virtual offices and meeting rooms in The Woodlands area.' },
+    { s: 'rowdy-digital', t: 'Rowdy Digital', d: 'Squarespace websites and SEO.' },
+    { s: 'the-moco-list', t: 'The MoCo List', d: 'Social media and newsletter features to reach Montgomery County locals.' },
+    { s: 'the-woodlands-content-studio', t: 'The Woodlands Content Studio', d: 'Podcasts, video and branded content.' }
+  ];
+  function pros() {
+    return '<div class="lkst-card lkst-pros"><div class="lkst-head"><h2>Local pros who help new businesses</h2></div>' +
+      '<p class="lkst-hint">You don\u2019t have to figure it all out alone. These Lokali vendors help new businesses get set up and get found.</p>' +
+      '<div class="lkst-prosgrid">' + PROS.map(function (p) {
+        return '<div class="lkst-help"><a href="/' + p.s + '">' + esc(p.t) + '</a><p>' + esc(p.d) + '</p></div>';
+      }).join('') + '</div>' +
+      '<p class="lkst-more"><a href="/the-market?category=business">See all Business Services on The Market.</a></p></div>';
+  }
   function help(st) { return HELP.map(function (h) { return h || sbdcFor(st); }); }
 
   var KIND = [
@@ -310,6 +331,12 @@
       '.lkst-btn:hover{background:#114F3B;color:#fff;}',
       '.lkst-btn.ghost{background:#fff;color:#17634A;border:1.5px solid #17634A;margin-top:0;}',
       '.lkst-btn.ghost:hover{background:#E0F5EB;}',
+      '.lkst-prosgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;}',
+      '@media(max-width:767px){.lkst-prosgrid{grid-template-columns:minmax(0,1fr);}}',
+      '.lkst-prosgrid .lkst-help{border-top:1px solid #E6F2EC;}',
+      '.lkst-more{margin:14px 0 0;padding-top:14px;border-top:1px solid #E6F2EC;font-size:14.5px;}',
+      '.lkst-more a{font-weight:700;color:#17634A;text-decoration:none;}',
+      '.lkst-more a:hover{text-decoration:underline;}',
       '.lkst-fine{font-size:13px;line-height:1.65;color:#6E6A85;margin:0;}',
       '.lkst-fine a{color:#17634A;font-weight:600;text-decoration:none;}',
       '.lkst-note{display:grid;grid-template-columns:96px minmax(0,1fr);gap:22px;align-items:center;border:1.5px solid #CDEBDB;border-radius:22px;padding:24px 28px;background:#fff;}',
@@ -398,6 +425,7 @@
         }).join('') +
         '</div>' +
         '<div class="lkst-noprint"><button type="button" class="lkst-btn ghost" data-act="print">Print this checklist</button></div>' +
+        pros() +
         '<div class="lkst-card"><div class="lkst-head"><h2>Free help, from people who do this every day</h2></div>' +
         '<p class="lkst-hint">None of these charge you, and none of them are Lokali.</p>' +
         help(state).map(function (h) {
@@ -406,6 +434,7 @@
         '';
     }
 
+    if (!ready) html += pros(); // with a checklist it sits right under it (F 2026-12-20)
     html += '<p class="lkst-fine">This is general information, not legal advice. Fees and rules change, so follow the official source on each step. Every fact here was checked against its official page on ' + LAST_CHECKED + '. County and city steps follow the place you picked, and the state and federal steps are the same everywhere in Texas. Your progress is saved in this browser only. Spotted something out of date? <a href="/contact-us">Tell us</a>.</p>' +
       '<div class="lkst-note"><img src="' + FOUNDER_PHOTO + '" alt="Francesca, founder of Lokali" width="96" height="96" loading="lazy"><div><p>\u201cI run a little business on the side too, so I\u2019ve stood in these lines. This is the list I wish someone had handed me, minus the afternoon at the county office.\u201d</p><b>Francesca, founder of Lokali</b></div></div>' +
       '</div>' +

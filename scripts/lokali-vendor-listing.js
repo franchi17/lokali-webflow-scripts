@@ -4094,6 +4094,7 @@
             renderProducts(asArray(unwrap(pres)), !(pres && pres.error));
           });
         });
+      TRUST_FACTS = trustFactsFor(v);
       renderReviews(vid, v.business_name || '');
       renderUpdates(vid, v.business_name || '');
       _vlOwnerFirst = String(v.owner_name || '').trim().split(/\s+/)[0] || '';
@@ -4180,8 +4181,27 @@
       '.vl-inv-chips button:focus-visible{outline:3px solid #C9B3FA;outline-offset:2px;}',
       '.vl-inv-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}',
       '.vl-inv-note{font:500 12.5px/1.4 ' + FONT + ';color:#6B6880;}',
-      '.vl-inv-msg{font:600 13px/1.45 ' + FONT + ';color:#8A4B14;margin:10px 0 0;}',
+      '.vl-inv-msg{font:600 13px/1.45 ' + FONT + ';color:#B0006A;margin:10px 0 0;}',
       '.vl-inv-done{font:600 14px/1.5 ' + FONT + ';color:#1D6A45;margin:0;}',
+      // Easier review steps 2 and 3 (2026-12-20).
+      '.vl-inv-form{display:block;margin:0;}',
+      '.vl-inv-names{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;}',
+      '.vl-inv-field{display:block;margin:0 0 10px;}',
+      '.vl-inv-field span{display:block;font:600 13px/1.4 ' + FONT + ';color:#4A4761;margin:0 0 5px;}',
+      '.vl-inv-field input,.vl-inv-code{display:block;width:100%;box-sizing:border-box;min-height:46px;font:500 16px/1.3 ' + FONT + ';color:#1A1829;background:#fff;border:1px solid #DEDAEE;border-radius:12px;padding:10px 12px;}',
+      '.vl-inv-field input:focus,.vl-inv-code:focus{outline:3px solid #C9B3FA;outline-offset:1px;border-color:#6002EE;}',
+      '.vl-inv-code{font-size:22px;letter-spacing:.3em;text-align:center;margin:0 0 12px;}',
+      '.vl-inv-full{display:flex;width:100%;align-items:center;justify-content:center;}',
+      '.vl-inv-cap{margin:2px 0 10px;}',
+      '.vl-inv-or{display:flex;align-items:center;gap:10px;margin:14px 0;font:600 12px/1 ' + FONT + ';color:#8E8BA6;}',
+      '.vl-inv-or::before,.vl-inv-or::after{content:"";flex:1;height:1px;background:#E4DCF7;}',
+      '.vl-inv-google{display:flex;width:100%;align-items:center;justify-content:center;gap:10px;min-height:46px;font:700 14px/1 ' + FONT + ';color:#1A1829;background:#fff;border:1px solid #DEDAEE;border-radius:999px;cursor:pointer;}',
+      '.vl-inv-google:focus-visible,.vl-inv-link:focus-visible{outline:3px solid #C9B3FA;outline-offset:2px;}',
+      '.vl-inv-fine{font:500 12.5px/1.5 ' + FONT + ';color:#6B6880;margin:12px 0 0;}',
+      '.vl-inv-fine a{color:#6002EE;font-weight:700;}',
+      '.vl-inv-links{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;}',
+      '.vl-inv-link{background:none;border:0;padding:0;min-height:44px;font:700 13.5px/1 ' + FONT + ';color:#6002EE;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
+      '.vl-inv-link[disabled]{color:#B5B0C8;cursor:default;}',
       // gamification: reviewer badge pills (status-only credibility signal),
       // the permanent gold EARLY REVIEW marker, and the NEW TO LOKALI pill
       // that reframes a sparse review section as an early-days story.
@@ -4193,7 +4213,23 @@
       '.vl-rev-badge.vl-b-rose{background:#FBE9F2;color:#A63D74;}',
       '.vl-rev-badge.vl-b-peach{background:#FFF0E6;color:#B4530A;}',
       '.vl-rev-early{display:inline-flex;align-items:center;gap:4px;font:700 9.5px/1 ' + FONT + ';padding:2px 8px;border-radius:100px;background:#FFF0E6;color:#FF6B00;white-space:nowrap;}',
-      '.vl-new-pill{display:inline-block;font:700 9.5px/1 ' + FONT + ';padding:3px 8px;border-radius:100px;background:#FFF0E6;color:#FF6B00;margin-left:8px;vertical-align:2px;white-space:nowrap;}'
+      '.vl-new-pill{display:inline-block;font:700 9.5px/1 ' + FONT + ';padding:3px 8px;border-radius:100px;background:#F3EBFF;color:#45415A;margin-left:8px;vertical-align:2px;white-space:nowrap;}',
+      // Trust line (2026-12-16): tiles / one pill in the empty box, strip above the summary
+      '.vl-trust-tiles{display:grid;grid-template-columns:1fr;gap:10px;margin:0 0 20px;text-align:left;}',
+      '.vl-trust-tile{background:#fff;border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 18px rgba(96,2,238,.06);}',
+      '.vl-trust-tile b{display:block;font:700 14.5px/1.25 ' + FONT + ';color:#1A1829;}',
+      '.vl-trust-tile span{display:block;font:400 12.5px/1.35 ' + FONT + ';color:#6E6A85;margin-top:2px;}',
+      '.vl-trust-ico{width:38px;height:38px;border-radius:50%;background:#E5D4FD;color:#6002EE;display:inline-flex;align-items:center;justify-content:center;flex:none;}',
+      '.vl-trust-ico svg{width:19px;height:19px;display:block;}',
+      '.vl-trust-one{display:inline-flex;align-items:center;gap:8px;background:#fff;border-radius:100px;padding:8px 16px 8px 10px;font:600 14px/1 ' + FONT + ';color:#1A1829;margin:0 0 18px;box-shadow:0 6px 18px rgba(96,2,238,.06);white-space:nowrap;max-width:100%;}',
+      '.vl-trust-one .vl-trust-ico{width:24px;height:24px;}',
+      '.vl-trust-one .vl-trust-ico svg{width:13px;height:13px;}',
+      '.vl-trust-rule{height:1px;background:#E5D4FD;margin:0 0 20px;}',
+      '.vl-trust-strip{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font:600 12.5px/1 ' + FONT + ';color:#45415A;margin:0 0 14px;padding:10px 14px;background:#F1EEFB;border-radius:16px;width:fit-content;max-width:100%;}',
+      '.vl-trust-strip-i{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}',
+      '.vl-trust-strip .vl-trust-ico{width:20px;height:20px;background:#fff;}',
+      '.vl-trust-strip .vl-trust-ico svg{width:11px;height:11px;}',
+      '@media (min-width:700px){.vl-trust-tiles{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px;}.vl-trust-tile{flex-direction:column;text-align:center;padding:18px 14px 16px;gap:8px;}.vl-trust-ico{width:44px;height:44px;}}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -4207,6 +4243,76 @@
   // review_author_badges rows keyed by review id — filled by renderReviews
   // before the cards render; empty when the RPC is unavailable (stale cache).
   var REV_BADGES = {};
+
+  // Trust line (F 2026-12-16 "A tiles + 2 quiet line", drawing in
+  // docs/design/trust-line-2026-12). The facts Lokali can vouch for, shown in
+  // the reviews box: as tiles while the storefront has no review (one pill when
+  // only "On Lokali since" is true), as a quiet strip above the summary once
+  // reviews exist. Only true facts; fixed strings, no vendor text.
+  var TRUST_FACTS = null;
+  var TRUST_ICO = {
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>',
+    crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l2-10 5 5 2-7 2 7 5-5 2 10H3z"/><path d="M4 20h16"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'
+  };
+  function trustFactsFor(v) {
+    var out = [];
+    if (!v) return out;
+    if (v.is_verified || v.identity_status === 'verified') {
+      out.push({ ico: 'shield', t: 'ID checked', s: 'The owner\u2019s ID was checked by Lokali' });
+    }
+    if (v.is_founding_member) {
+      out.push({ ico: 'crown', t: 'Founding vendor', s: 'One of Lokali\u2019s first 50' });
+    }
+    // created_at arrives as a number (milliseconds) from the storefront RPC and
+    // as text elsewhere; Date.parse(number) is NaN, so take numbers as they are.
+    var t = (typeof v.created_at === 'number') ? v.created_at : (v.created_at ? Date.parse(v.created_at) : 0);
+    if (t && !isNaN(t)) {
+      var days = Math.floor((Date.now() - t) / 86400000);
+      var months = Math.floor(days / 30);
+      var sub = days < 31 ? 'New this month'
+        : months < 12 ? (months + (months === 1 ? ' month in' : ' months in'))
+        : (Math.floor(months / 12) + (months < 24 ? ' year in' : ' years in'));
+      out.push({ ico: 'cal', t: 'On Lokali since ' + reviewWhen(t), s: sub });
+    }
+    return out;
+  }
+  function trustIcon(name) {
+    var i = ce('span', 'vl-trust-ico'); i.innerHTML = TRUST_ICO[name] || ''; return i;
+  }
+  // Tiles (2 or 3 facts) or one pill (1 fact) for the empty reviews box.
+  function trustTiles(facts) {
+    if (!facts || !facts.length) return null;
+    if (facts.length === 1) {
+      var one = ce('div', 'vl-trust-one');
+      one.appendChild(trustIcon(facts[0].ico));
+      one.appendChild(document.createTextNode(facts[0].t));
+      return one;
+    }
+    var grid = ce('div', 'vl-trust-tiles');
+    facts.forEach(function (f) {
+      var tile = ce('div', 'vl-trust-tile');
+      tile.appendChild(trustIcon(f.ico));
+      var tx = ce('div');
+      var b = ce('b'); b.textContent = f.t; tx.appendChild(b);
+      var sp = ce('span'); sp.textContent = f.s; tx.appendChild(sp);
+      tile.appendChild(tx);
+      grid.appendChild(tile);
+    });
+    return grid;
+  }
+  // The quiet strip above "N neighbors recommend" once reviews exist.
+  function trustStrip(facts) {
+    if (!facts || !facts.length) return null;
+    var strip = ce('div', 'vl-trust-strip');
+    facts.forEach(function (f) {
+      var it = ce('span', 'vl-trust-strip-i');
+      it.appendChild(trustIcon(f.ico));
+      it.appendChild(document.createTextNode(f.t));
+      strip.appendChild(it);
+    });
+    return strip;
+  }
   // Font Awesome Free 7.3.1 compass (fontawesome.com/license/free) — matches
   // the Scout badge glyph on /account.
   var EARLY_ICO = '<svg width="9" height="9" viewBox="0 0 640 640" fill="currentColor" aria-hidden="true"><path d="M528 320C528 205.1 434.9 112 320 112C205.1 112 112 205.1 112 320C112 434.9 205.1 528 320 528C434.9 528 528 434.9 528 320zM64 320C64 178.6 178.6 64 320 64C461.4 64 576 178.6 576 320C576 461.4 461.4 576 320 576C178.6 576 64 461.4 64 320zM370.7 389.1L226.4 444.6C207 452.1 187.9 433 195.4 413.6L250.9 269.3C254.2 260.8 260.8 254.2 269.3 250.9L413.6 195.4C433 187.9 452.1 207 444.6 226.4L389.1 370.7C385.8 379.2 379.2 385.8 370.7 389.1zM352 320C352 302.3 337.7 288 320 288C302.3 288 288 302.3 288 320C288 337.7 302.3 352 320 352C337.7 352 352 337.7 352 320z"/></svg>';
@@ -4638,104 +4744,267 @@
     comment_too_long: 'That review is a little long. Please trim it to 2,000 characters or fewer.',
     unauthorized: 'Your session expired. Please sign in again and repost.'
   };
+  // EASIER REVIEW (F 2026-12-20, "Build the easier review"; drawing shown in
+  // chat 12-20). The invite card IS the review form: choose, write, then (when
+  // signed out) first name + last initial + email, and type the code that
+  // arrives by email. No password. Every rule the review link had stays: the
+  // server gate (admin_submit_review) still admits only this vendor's code or a
+  // real contact, one review per account, the "Invited by the vendor" label.
+  // What the person wrote is kept in this browser (3 days) so leaving to read
+  // the email, or tapping the email's button instead of typing the code, loses
+  // nothing. LokaliAuth.emailCode / googleFor live in lokali-auth.js.
+  var DRAFT_MS = 3 * 24 * 60 * 60 * 1000;
+  function draftKey(vendorId) { return 'lokali_review_draft_' + vendorId; }
+  function readDraft(vendorId) {
+    try {
+      var d = JSON.parse(localStorage.getItem(draftKey(vendorId)) || 'null');
+      if (!d || !d.t || Date.now() - d.t > DRAFT_MS) return null;
+      return d;
+    } catch (e) { return null; }
+  }
+  function writeDraft(vendorId, d) { try { d.t = Date.now(); localStorage.setItem(draftKey(vendorId), JSON.stringify(d)); } catch (e) {} }
+  function clearDraft(vendorId) { try { localStorage.removeItem(draftKey(vendorId)); } catch (e) {} }
+  var GOOGLE_SVG = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">' +
+    '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
+    '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
+    '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
+    '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+
   function mountReviewInvite(panel, vendorId, vendorName) {
     var code = reviewInviteCode(vendorId);
     if (!code || !panel || panel.querySelector('.vl-inv')) return;
     // Straight to the Supabase client (as the Marketing page does), not the
-    // adapter: the adapter's create() predates inviteCode, and keeping it out of
-    // this release keeps another session's unshipped adapter work out of it too.
+    // adapter: the adapter's create() predates inviteCode.
     var SB = window.LokaliSupabaseAPI;
     if (!SB || !SB.reviews || typeof SB.reviews.create !== 'function') return;
+    var A = window.LokaliAuth;
+    var canCode = !!(A && A.emailCode && typeof A.emailCode.send === 'function');
     var name = vendorName || 'This vendor';
-    var card = ce('div', 'vl-inv');
-    // Arrived from the "How was your order?" email (lokali-api review-nudges,
-    // 2026-12-04): same review link, plus from=order for the wording.
+    var shortName = vendorName || 'them';
     var FROM_ORDER = false;
     try { FROM_ORDER = new URLSearchParams(window.location.search).get('from') === 'order'; } catch (eFo) {}
-    var title = ce('p', 'vl-inv-title'); title.textContent = FROM_ORDER ? 'How was your order from ' + name + '?' : name + ' invited you to leave a review';
-    var sub = ce('p', 'vl-inv-sub'); sub.textContent = 'It takes about a minute. Your review posts with your first name and last initial.';
-    var open = ce('button', 'vl-inv-btn'); open.type = 'button'; open.textContent = 'Write a review';
-    card.appendChild(title); card.appendChild(sub); card.appendChild(open);
-    panel.insertBefore(card, panel.firstChild);
+    var back = String(window.location.pathname || '/') + '?review=' + code + (FROM_ORDER ? '&from=order' : '') + '#reviews';
 
-    function signedIn() { return !!(window.LokaliAuth && window.LokaliAuth.isSignedIn && window.LokaliAuth.isSignedIn()); }
-    function showComposer() {
-      if (card.querySelector('.vl-inv-rec')) return;
-      open.style.display = 'none';
-      var rec = null;
+    var card = ce('div', 'vl-inv');
+    panel.insertBefore(card, panel.firstChild);
+    var draft = readDraft(vendorId) || { rec: null, tags: [], text: '' };
+    var email = '', who = { first: '', last: '' };
+
+    function signedIn() { return !!(A && A.isSignedIn && A.isSignedIn()); }
+    function head(title, sub) {
+      card.innerHTML = '';
+      var t = ce('p', 'vl-inv-title'); t.textContent = title; card.appendChild(t);
+      if (sub) { var s = ce('p', 'vl-inv-sub'); s.textContent = sub; card.appendChild(s); }
+    }
+    function msgBox() { var m = ce('p', 'vl-inv-msg'); m.setAttribute('role', 'status'); m.style.display = 'none'; return m; }
+    function say(m, t) { m.textContent = t || ''; m.style.display = t ? '' : 'none'; }
+    function linkBtn(text, fn) { var b = ce('button', 'vl-inv-link'); b.type = 'button'; b.textContent = text; b.addEventListener('click', fn); return b; }
+    function field(label, input) {
+      var w = ce('label', 'vl-inv-field'); var l = ce('span'); l.textContent = label;
+      w.appendChild(l); w.appendChild(input); return w;
+    }
+
+    // ── step 1: the review itself ────────────────────────────────────────────
+    function stepReview() {
+      head(FROM_ORDER ? 'How was your order from ' + name + '?' : 'How was ' + name + '?',
+        FROM_ORDER ? 'It takes about a minute. Your review posts with your first name and last initial.'
+                   : name + ' invited you to leave a review. It takes about a minute.');
       var row = ce('div', 'vl-inv-rec');
-      var yes = ce('button'); yes.type = 'button'; yes.textContent = 'Would recommend';
-      var no = ce('button'); no.type = 'button'; no.textContent = 'Would not';
-      yes.setAttribute('aria-pressed', 'false'); no.setAttribute('aria-pressed', 'false');
+      var yes = ce('button'); yes.type = 'button'; yes.textContent = 'I’d recommend';
+      var no = ce('button'); no.type = 'button'; no.textContent = 'I wouldn’t';
       var chips = conductChips();
-      yes.addEventListener('click', function () { rec = true; yes.className = 'sel-yes'; no.className = ''; yes.setAttribute('aria-pressed', 'true'); no.setAttribute('aria-pressed', 'false'); chips.show(true); });
-      no.addEventListener('click', function () { rec = false; no.className = 'sel-no'; yes.className = ''; no.setAttribute('aria-pressed', 'true'); yes.setAttribute('aria-pressed', 'false'); chips.show(false); });
+      function paint() {
+        yes.className = draft.rec === true ? 'sel-yes' : ''; no.className = draft.rec === false ? 'sel-no' : '';
+        yes.setAttribute('aria-pressed', draft.rec === true ? 'true' : 'false');
+        no.setAttribute('aria-pressed', draft.rec === false ? 'true' : 'false');
+        chips.show(draft.rec === true);
+      }
+      yes.addEventListener('click', function () { draft.rec = true; paint(); writeDraft(vendorId, collect()); });
+      no.addEventListener('click', function () { draft.rec = false; paint(); writeDraft(vendorId, collect()); });
       row.appendChild(yes); row.appendChild(no);
+      // Put back conduct tags from a kept draft.
+      (draft.tags || []).forEach(function (tag) {
+        var bs = chips.el.querySelectorAll('button');
+        for (var i = 0; i < bs.length; i++) if (bs[i].textContent === tag) bs[i].click();
+      });
+      chips.el.addEventListener('click', function () { setTimeout(function () { writeDraft(vendorId, collect()); }, 0); });
       // 2000 is the server cap on the whole comment; the tag line takes up to ~110.
       var ta = ce('textarea', 'vl-inv-ta'); ta.id = 'vl-inv-comment'; ta.maxLength = 1880;
-      ta.setAttribute('aria-label', 'Your review'); ta.placeholder = 'How was your experience? (optional)';
+      ta.setAttribute('aria-label', 'Your review'); ta.placeholder = 'A few words, if you like';
+      ta.value = draft.text || '';
+      ta.addEventListener('input', function () { writeDraft(vendorId, collect()); });
+      function collect() { return { rec: draft.rec, tags: draft.rec ? chips.selected() : [], text: ta.value }; }
       var foot = ce('div', 'vl-inv-foot');
-      var note = ce('span', 'vl-inv-note'); note.textContent = FROM_ORDER ? 'Sign in with the email you paid with and it shows as "Verified buyer".' : 'Shown as "Invited by the vendor".';
-      var post = ce('button', 'vl-inv-btn'); post.type = 'button'; post.textContent = 'Post review';
-      var msg = ce('p', 'vl-inv-msg'); msg.setAttribute('role', 'status'); msg.style.display = 'none';
-      foot.appendChild(note); foot.appendChild(post);
-      card.appendChild(row); card.appendChild(chips.el); card.appendChild(ta); card.appendChild(foot); card.appendChild(msg);
-      function say(t) { msg.textContent = t; msg.style.display = t ? '' : 'none'; }
-      post.addEventListener('click', function () {
-        if (rec == null) { say('Choose "Would recommend" or "Would not" first.'); return; }
-        say(''); post.disabled = true;
-        var body = encodeConduct(rec ? chips.selected() : [], ta.value);
-        SB.reviews.create({ vendorId: vendorId, isRecommended: rec, comment: body, inviteCode: code })
-          .then(function (res) {
-            post.disabled = false;
-            // Route answers { ok, reason } with HTTP 200 for a refusal; a
-            // transport failure arrives as res.error instead.
-            var d = (res && res.data) || {};
-            if ((res && res.error) || d.ok !== true) {
-              var why = d.reason || (res && typeof res.error === 'string' ? res.error : '') || '';
-              if (why === 'Unauthorized') why = 'unauthorized';
-              say(INVITE_ERRORS[why] || 'Something went wrong on our end and your review was not saved. Please try again.');
-              return;
-            }
-            INVITE_DONE = true;
-            try { sessionStorage.removeItem(inviteKey(vendorId)); } catch (e) {}
-            card.innerHTML = '';
-            var done = ce('p', 'vl-inv-done'); done.textContent = 'Thank you. Your review is live.';
-            card.appendChild(done);
-            // Done-check 2026-11-23 (Shopper Growth): the happiest moment to ask for a
-            // follow. Same look and same Follow path as the QR banner; skipped when
-            // they already follow.
-            try {
-              var sb = document.getElementById('vl-save');
-              if (sb && !/vl-save-on/.test(sb.className)) {
-                var fb = ce('div', 'vl-qr-nudge'); fb.style.margin = '12px 0 0';
-                var fp = ce('p'); fp.textContent = 'Want to hear when ' + (vendorName || 'they') + ' has something new? One email a week.';
-                var fg = ce('button', 'vl-qr-go'); fg.type = 'button'; fg.textContent = 'Follow';
-                fg.addEventListener('click', function () {
-                  try { sessionStorage.setItem('lokali_prompt_source', 'after_review'); } catch (e) {}
-                  sb.click();
-                  setTimeout(function () { if (/vl-save-on/.test(sb.className)) fb.remove(); }, 1500);
-                });
-                fb.appendChild(fp); fb.appendChild(fg); card.appendChild(fb);
-              }
-            } catch (e) {}
-            setTimeout(function () { renderReviews(vendorId, vendorName); }, 1200);
-          })
-          .catch(function () { post.disabled = false; say('Something went wrong on our end and your review was not saved. Please try again.'); });
+      var note = ce('span', 'vl-inv-note');
+      note.textContent = FROM_ORDER ? 'Use the email you paid with and it shows as "Verified buyer".' : 'Shown as "Invited by the vendor".';
+      var go = ce('button', 'vl-inv-btn'); go.type = 'button'; go.id = 'vl-inv-go';
+      go.textContent = (signedIn() || !canCode) ? 'Post review' : 'Next';
+      var m = msgBox();
+      foot.appendChild(note); foot.appendChild(go);
+      card.appendChild(row); card.appendChild(chips.el); card.appendChild(ta); card.appendChild(foot); card.appendChild(m);
+      paint();
+      go.addEventListener('click', function () {
+        if (draft.rec == null) { say(m, 'Choose "I’d recommend" or "I wouldn’t" first.'); return; }
+        draft = collect(); writeDraft(vendorId, draft);
+        if (signedIn()) { post(go, m); return; }
+        if (!canCode) { // old login script still cached: the full sign-up, as before
+          if (A && typeof A.openSignUp === 'function') A.openSignUp({ intent: 'customer', returnTo: back });
+          else window.location.href = '/login';
+          return;
+        }
+        stepWho();
       });
     }
-    open.addEventListener('click', function () {
-      if (signedIn()) { showComposer(); return; }
-      INVITE_PENDING = true;
-      // 2026-11-10: the confirm email (or Google) lands on /login, often in a new
-      // tab; returnTo brings the shopper back here with the invite still in the URL.
-      var back = String(window.location.pathname || '/') + '?review=' + code + '#reviews';
-      if (window.LokaliAuth && typeof window.LokaliAuth.openSignUp === 'function') window.LokaliAuth.openSignUp({ intent: 'customer', returnTo: back });
-      else window.location.href = '/login';
-    });
-    window.addEventListener('lokali:authed', function () {
-      if (INVITE_PENDING) { INVITE_PENDING = false; showComposer(); }
-    });
+
+    // ── step 2: who you are ──────────────────────────────────────────────────
+    function stepWho() {
+      head('Last step: your name', 'Your review shows your first name and last initial.');
+      var form = ce('form', 'vl-inv-form'); form.setAttribute('novalidate', '');
+      var fn = ce('input'); fn.type = 'text'; fn.id = 'vl-inv-first'; fn.autocomplete = 'given-name'; fn.maxLength = 40; fn.required = true;
+      var li = ce('input'); li.type = 'text'; li.id = 'vl-inv-last'; li.autocomplete = 'family-name'; li.maxLength = 1; li.className = 'vl-inv-short';
+      var em = ce('input'); em.type = 'email'; em.id = 'vl-inv-email'; em.autocomplete = 'email'; em.inputMode = 'email'; em.required = true;
+      em.placeholder = 'you@example.com'; em.value = email;
+      fn.value = who.first; li.value = who.last;
+      fn.addEventListener('input', function () { who.first = fn.value; });
+      li.addEventListener('input', function () { who.last = li.value; });
+      em.addEventListener('input', function () { email = em.value.trim(); });
+      var names = ce('div', 'vl-inv-names');
+      names.appendChild(field('First name', fn)); names.appendChild(field('Last initial', li));
+      form.appendChild(names); form.appendChild(field('Email', em));
+      var capHolder = ce('div', 'vl-inv-cap'); form.appendChild(capHolder);
+      var send = ce('button', 'vl-inv-btn vl-inv-full'); send.type = 'submit'; send.textContent = 'Email me a code'; send._label = send.textContent;
+      form.appendChild(send);
+      var cap = A.emailCode.captcha(capHolder); cap.gate(send);
+      var m = msgBox(); form.appendChild(m);
+      var or = ce('div', 'vl-inv-or'); or.textContent = 'or'; form.appendChild(or);
+      var g = ce('button', 'vl-inv-google'); g.type = 'button';
+      g.innerHTML = GOOGLE_SVG + '<span>Continue with Google</span>';
+      g.addEventListener('click', function () { if (typeof A.googleFor === 'function') A.googleFor(back); });
+      form.appendChild(g);
+      var fine = ce('p', 'vl-inv-fine');
+      fine.innerHTML = 'No password. This gives you a free Lokali account, and the Neighborhood Edit, our monthly note (turn it off any time). By continuing you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.';
+      form.appendChild(fine);
+      form.appendChild(linkBtn('Back to my review', stepReview));
+      card.appendChild(form);
+      try { fn.focus({ preventScroll: true }); } catch (e) {}
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var first = fn.value.trim(), last = li.value.trim().replace(/[^A-Za-zÀ-ÿ]/g, '').toUpperCase(), mail = em.value.trim();
+        if (!first) { say(m, 'Add your first name.'); fn.focus(); return; }
+        if (!/^[^\s@<>"',;:]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(mail)) { say(m, 'Add your email, like name@example.com.'); em.focus(); return; }
+        say(m, ''); send.disabled = true; send.textContent = 'Sending…';
+        A.emailCode.send({ email: mail, firstName: first, lastName: last, captchaToken: cap.token(), returnTo: back }).then(function (r) {
+          send.disabled = false; send.textContent = send._label;
+          if (!r || !r.ok) { cap.reset(); say(m, (r && r.message) || 'That did not send. Please try again.'); return; }
+          email = mail;
+          stepCode();
+        });
+      });
+    }
+
+    // ── step 3: the code ─────────────────────────────────────────────────────
+    function stepCode() {
+      head('Check your email', 'We sent a code to ' + email + '. Type it here. Your review is kept while you look.');
+      var form = ce('form', 'vl-inv-form'); form.setAttribute('novalidate', '');
+      var c = ce('input'); c.type = 'text'; c.id = 'vl-inv-code'; c.inputMode = 'numeric'; c.autocomplete = 'one-time-code';
+      c.maxLength = 10; c.className = 'vl-inv-code'; c.setAttribute('aria-label', 'The code from the email');
+      form.appendChild(c);
+      var go = ce('button', 'vl-inv-btn vl-inv-full'); go.type = 'submit'; go.textContent = 'Post my review';
+      form.appendChild(go);
+      var m = msgBox(); form.appendChild(m);
+      var tip = ce('p', 'vl-inv-fine');
+      tip.textContent = 'Can’t find it? Look in spam or promotions. You can also tap the button in the email: it brings you back here with your review kept.';
+      form.appendChild(tip);
+      var links = ce('div', 'vl-inv-links');
+      var again = linkBtn('Send a new code', function () { stepWho(); });
+      again.disabled = true;
+      setTimeout(function () { again.disabled = false; }, 60000);
+      links.appendChild(again);
+      links.appendChild(linkBtn('Use a different email', function () { email = ''; stepWho(); }));
+      form.appendChild(links);
+      card.appendChild(form);
+      try { c.focus({ preventScroll: true }); } catch (e) {}
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var v = c.value.replace(/\D/g, '');
+        if (v.length < 6) { say(m, 'Type the code from the email (6 numbers or more).'); c.focus(); return; }
+        say(m, ''); go.disabled = true; go.textContent = 'Checking…';
+        A.emailCode.verify({ email: email, code: v }).then(function (r) {
+          if (!r || !r.ok) { go.disabled = false; go.textContent = 'Post my review'; say(m, (r && r.message) || 'That code did not work.'); return; }
+          go.textContent = 'Posting…';
+          whenProvisioned(function () { post(go, m); });
+        });
+      });
+    }
+
+    // The account row is made by the sign-in path (auth-sync) right after the
+    // code; posting before it exists answers 'unauthorized'. Wait for it.
+    function whenProvisioned(fn) {
+      var done = false, t0 = Date.now();
+      function go() { if (done) return; done = true; window.removeEventListener('lokali:authed', go); fn(); }
+      window.addEventListener('lokali:authed', go);
+      (function poll() {
+        if (done) return;
+        if (A && typeof A.role === 'function' && A.role()) { go(); return; }
+        if (Date.now() - t0 > 12000) { go(); return; }
+        setTimeout(poll, 300);
+      })();
+    }
+
+    var retried = false;
+    function post(btn, m) {
+      btn.disabled = true;
+      var body = encodeConduct(draft.rec ? (draft.tags || []) : [], draft.text);
+      SB.reviews.create({ vendorId: vendorId, isRecommended: draft.rec !== false, comment: body, inviteCode: code })
+        .then(function (res) {
+          var d = (res && res.data) || {};
+          if ((res && res.error) || d.ok !== true) {
+            var why = d.reason || (res && typeof res.error === 'string' ? res.error : '') || '';
+            if (why === 'Unauthorized') why = 'unauthorized';
+            if (why === 'unauthorized' && !retried) { retried = true; setTimeout(function () { post(btn, m); }, 2500); return; }
+            btn.disabled = false; btn.textContent = 'Post my review';
+            say(m, INVITE_ERRORS[why] || 'Something went wrong on our end and your review was not saved. Please try again.');
+            return;
+          }
+          finished();
+        })
+        .catch(function () { btn.disabled = false; btn.textContent = 'Post my review'; say(m, 'Something went wrong on our end and your review was not saved. Please try again.'); });
+    }
+
+    function finished() {
+      INVITE_DONE = true;
+      clearDraft(vendorId);
+      try { sessionStorage.removeItem(inviteKey(vendorId)); } catch (e) {}
+      card.innerHTML = '';
+      var done = ce('p', 'vl-inv-done'); done.textContent = 'Posted. Thank you for helping your neighbors find ' + shortName + '.';
+      card.appendChild(done);
+      // The happiest moment to ask for a follow (2026-11-23); skipped when they already follow.
+      try {
+        var sb = document.getElementById('vl-save');
+        if (sb && !/vl-save-on/.test(sb.className)) {
+          var fb = ce('div', 'vl-qr-nudge'); fb.style.margin = '12px 0 0';
+          var fp = ce('p'); fp.textContent = 'Want to hear when ' + shortName + ' has something new? One tap.';
+          var fg = ce('button', 'vl-qr-go'); fg.type = 'button'; fg.textContent = 'Follow';
+          fg.addEventListener('click', function () {
+            try { sessionStorage.setItem('lokali_prompt_source', 'after_review'); } catch (e) {}
+            sb.click();
+            setTimeout(function () { if (/vl-save-on/.test(sb.className)) fb.remove(); }, 1500);
+          });
+          fb.appendChild(fp); fb.appendChild(fg); card.appendChild(fb);
+        }
+      } catch (e) {}
+      setTimeout(function () { renderReviews(vendorId, vendorName); }, 1200);
+    }
+
+    stepReview();
+    // Back from Google or the email's button, now signed in: the kept review is
+    // already filled in; only the button's word changes (nothing typed is lost).
+    function relabel() {
+      if (INVITE_DONE || !signedIn()) return;
+      var b = card.querySelector('#vl-inv-go'); if (b && !b.disabled) b.textContent = 'Post review';
+    }
+    window.addEventListener('lokali:authed', relabel);
+    if (A && A.ready && typeof A.ready.then === 'function') A.ready.then(relabel);
     // The link exists to collect a review: land on the Reviews tab.
     activateTab('reviews');
   }
@@ -4770,6 +5039,8 @@
       var newPill;
       if (items.length) {
         var rec = items.filter(function (r) { return r.is_recommended; }).length;
+        var strip = trustStrip(TRUST_FACTS);
+        if (strip) panel.appendChild(strip);
         var sum = ce('div', 'vl-rev-summary');
         var strong = ce('strong'); strong.textContent = String(rec);
         sum.appendChild(strong);
@@ -4806,8 +5077,14 @@
         var t = ce('div', 'vl-rev-empty-title'); t.textContent = 'Be the first to recommend ' + (vendorName || 'this vendor');
         var sub = ce('div', 'vl-rev-empty-sub'); sub.textContent = 'Contacted them through Lokali? Share how it went.';
         var cta = ce('a', 'vl-rev-cta'); cta.href = '/account#reviews'; cta.textContent = 'Leave a review →';
-        e.appendChild(t); e.appendChild(sub); e.appendChild(cta);
-        panel.appendChild(e);
+        var tiles = trustTiles(TRUST_FACTS);
+        var invited = !!reviewInviteCode(vendorId);
+        if (tiles) { e.appendChild(tiles); if (TRUST_FACTS.length > 1 && !invited) e.appendChild(ce('div', 'vl-trust-rule')); }
+        if (invited) e.style.padding = '1.25rem';
+        // Easier review (2026-12-20): an invited visitor gets ONE review box (the
+        // invite card above); the general "Leave a review" link is for everyone else.
+        if (!invited) { e.appendChild(t); e.appendChild(sub); e.appendChild(cta); }
+        if (e.childNodes.length) panel.appendChild(e);
       }
       // #reviews deep-link (the review-notification email points here so the
       // owner lands straight on the Reviews tab where the Reply controls are).

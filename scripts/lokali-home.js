@@ -44,15 +44,22 @@
 
   // ---- F's picks (2026-10-14) ----------------------------------------------
   // Hero: portrait photos with a person in them, rotated in this order.
+  // F 2026-11-24 "dont use russ's work for images": Baxter Blue Woodworks (vid 685) taken out
+  // of the hero rotation and the face stack 2026-12-20 (F 'Fix this please', experience test 12-17).
+  // F 2026-12-20 picked these five, in this order, from the photo picker
+  // (docs/design/home-hero-picker-2026-12; "the vendors, with their work").
+  // pos = optional object-position when the person is off-centre.
   var HERO = [
-    { vid: 627, slug: 'agash', name: 'Agash', owner: '', town: 'Tomball',
-      img: MEDIA + '627/portfolio/murb222ndyubmc.webp', alt: 'A polka-dot dress by Agash' },
-    { vid: 578, slug: 'the-fairytale-spa-woodland', name: 'The Fairytale Spa Woodlands', owner: 'Cristina', town: 'Spring',
-      img: MEDIA + '578/portfolio/mue4v369frpnyh.webp', alt: 'Cristina of The Fairytale Spa with a young guest' },
-    { vid: 685, slug: 'baxter-blue-woodworks', name: 'Baxter Blue Woodworks', owner: 'Russ', town: 'Conroe',
-      img: 'https://www.golokali.com/_wf/cdn.prod.website-files.com/6989095758ae17edfc424d30/6acbb8dce04c53f33d9fb8a2_ne-landing-russ.jpg', alt: 'Russ of Baxter Blue Woodworks holding a turned wooden bowl, his dog on his lap' },
-    { vid: 673, slug: 'baby-pima', name: 'Baby Pima', owner: 'Sofia', town: 'Spring',
-      img: MEDIA + '673/portfolio/muvlpqm170bcji.webp', alt: 'A baby in a pima cotton outfit by Baby Pima' }
+    { vid: 1023, slug: 'altar-aqua-studio', name: 'Altar Aqua Studio', owner: 'Dana and Oscar', town: 'The Woodlands',
+      img: MEDIA + '1023/owner/mwtki8odtisynv.webp', alt: 'Dana and Oscar of Altar Aqua Studio, the artists' },
+    { vid: 807, slug: 'marigold-mum', name: 'Marigold & Mum', owner: 'Jenni', town: 'The Woodlands',
+      img: MEDIA + '807/owner/mwqhmymvshssif.webp', alt: 'Jenni of Marigold & Mum in a home she styled' },
+    { vid: 1134, slug: 'art-balloon-houston', name: 'Art Balloon Houston', owner: 'Nallely', town: 'The Woodlands',
+      img: MEDIA + '1134/owner/mx6kpyelsogoec.webp', alt: 'Nallely of Art Balloon Houston with her reindeer balloon' },
+    { vid: 1136, slug: 'stacy-sepulvado', name: 'Stacy Sepulvado', owner: 'Stacy', town: 'Conroe',
+      img: MEDIA + '1136/owner/mx5gwsf7nem4h5.jpg', alt: 'Stacy Sepulvado painting at her table', pos: '72% 25%' },
+    { vid: 1282, slug: 'the-motus-collective', name: 'The Motus Collective', owner: 'Kathleen', town: 'Spring',
+      img: MEDIA + '1282/owner/mxt5aawxq864w3.webp', alt: 'Kathleen of The Motus Collective with her race medals' }
   ];
   // Category tiles: F's saved picks (artifact picker, 2026-10-14 17:46Z).
   var CATS = [
@@ -89,13 +96,12 @@
     img: MEDIA + '430/service/mu1rhkbagola0c.webp' };
   // Vendor invite face stack (owner photos; a failed load just drops the face).
   var FACES = [
-    { vid: 685, img: MEDIA + '685/profile/bbw_owner.jpg' },
     { vid: 539, img: MEDIA + '539/owner/muylfkmqvv1iar.webp' },
     { vid: 672, img: MEDIA + '672/kamelascarbeck.webp' },
     { vid: 250, img: MEDIA + '250/owner/mstklj2a9qvkxxv2.jpg' },
     { vid: 688, img: MEDIA + '688/owner/mv03xtkmr659cc.jpg' }
   ];
-  var ROTATE_MS = 4000; // F 2026-10-23: "every 3-5 seconds" (was 7000)
+  var ROTATE_MS = 3000; // F 2026-12-20: "make it 3 seconds" (was 4000; 2026-10-23 "every 3-5 seconds", 7000 before that)
 
   // ---- icons (Font Awesome Free 6.7.2, inline, no emoji) ------------------
   var I_SEARCH = '<svg viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></svg>';
@@ -337,6 +343,7 @@
       var img = el('img');
       img.alt = p.alt || p.name;
       img.decoding = 'async';
+      if (p.pos) img.style.objectPosition = p.pos;
       if (i === 0) { img.className = 'on'; imgSet(img, p.img, 900); }
       else { img.setAttribute('data-src', p.img); }
       link.appendChild(img);
@@ -635,7 +642,7 @@
       stack.appendChild(img);
     });
     faces.appendChild(stack);
-    var line = el('span', null, 'Russ, Arelys, Kamela and more already have one.');
+    var line = el('span', null, 'Arelys, Kamela and more already have one.');
     line.id = 'lok-sell-line';
     faces.appendChild(line);
     wrap.appendChild(faces);
@@ -717,7 +724,7 @@
       res.data.forEach(function (v) { if (v && v.id != null) live[String(v.id)] = true; });
       var n = res.data.length;
       var line = document.getElementById('lok-sell-line');
-      if (line && n > 3) line.textContent = 'Russ, Arelys, Kamela and ' + (n - 3) + ' more already have one.';
+      if (line && n > 2) line.textContent = 'Arelys, Kamela and ' + (n - 2) + ' more already have one.';
       var cnt = document.getElementById('lok-proof-count');
       if (cnt && n > 3) cnt.textContent = n + ' neighbors in ' + AREA_COUNT + ' communities';
       var tiles = document.querySelectorAll('.lok-cat[data-vid]');

@@ -1990,6 +1990,64 @@
     /** Overlay with change-email + change-password forms (replaces Clerk.openUserProfile). */
     openAccountPanel: function () {
       openOverlay(function (body) { renderAccountPanel(body); });
+    },
+    /**
+     * EASIER REVIEW (F 2026-12-20, "Build the easier review"): sign in with a
+     * code emailed to the person, no password. Used by the storefront review
+     * card (lokali-vendor-listing.js). Additive only: nothing above changes.
+     * A brand-new email becomes a customer account (first name + last name
+     * from the form, stamped on the auth user's metadata, which auth-sync reads).
+     * The code arrives in the Supabase "Magic link" email (existing account) or
+     * "Confirm signup" email (new account): both templates carry {{ .Token }}
+     * (docs/supabase/email-template-paste/, slots 2 and 4).
+     */
+    emailCode: {
+      /** Robot check into `container`. Returns { token(), reset(), gate(btn) }. */
+      captcha: function (container) { injectStyles(); return attachTurnstile(container); },
+      /** o: { email, firstName, lastName, captchaToken, returnTo }. Resolves { ok, message }. */
+      send: function (o) {
+        o = o || {};
+        setSignupIntent('customer');           // so the page provisions the account after the code
+        if (o.returnTo) setAuthReturn(o.returnTo); // the email's link lands on /login, then back here
+        // This flow asks nothing more of a new reviewer; the landing page
+        // (?review=) already records where they came from (first_touch).
+        markHeardDone();
+        return readyP.then(function () {
+          if (!_client) return { ok: false, message: 'Something went wrong on our end. Please try again.' };
+          var opts = {
+            shouldCreateUser: true,
+            data: { first_name: String(o.firstName || '').trim(), last_name: String(o.lastName || '').trim(), intended_role: 'customer' }
+          };
+          if (o.captchaToken) opts.captchaToken = o.captchaToken;
+          return _client.auth.signInWithOtp({ email: String(o.email || '').trim(), options: opts }).then(function (res) {
+            if (res && res.error) return { ok: false, message: friendlyAuthError(res.error) };
+            return { ok: true };
+          });
+        }).catch(function (e) { return { ok: false, message: friendlyAuthError(e) }; });
+      },
+      /** o: { email, code }. Resolves { ok, message }. On ok the session is set and
+       *  the usual sign-in path (auth-sync, then 'lokali:authed') runs on its own. */
+      verify: function (o) {
+        o = o || {};
+        var code = String(o.code || '').replace(/\D/g, '');
+        return readyP.then(function () {
+          if (!_client) return { ok: false, message: 'Something went wrong on our end. Please try again.' };
+          return _client.auth.verifyOtp({ email: String(o.email || '').trim(), token: code, type: 'email' }).then(function (res) {
+            if (res && res.error) {
+              var low = String(res.error.message || '').toLowerCase();
+              if (low.indexOf('expired') >= 0 || low.indexOf('invalid') >= 0) return { ok: false, message: 'That code did not work. Check the newest email from Lokali, or send a new code.' };
+              return { ok: false, message: friendlyAuthError(res.error) };
+            }
+            return { ok: true };
+          });
+        }).catch(function (e) { return { ok: false, message: friendlyAuthError(e) }; });
+      }
+    },
+    /** Google sign-in that comes back to `returnTo` (same-origin path) as a customer. */
+    googleFor: function (returnTo) {
+      setSignupIntent('customer');
+      if (returnTo) setAuthReturn(returnTo);
+      signInWithGoogle(null);
     }
   };
 
