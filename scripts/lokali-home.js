@@ -44,13 +44,13 @@
 
   // ---- F's picks (2026-10-14) ----------------------------------------------
   // Hero: portrait photos with a person in them, rotated in this order.
+  // F 2026-11-24 "dont use russ's work for images": Baxter Blue Woodworks (vid 685) taken out
+  // of the hero rotation and the face stack 2026-12-20 (F 'Fix this please', experience test 12-17).
   var HERO = [
     { vid: 627, slug: 'agash', name: 'Agash', owner: '', town: 'Tomball',
       img: MEDIA + '627/portfolio/murb222ndyubmc.webp', alt: 'A polka-dot dress by Agash' },
     { vid: 578, slug: 'the-fairytale-spa-woodland', name: 'The Fairytale Spa Woodlands', owner: 'Cristina', town: 'Spring',
       img: MEDIA + '578/portfolio/mue4v369frpnyh.webp', alt: 'Cristina of The Fairytale Spa with a young guest' },
-    { vid: 685, slug: 'baxter-blue-woodworks', name: 'Baxter Blue Woodworks', owner: 'Russ', town: 'Conroe',
-      img: 'https://www.golokali.com/_wf/cdn.prod.website-files.com/6989095758ae17edfc424d30/6acbb8dce04c53f33d9fb8a2_ne-landing-russ.jpg', alt: 'Russ of Baxter Blue Woodworks holding a turned wooden bowl, his dog on his lap' },
     { vid: 673, slug: 'baby-pima', name: 'Baby Pima', owner: 'Sofia', town: 'Spring',
       img: MEDIA + '673/portfolio/muvlpqm170bcji.webp', alt: 'A baby in a pima cotton outfit by Baby Pima' }
   ];
@@ -89,7 +89,6 @@
     img: MEDIA + '430/service/mu1rhkbagola0c.webp' };
   // Vendor invite face stack (owner photos; a failed load just drops the face).
   var FACES = [
-    { vid: 685, img: MEDIA + '685/profile/bbw_owner.jpg' },
     { vid: 539, img: MEDIA + '539/owner/muylfkmqvv1iar.webp' },
     { vid: 672, img: MEDIA + '672/kamelascarbeck.webp' },
     { vid: 250, img: MEDIA + '250/owner/mstklj2a9qvkxxv2.jpg' },
@@ -635,7 +634,7 @@
       stack.appendChild(img);
     });
     faces.appendChild(stack);
-    var line = el('span', null, 'Russ, Arelys, Kamela and more already have one.');
+    var line = el('span', null, 'Arelys, Kamela and more already have one.');
     line.id = 'lok-sell-line';
     faces.appendChild(line);
     wrap.appendChild(faces);
@@ -717,7 +716,7 @@
       res.data.forEach(function (v) { if (v && v.id != null) live[String(v.id)] = true; });
       var n = res.data.length;
       var line = document.getElementById('lok-sell-line');
-      if (line && n > 3) line.textContent = 'Russ, Arelys, Kamela and ' + (n - 3) + ' more already have one.';
+      if (line && n > 2) line.textContent = 'Arelys, Kamela and ' + (n - 2) + ' more already have one.';
       var cnt = document.getElementById('lok-proof-count');
       if (cnt && n > 3) cnt.textContent = n + ' neighbors in ' + AREA_COUNT + ' communities';
       var tiles = document.querySelectorAll('.lok-cat[data-vid]');

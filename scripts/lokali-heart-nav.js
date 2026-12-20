@@ -64,7 +64,8 @@
       'white-space:nowrap;border-radius:8px;padding:6px 10px;opacity:0;pointer-events:none;transition:opacity .12s;z-index:5;}',
       '@media (hover:hover){#lok-heart-nav:hover .lok-heart-tip,#lok-heart-nav:focus-visible .lok-heart-tip{opacity:1;}}',
       // Phone row 1 is tight (logo + pill + Login + burger): 36px heart, no margin.
-      '@media (max-width:767px){#lok-heart-nav{width:36px;height:36px;margin:0;}}',
+      // 2026-12-20: 44px-tall touch area on phones (Apple's minimum); the drawn circle stays 36px.
+      '@media (max-width:767px){#lok-heart-nav{width:36px;height:36px;margin:0;}#lok-heart-nav::after{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px;}}',
       // Home hero line.
       '#lok-home-shop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px;font-family:' + FONT + ';font-size:14.5px;line-height:1.5;color:#4A4761;}',
       '#lok-home-shop svg{color:#6002EE;vertical-align:-2px;margin-right:2px;}',
