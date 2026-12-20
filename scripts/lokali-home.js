@@ -46,13 +46,20 @@
   // Hero: portrait photos with a person in them, rotated in this order.
   // F 2026-11-24 "dont use russ's work for images": Baxter Blue Woodworks (vid 685) taken out
   // of the hero rotation and the face stack 2026-12-20 (F 'Fix this please', experience test 12-17).
+  // F 2026-12-20 picked these five, in this order, from the photo picker
+  // (docs/design/home-hero-picker-2026-12; "the vendors, with their work").
+  // pos = optional object-position when the person is off-centre.
   var HERO = [
-    { vid: 627, slug: 'agash', name: 'Agash', owner: '', town: 'Tomball',
-      img: MEDIA + '627/portfolio/murb222ndyubmc.webp', alt: 'A polka-dot dress by Agash' },
-    { vid: 578, slug: 'the-fairytale-spa-woodland', name: 'The Fairytale Spa Woodlands', owner: 'Cristina', town: 'Spring',
-      img: MEDIA + '578/portfolio/mue4v369frpnyh.webp', alt: 'Cristina of The Fairytale Spa with a young guest' },
-    { vid: 673, slug: 'baby-pima', name: 'Baby Pima', owner: 'Sofia', town: 'Spring',
-      img: MEDIA + '673/portfolio/muvlpqm170bcji.webp', alt: 'A baby in a pima cotton outfit by Baby Pima' }
+    { vid: 1023, slug: 'altar-aqua-studio', name: 'Altar Aqua Studio', owner: 'Dana and Oscar', town: 'The Woodlands',
+      img: MEDIA + '1023/owner/mwtki8odtisynv.webp', alt: 'Dana and Oscar of Altar Aqua Studio, the artists' },
+    { vid: 807, slug: 'marigold-mum', name: 'Marigold & Mum', owner: 'Jenni', town: 'The Woodlands',
+      img: MEDIA + '807/owner/mwqhmymvshssif.webp', alt: 'Jenni of Marigold & Mum in a home she styled' },
+    { vid: 1134, slug: 'art-balloon-houston', name: 'Art Balloon Houston', owner: 'Nallely', town: 'The Woodlands',
+      img: MEDIA + '1134/owner/mx6kpyelsogoec.webp', alt: 'Nallely of Art Balloon Houston with her reindeer balloon' },
+    { vid: 1136, slug: 'stacy-sepulvado', name: 'Stacy Sepulvado', owner: 'Stacy', town: 'Conroe',
+      img: MEDIA + '1136/owner/mx5gwsf7nem4h5.jpg', alt: 'Stacy Sepulvado painting at her table', pos: '72% 25%' },
+    { vid: 1282, slug: 'the-motus-collective', name: 'The Motus Collective', owner: 'Kathleen', town: 'Spring',
+      img: MEDIA + '1282/owner/mxt5aawxq864w3.webp', alt: 'Kathleen of The Motus Collective with her race medals' }
   ];
   // Category tiles: F's saved picks (artifact picker, 2026-10-14 17:46Z).
   var CATS = [
@@ -336,6 +343,7 @@
       var img = el('img');
       img.alt = p.alt || p.name;
       img.decoding = 'async';
+      if (p.pos) img.style.objectPosition = p.pos;
       if (i === 0) { img.className = 'on'; imgSet(img, p.img, 900); }
       else { img.setAttribute('data-src', p.img); }
       link.appendChild(img);
