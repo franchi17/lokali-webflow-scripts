@@ -5005,8 +5005,25 @@
     }
     window.addEventListener('lokali:authed', relabel);
     if (A && A.ready && typeof A.ready.then === 'function') A.ready.then(relabel);
-    // The link exists to collect a review: land on the Reviews tab.
-    activateTab('reviews');
+    // The link exists to collect a review: bring the form into view and KEEP it
+    // there while photos above it finish loading. Safari has no scroll anchoring,
+    // so a single smooth scroll landed on the footer once the page grew (F's
+    // iPhone test 2026-12-21). Stops the moment the person touches or scrolls.
+    keepInView(card);
+  }
+  function keepInView(el) {
+    var stopped = false, EV = ['touchstart', 'wheel', 'keydown', 'mousedown'];
+    function stop() { stopped = true; EV.forEach(function (n) { window.removeEventListener(n, stop, true); }); }
+    EV.forEach(function (n) { window.addEventListener(n, stop, { capture: true, passive: true }); });
+    function align() {
+      if (stopped || !el.isConnected) return;
+      var top = el.getBoundingClientRect().top + (window.pageYOffset || 0) - (isPhone() ? 96 : 110);
+      try { window.scrollTo({ top: Math.max(0, top), behavior: 'instant' }); } catch (e) { window.scrollTo(0, Math.max(0, top)); }
+    }
+    align();
+    [250, 700, 1400, 2500, 4000].forEach(function (ms) { setTimeout(align, ms); });
+    window.addEventListener('load', align, { once: true });
+    setTimeout(stop, 6000);
   }
 
   function renderReviews(vendorId, vendorName) {
