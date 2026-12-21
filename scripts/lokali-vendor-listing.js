@@ -4229,6 +4229,9 @@
       '.vl-trust-strip{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font:600 12.5px/1 ' + FONT + ';color:#45415A;margin:0 0 16px;padding:10px 14px;background:#F1EEFB;border-radius:16px;width:fit-content;max-width:100%;box-sizing:border-box;}',
       // Phones: full column width so its right edge meets the review cards (F 2026-12-21).
       '@media (max-width:767px){.vl-trust-strip{width:100%;}}',
+      // Hours/booking box last in its section: its typed-in 14px bottom margin made that
+      // section gap 58 instead of 44 (measured on Pancha Ventures, 2026-12-21).
+      '.vl-op-sec > .lok-av:last-child{margin-bottom:0;}.vl-op-sec > .lok-av:last-child > .av-card:last-child{margin-bottom:0 !important;}',
       '.vl-trust-strip-i{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}',
       '.vl-trust-strip .vl-trust-ico{width:20px;height:20px;background:#fff;}',
       '.vl-trust-strip .vl-trust-ico svg{width:11px;height:11px;}',
