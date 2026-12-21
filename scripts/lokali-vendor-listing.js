@@ -4113,9 +4113,10 @@
     var s = document.createElement('style'); s.id = 'vl-rev-styles';
     var FONT = '"Plus Jakarta Sans",sans-serif';
     s.textContent = [
-      '.vl-rev-summary{font:600 15px/1.4 ' + FONT + ';color:#1A1829;margin-bottom:1rem;}',
+      '.vl-rev-summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font:600 15px/1.4 ' + FONT + ';color:#1A1829;margin:0 0 16px;}',
       '.vl-rev-summary strong{color:#6002EE;}',
       '.vl-rev{background:#fff;border:.5px solid #EEEDF6;border-radius:12px;padding:16px 18px;margin-bottom:12px;}',
+      '.vl-rev:last-child{margin-bottom:0;}',
       '.vl-rev-head{display:flex;align-items:center;gap:10px;margin-bottom:9px;}',
       '.vl-rev-av{width:38px;height:38px;border-radius:50%;background:#F3EBFF;color:#6002EE;font:600 13px/1 ' + FONT + ';display:flex;align-items:center;justify-content:center;flex-shrink:0;text-transform:uppercase;}',
       '.vl-rev-name{font:600 14px/1.2 ' + FONT + ';color:#1A1829;}',
@@ -4150,7 +4151,7 @@
       // over stars, so they sit between the verdict pill and the free text.
       '.vl-rev-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;}',
       '.vl-rev-tag{display:inline-flex;align-items:center;font:600 11px/1 ' + FONT + ';color:#4B2EA8;background:#F1ECFD;border-radius:100px;padding:5px 10px;}',
-      '.vl-rev-say{font:500 12.5px/1.5 ' + FONT + ';color:#4A4761;margin:-4px 0 14px;}',
+      '.vl-rev-say{font:500 12.5px/1.5 ' + FONT + ';color:#4A4761;margin:-8px 0 16px;}',
       '.vl-rev-say strong{color:#1A1829;font-weight:600;}',
       '.vl-rev-body{font:400 13px/1.6 ' + FONT + ';color:#4A4761;}',
       '.vl-rev-reply{margin-top:10px;padding:10px 12px;background:#F7F6FC;border-radius:8px;border-left:2px solid #6002EE;}',
@@ -4213,7 +4214,7 @@
       '.vl-rev-badge.vl-b-rose{background:#FBE9F2;color:#A63D74;}',
       '.vl-rev-badge.vl-b-peach{background:#FFF0E6;color:#B4530A;}',
       '.vl-rev-early{display:inline-flex;align-items:center;gap:4px;font:700 9.5px/1 ' + FONT + ';padding:2px 8px;border-radius:100px;background:#FFF0E6;color:#FF6B00;white-space:nowrap;}',
-      '.vl-new-pill{display:inline-block;font:700 9.5px/1 ' + FONT + ';padding:3px 8px;border-radius:100px;background:#F3EBFF;color:#45415A;margin-left:8px;vertical-align:2px;white-space:nowrap;}',
+      '.vl-new-pill{display:inline-block;font:700 9.5px/1 ' + FONT + ';padding:3px 8px;border-radius:100px;background:#F3EBFF;color:#45415A;margin:0;white-space:nowrap;}',
       // Trust line (2026-12-16): tiles / one pill in the empty box, strip above the summary
       '.vl-trust-tiles{display:grid;grid-template-columns:1fr;gap:10px;margin:0 0 20px;text-align:left;}',
       '.vl-trust-tile{background:#fff;border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 18px rgba(96,2,238,.06);}',
@@ -4225,7 +4226,7 @@
       '.vl-trust-one .vl-trust-ico{width:24px;height:24px;}',
       '.vl-trust-one .vl-trust-ico svg{width:13px;height:13px;}',
       '.vl-trust-rule{height:1px;background:#E5D4FD;margin:0 0 20px;}',
-      '.vl-trust-strip{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font:600 12.5px/1 ' + FONT + ';color:#45415A;margin:0 0 14px;padding:10px 14px;background:#F1EEFB;border-radius:16px;width:fit-content;max-width:100%;}',
+      '.vl-trust-strip{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font:600 12.5px/1 ' + FONT + ';color:#45415A;margin:0 0 16px;padding:10px 14px;background:#F1EEFB;border-radius:16px;width:100%;box-sizing:border-box;}',
       '.vl-trust-strip-i{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}',
       '.vl-trust-strip .vl-trust-ico{width:20px;height:20px;background:#fff;}',
       '.vl-trust-strip .vl-trust-ico svg{width:11px;height:11px;}',
@@ -5059,9 +5060,13 @@
         var strip = trustStrip(TRUST_FACTS);
         if (strip) panel.appendChild(strip);
         var sum = ce('div', 'vl-rev-summary');
+        // Text in its own span so the NEW TO LOKALI pill can wrap flush left
+        // under a long storefront name (F's phone check 2026-12-21).
+        var sumT = ce('span', 'vl-rev-sum-t');
         var strong = ce('strong'); strong.textContent = String(rec);
-        sum.appendChild(strong);
-        sum.appendChild(document.createTextNode(' ' + (rec === 1 ? 'neighbor recommends ' : 'neighbors recommend ') + (vendorName || 'this vendor')));
+        sumT.appendChild(strong);
+        sumT.appendChild(document.createTextNode(' ' + (rec === 1 ? 'neighbor recommends ' : 'neighbors recommend ') + (vendorName || 'this vendor')));
+        sum.appendChild(sumT);
         if (items.length < 3) {
           // Fewer than 3 reviews = still in Scout territory — say it proudly.
           newPill = ce('span', 'vl-new-pill'); newPill.textContent = 'NEW TO LOKALI';
