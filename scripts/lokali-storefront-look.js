@@ -509,7 +509,17 @@
   }
   function avatar(url, name) {
     var u = safeUrl(url);
-    if (u) { var im = ce('img'); im.src = u; im.alt = name || ''; im.loading = 'lazy'; return im; }
+    if (u) {
+      var im = ce('img'); im.src = u; im.alt = name || ''; im.loading = 'lazy';
+      // F 2026-12-31: the round vendor photo (About + contact card) opens the
+      // whole, uncropped photo in the same viewer as the cover and the logo.
+      im.style.cursor = 'zoom-in'; im.setAttribute('role', 'button'); im.setAttribute('tabindex', '0');
+      im.setAttribute('aria-label', 'Enlarge photo' + (name ? ': ' + name : ''));
+      var open = function (e) { if (e) e.preventDefault(); if (!im.naturalWidth) return; openViewer([{ u: u }], 0); };
+      im.addEventListener('click', open);
+      im.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') open(e); });
+      return im;
+    }
     return ce('div', 'lkp-av0', initials(name));
   }
   function proxyClick(id) {
