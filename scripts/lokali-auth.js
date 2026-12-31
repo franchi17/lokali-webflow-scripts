@@ -349,6 +349,7 @@
         clearSignupIntent();
         clearHeardStash();                               // #156 delivered
         _lastSyncNew = data.is_new_signup === true;      // #156 interstitial gate
+        if (_lastSyncNew) ssDel(DASH_RETURN_KEY);        // brand-new account: start at the dashboard home
         writeAcctCache(data.role || null);
         _syncRetryArmed = false; // #101 — a later failure gets its own retry
         return data.role || null;
@@ -511,7 +512,8 @@
         // not the public homepage. Same surfaces a vendor is routed from.
         if ((isAuthPage() || isHomePath()) && redirectBudgetOk()) window.location.href = ADMIN_AFTER_SIGN_IN_PATH;
       } else if (role === 'vendor') {
-        if (isAuthPage() && takeStorefrontLinkReturn()) return; // #215: back to the confirm card
+        if (isAuthPage() && takeStorefrontLinkReturn()) { ssDel(DASH_RETURN_KEY); return; } // #215: back to the confirm card
+        if (isAuthPage() && takeDashReturn()) return; // back to the page the email button asked for
         if ((isAuthPage() || isHomePath()) && redirectBudgetOk()) window.location.href = AFTER_SIGN_IN_PATH;
       } else {
         // customer: only redirect away from a dedicated auth page; otherwise stay.
@@ -527,6 +529,9 @@
   // ──────────────────────────────────────────────────────────────────────────
   function handleAuthState() {
     if (!_session) {
+      // A stale acct cache got past the dashboard's own guard: the page is about
+      // to bounce to /login on its first refused request, so remember it here.
+      rememberDashPage();
       // Signed out: a stale acct cache would keep painting the account menu
       // and let the dashboard guards wave through an anonymous visitor.
       try {
@@ -1472,6 +1477,38 @@
     window.location.href = st.path;
     return true;
   }
+  // 2026-12-31 RETURN TO THE DASHBOARD PAGE THAT WAS ASKED FOR (experience test
+  // 12-24, F 'Yes, fix it'): an email button to Orders, Profile, Marketing...
+  // opened signed out bounced to /login and then always to the dashboard home.
+  // The page is remembered for this tab only, half an hour, used ONCE, for a
+  // vendor only. Path + a plain #section; the query string is never kept (it can
+  // carry a token). Must run at parse time: lokali-dashboard.js bounces to
+  // /login right after this file loads, before the auth client has booted.
+  var DASH_RETURN_KEY = 'lokali_dash_return';
+  var DASH_RETURN_RE = /^\/vendor-dashboard\/[a-z0-9\-]{1,40}(#[A-Za-z0-9\-_]{1,80})?$/;
+  var _signingOut = false;
+  var _dashReturning = false; // log-in can route twice; the second pass must not override the first
+  function rememberDashPage() {
+    if (_signingOut || !isDashboardPath() || /not found/i.test(document.title || '')) return;
+    var path = window.location.pathname.replace(/\/+$/, '');
+    var hash = window.location.hash || '';
+    if (!DASH_RETURN_RE.test(path + hash)) hash = '';
+    if (!DASH_RETURN_RE.test(path)) return;
+    ssSet(DASH_RETURN_KEY, JSON.stringify({ path: path + hash, t: Date.now() }));
+  }
+  function takeDashReturn() {
+    if (_dashReturning) return true;
+    var raw = ssGet(DASH_RETURN_KEY); if (!raw) return false;
+    ssDel(DASH_RETURN_KEY);
+    var st = null; try { st = JSON.parse(raw); } catch (e) {}
+    if (!st || !st.path || !st.t || (Date.now() - st.t) > 30 * 60 * 1000) return false;
+    if (!DASH_RETURN_RE.test(st.path)) return false;
+    if (!redirectBudgetOk()) return false;
+    _dashReturning = true;
+    window.location.href = st.path;
+    return true;
+  }
+  if (!cachedRole()) rememberDashPage();
   // #215: a "link your storefronts" email opened signed-out had its token stashed
   // by lokali-dashboard.js. After sign-in, land on Settings, which reads the
   // stash and shows the confirm card. Half an hour, this tab only.
@@ -1934,6 +1971,8 @@
   var XANO401_RECYCLE_KEY = 'lokali_xano401_recycle';
 
   function doSignOut() {
+    _signingOut = true; // on purpose: the next log-in starts at the dashboard home
+    ssDel(DASH_RETURN_KEY);
     try { sessionStorage.removeItem(XANO401_RECYCLE_KEY); } catch (e) {}
     clearSyncCooldown();
     clearSignupIntent();
@@ -1982,7 +2021,10 @@
     /** Overlay sign-in. */
     openSignIn: function (opts) {
       opts = opts || {};
-      if (opts.returnTo) setAuthReturn(opts.returnTo); else clearAuthReturn();
+      // Signed out on /account (an order or follow email): Google comes back
+      // through /login, so keep the page and its section for the shopper.
+      var back = opts.returnTo || (isAccountPath() ? '/account' + (window.location.hash || '') : '');
+      if (back) setAuthReturn(back); else clearAuthReturn();
       openOverlay(function (body) {
         renderSignIn(body, { overlay: true, onAuthed: overlayAuthed });
       });
