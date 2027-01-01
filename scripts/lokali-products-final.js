@@ -1859,13 +1859,17 @@ const LokaliProductsPage = (() => {
   // "food or drink" cannot be shipped: the Ships box is cleared and locked, with one
   // line saying why. Pickup and delivery stay. The server refuses it too (lib/shipping.ts).
   const isFoodKind = () => _taxKind === 'food' || _taxKind === 'food_taxed';
+  // Option A (F 2027-01-01): on a Food storefront a listing cannot ship until the
+  // question is answered. Only where the question is on the form (card storefronts).
+  let _foodShop = false;
+  const foodAnswerNeeded = () => _foodShop && !_taxKind && !!document.getElementById('lok-product-taxkind');
+  const noShipNow = () => isFoodKind() || foodAnswerNeeded();
   const applyFoodShipRule = () => {
     const box = el.fieldShipping();
     if (!box) return;
-    const food = isFoodKind();
     const row = box.closest('.w-checkbox') || box.parentElement;
     let note = document.getElementById('lok-food-noship');
-    if (food) {
+    if (noShipNow()) {
       if (box.checked) { box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true })); }
       box.disabled = true;
       if (row) row.style.opacity = '.55';
@@ -1873,9 +1877,11 @@ const LokaliProductsPage = (() => {
         note = document.createElement('div');
         note.id = 'lok-food-noship';
         note.style.cssText = 'margin:4px 0 8px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:12px;line-height:1.5;color:#6E6A85;white-space:normal;';
-        note.textContent = 'Food and drink can\u2019t be shipped through Lokali. Texas asks home food makers to hand food over in person, so offer pickup or delivery.';
         row.insertAdjacentElement('afterend', note);
       }
+      if (note) note.textContent = isFoodKind()
+        ? 'Food and drink can\u2019t be shipped through Lokali. Texas asks home food makers to hand food over in person, so offer pickup or delivery.'
+        : 'Answer \u201cIs this food or drink?\u201d below to offer shipping. Food and drink can\u2019t be shipped through Lokali.';
     } else {
       box.disabled = false;
       if (row) row.style.opacity = '';
@@ -1905,7 +1911,8 @@ const LokaliProductsPage = (() => {
     });
     h += '</div>';
     host.innerHTML = h;
-    host.querySelectorAll('input[name="lok-taxkind"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { _taxKind = r.value; paintTaxKind(); } }));    applyFoodShipRule();
+    host.querySelectorAll('input[name="lok-taxkind"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { _taxKind = r.value; paintTaxKind(); } }));
+    applyFoodShipRule();
   };
 
   const choicesHost = () => {
@@ -3009,7 +3016,7 @@ const LokaliProductsPage = (() => {
       })(),
       is_quote_based:      isQuote,
       is_active:           el.fieldIsActive()?.checked !== false,
-      shipping_offered:    (!isFoodKind() && el.fieldShipping()?.checked) || false, // no shipping for food
+      shipping_offered:    (!noShipNow() && el.fieldShipping()?.checked) || false, // no shipping for food
       pickup_only:         el.fieldPickupOnly()?.checked || false,
       delivery_offered:    el.fieldDelivery()?.checked || false,
     };
@@ -5071,6 +5078,7 @@ const LokaliProductsPage = (() => {
       ]);
       const vendor = meRes?.data?.vendor || meRes?.data;
       const catRaw = vendor?.categories_id;
+      _foodShop = (Array.isArray(catRaw) ? catRaw : [catRaw]).some((c) => String(c) === '6'); applyFoodShipRule(); // Food storefront: shipping waits for the food answer
       _subcatCategoryId = Array.isArray(catRaw) ? Number(catRaw[0]) : (catRaw != null ? Number(catRaw) : null);
       _subcatVendorTags = Array.isArray(vendor?.subcategories) ? vendor.subcategories.filter(x => typeof x === 'string' && x) : [];
       if (taxRes && !taxRes.error && Array.isArray(taxRes.data) && _subcatCategoryId != null) {
