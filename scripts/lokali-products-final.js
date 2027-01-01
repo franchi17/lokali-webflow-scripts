@@ -1634,6 +1634,7 @@ const LokaliProductsPage = (() => {
     if (el.fieldTurnaround())  el.fieldTurnaround().value  = product.turnaround_days != null ? String(product.turnaround_days) : '';
     if (el.fieldCustom())      el.fieldCustom().checked    = !!product.is_custom;
     if (el.fieldShipping())    el.fieldShipping().checked  = !!product.shipping_offered;
+    applyFoodShipRule(); // no shipping for food: runs after the saved tick is put back
     if (el.fieldPickupOnly())  el.fieldPickupOnly().checked = !!product.pickup_only;
     if (el.fieldDelivery())    el.fieldDelivery().checked  = !!product.delivery_offered;
     if (el.fieldIsActive())    el.fieldIsActive().checked  = product.is_active !== false;
@@ -1853,6 +1854,34 @@ const LokaliProductsPage = (() => {
     ['food', 'Yes, food or drink to take home', 'Baked goods, snacks, groceries, coffee beans. No sales tax in Texas.'],
     ['food_taxed', 'Yes, but candy, soft drinks, or food sold hot or ready to eat', 'Texas sales tax applies.']
   ];
+  // NO SHIPPING FOR FOOD (F 2027-01-01). Texas lets home food makers sell online only
+  // when they hand the food over in person (cottage food law), so a listing answered
+  // "food or drink" cannot be shipped: the Ships box is cleared and locked, with one
+  // line saying why. Pickup and delivery stay. The server refuses it too (lib/shipping.ts).
+  const isFoodKind = () => _taxKind === 'food' || _taxKind === 'food_taxed';
+  const applyFoodShipRule = () => {
+    const box = el.fieldShipping();
+    if (!box) return;
+    const food = isFoodKind();
+    const row = box.closest('.w-checkbox') || box.parentElement;
+    let note = document.getElementById('lok-food-noship');
+    if (food) {
+      if (box.checked) { box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true })); }
+      box.disabled = true;
+      if (row) row.style.opacity = '.55';
+      if (!note && row) {
+        note = document.createElement('div');
+        note.id = 'lok-food-noship';
+        note.style.cssText = 'margin:4px 0 8px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:12px;line-height:1.5;color:#6E6A85;white-space:normal;';
+        note.textContent = 'Food and drink can\u2019t be shipped through Lokali. Texas asks home food makers to hand food over in person, so offer pickup or delivery.';
+        row.insertAdjacentElement('afterend', note);
+      }
+    } else {
+      box.disabled = false;
+      if (row) row.style.opacity = '';
+      if (note) note.remove();
+    }
+  };
   const mountTaxKind = (beforeEl) => {
     if (document.getElementById('lok-product-taxkind')) return;
     if (!window.LokaliSupabaseAPI?.capabilities?.productTaxKind || !beforeEl) return;
@@ -1876,7 +1905,7 @@ const LokaliProductsPage = (() => {
     });
     h += '</div>';
     host.innerHTML = h;
-    host.querySelectorAll('input[name="lok-taxkind"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { _taxKind = r.value; paintTaxKind(); } }));
+    host.querySelectorAll('input[name="lok-taxkind"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { _taxKind = r.value; paintTaxKind(); } }));    applyFoodShipRule();
   };
 
   const choicesHost = () => {
@@ -2980,7 +3009,7 @@ const LokaliProductsPage = (() => {
       })(),
       is_quote_based:      isQuote,
       is_active:           el.fieldIsActive()?.checked !== false,
-      shipping_offered:    el.fieldShipping()?.checked || false,
+      shipping_offered:    (!isFoodKind() && el.fieldShipping()?.checked) || false, // no shipping for food
       pickup_only:         el.fieldPickupOnly()?.checked || false,
       delivery_offered:    el.fieldDelivery()?.checked || false,
     };
